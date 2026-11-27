@@ -9,7 +9,7 @@ import { matchEvents, matchPeriods, matches, scorecards, teams, venues } from ".
 import { logAudit } from "../lib/audit";
 import { matchCreateSchema, matchUpdateSchema } from "../lib/schemas";
 import { nowIso } from "../lib/slug";
-import { ADMIN_ROLES, OPERATIONS_ROLES, requireAuth, requireRoles } from "../middleware/auth";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
 export const matchRoutes = new Hono<AppEnv>();
@@ -133,7 +133,7 @@ matchRoutes.post(
 matchRoutes.patch(
   "/:id",
   requireAuth,
-  requireRoles(...OPERATIONS_ROLES),
+  requireRoles(...ADMIN_ROLES),
   zValidator("json", matchUpdateSchema),
   async (c) => {
     const id = c.req.param("id");
@@ -166,7 +166,7 @@ matchRoutes.delete("/:id", requireAuth, requireRoles(...ADMIN_ROLES), async (c) 
 matchRoutes.post(
   "/:id/events",
   requireAuth,
-  requireRoles(...OPERATIONS_ROLES),
+  requireRoles(...ADMIN_ROLES),
   zValidator("json", eventSchema),
   async (c) => {
     const id = c.req.param("id");

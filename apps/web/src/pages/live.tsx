@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type MatchDetail, type MatchSummary, type Standing } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { useMatchesRealtime } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
 const crestTones = ["gold", "navy"] as const;
@@ -25,10 +26,11 @@ export function LivePage() {
   const [standingsLabel, setStandingsLabel] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    if (refreshKey === 0) setLoading(true);
     setError(null);
     Promise.all([api.matches(), api.tournaments()])
       .then(async ([nextMatches, tournaments]) => {
@@ -66,12 +68,22 @@ export function LivePage() {
     return () => {
       active = false;
     };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setRefreshKey((key) => key + 1), 15000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const live = matches.filter((match) => match.status === "live");
   const upcoming = matches.filter((match) => match.status === "upcoming").slice(0, 4);
   const completed = matches.filter((match) => match.status === "completed").slice(0, 3);
   const points = useMemo(() => standings.slice(0, 5), [standings]);
+  useMatchesRealtime(
+    live.map((match) => match.id),
+    () => setRefreshKey((key) => key + 1),
+    live.length > 0,
+  );
 
   const scoreFor = (match: MatchSummary) => {
     const detail = liveDetails[match.id];

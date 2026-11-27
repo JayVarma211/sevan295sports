@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type MatchDetail, type Player, type ScoringEvent } from "@/lib/api";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { useMatchRealtime } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
 const tabs = ["Live", "Scorecard", "Squads"] as const;
@@ -50,9 +51,11 @@ export function MatchCentrePage() {
 
   useEffect(() => {
     if (match?.status !== "live") return;
-    const timer = window.setInterval(() => void load(), 6000);
+    const timer = window.setInterval(() => void load(), 15000);
     return () => window.clearInterval(timer);
   }, [load, match?.status]);
+
+  useMatchRealtime(matchId, () => void load(), Boolean(matchId));
 
   const periods = match?.periods ?? [];
   const currentPeriod = periods.find((period) => period.status === "live") ?? periods[periods.length - 1] ?? null;

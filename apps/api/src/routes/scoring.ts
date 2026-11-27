@@ -17,6 +17,8 @@ import {
   venues,
 } from "../db/schema";
 import { logAudit } from "../lib/audit";
+import { broadcastMatchUpdate } from "../lib/realtime";
+import { canScoreMatch, canUserScoreMatch, primaryScorerMap, scorerAssignmentsFor } from "../lib/scorer-access";
 import { nowIso } from "../lib/slug";
 import { OPERATIONS_ROLES, requireAuth, requireRoles } from "../middleware/auth";
 import type { AppEnv } from "../types";
@@ -137,6 +139,7 @@ async function getScorecard(
 
 scoringRoutes.get("/matches", requireAuth, requireRoles(...OPERATIONS_ROLES), async (c) => {
   const db = createDb(c.env.DB);
+  const user = c.get("user");
   const rows = await db
     .select({
       ...getTableColumns(matches),
@@ -150,13 +153,25 @@ scoringRoutes.get("/matches", requireAuth, requireRoles(...OPERATIONS_ROLES), as
     .leftJoin(venues, eq(matches.venueId, venues.id))
     .orderBy(desc(matches.scheduledAt))
     .all();
-  return c.json({ success: true, data: rows });
+
+  const isAdmin = user.roles.includes("super_admin") || user.roles.includes("tournament_admin");
+  if (isAdmin) return c.json({ success: true, data: rows });
+
+  const assignments = await scorerAssignmentsFor(db, user.id);
+  const primaryScorers = await primaryScorerMap(db);
+  return c.json({
+    success: true,
+    data: rows.filter((match) => canScoreMatch(user, assignments, match, primaryScorers.get(match.id))),
+  });
 });
 
 scoringRoutes.get("/matches/:id", requireAuth, requireRoles(...OPERATIONS_ROLES), async (c) => {
   const db = createDb(c.env.DB);
   const state = await getState(db, c.req.param("id"));
   if (!state) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+  if (!(await canUserScoreMatch(db, c.get("user"), state.match))) {
+    return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+  }
   return c.json({ success: true, data: state });
 });
 
@@ -171,6 +186,9 @@ scoringRoutes.post(
     const db = createDb(c.env.DB);
     const match = await getMatch(db, id);
     if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+    if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+      return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+    }
     if (!match.homeTeamId || !match.awayTeamId) {
       return c.json({ success: false, error: { message: "Both teams are required before scoring" } }, 400);
     }
@@ -210,7 +228,9 @@ scoringRoutes.post(
     const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
     await ensureScorecards(db, id, roster);
     await logAudit(db, c.get("user").id, "start_scoring", "match", id, payload);
-    return c.json({ success: true, data: await getState(db, id) });
+    const nextState = await getState(db, id);
+    await broadcastMatchUpdate(c.env, id);
+    return c.json({ success: true, data: nextState });
   },
 );
 
@@ -219,6 +239,9 @@ scoringRoutes.post("/matches/:id/end-innings", requireAuth, requireRoles(...OPER
   const db = createDb(c.env.DB);
   const match = await getMatch(db, id);
   if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+  if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+    return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+  }
   const current = await db
     .select()
     .from(matchPeriods)
@@ -239,7 +262,9 @@ scoringRoutes.post("/matches/:id/end-innings", requireAuth, requireRoles(...OPER
     });
   }
   await logAudit(db, c.get("user").id, "end_innings", "match", id, { periodId: current.id });
-  return c.json({ success: true, data: await getState(db, id) });
+  const nextState = await getState(db, id);
+  await broadcastMatchUpdate(c.env, id);
+  return c.json({ success: true, data: nextState });
 });
 
 scoringRoutes.post(
@@ -253,6 +278,9 @@ scoringRoutes.post(
     const db = createDb(c.env.DB);
     const match = await getMatch(db, id);
     if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+    if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+      return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+    }
 
     const period = await db
       .select()
@@ -339,7 +367,9 @@ scoringRoutes.post(
 
     await db.update(matches).set({ status: "live", startedAt: match.startedAt ?? nowIso() }).where(eq(matches.id, id));
     await logAudit(db, c.get("user").id, "score_ball", "match", id, { runs: totalRuns, wicket });
-    return c.json({ success: true, data: await getState(db, id) });
+    const nextState = await getState(db, id);
+    await broadcastMatchUpdate(c.env, id);
+    return c.json({ success: true, data: nextState });
   },
 );
 
@@ -348,6 +378,9 @@ scoringRoutes.post("/matches/:id/balls/undo", requireAuth, requireRoles(...OPERA
   const db = createDb(c.env.DB);
   const match = await getMatch(db, id);
   if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+  if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+    return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+  }
 
   const last = await db
     .select()
@@ -426,7 +459,9 @@ scoringRoutes.post("/matches/:id/balls/undo", requireAuth, requireRoles(...OPERA
 
   await db.delete(matchEvents).where(eq(matchEvents.id, last.id));
   await logAudit(db, c.get("user").id, "undo_ball", "match", id, { eventId: last.id });
-  return c.json({ success: true, data: await getState(db, id) });
+  const nextState = await getState(db, id);
+  await broadcastMatchUpdate(c.env, id);
+  return c.json({ success: true, data: nextState });
 });
 
 scoringRoutes.post(
@@ -440,6 +475,9 @@ scoringRoutes.post(
     const db = createDb(c.env.DB);
     const match = await getMatch(db, id);
     if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+    if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+      return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+    }
 
     await db
       .update(matches)
@@ -485,6 +523,8 @@ scoringRoutes.post(
     }
 
     await logAudit(db, c.get("user").id, "complete_match", "match", id, payload);
-    return c.json({ success: true, data: await getState(db, id) });
+    const nextState = await getState(db, id);
+    await broadcastMatchUpdate(c.env, id);
+    return c.json({ success: true, data: nextState });
   },
 );

@@ -8,6 +8,7 @@ import { UpcomingTournaments } from "@/components/home/upcoming-tournaments";
 import { Container } from "@/components/ui/container";
 import { api, type MatchSummary, type Player, type Team, type Tournament, type Venue } from "@/lib/api";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { useMatchRealtime } from "@/lib/realtime";
 
 export function HomePage() {
   const scope = useRef<HTMLDivElement>(null);
@@ -17,10 +18,11 @@ export function HomePage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    if (refreshKey === 0) setLoading(true);
 
     Promise.all([api.tournaments(), api.matches({ status: "live" }), api.teams(), api.players(), api.venues()])
       .then(([nextTournaments, nextLiveMatches, nextTeams, nextPlayers, nextVenues]) => {
@@ -39,6 +41,11 @@ export function HomePage() {
     return () => {
       active = false;
     };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setRefreshKey((key) => key + 1), 10000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const cities = new Set(
@@ -46,6 +53,8 @@ export function HomePage() {
       .filter((city): city is string => Boolean(city && city.trim()))
       .map((city) => city.trim().toLowerCase()),
   );
+
+  useMatchRealtime(liveMatches[0]?.id ?? null, () => setRefreshKey((key) => key + 1));
 
   useGSAP(
     () => {

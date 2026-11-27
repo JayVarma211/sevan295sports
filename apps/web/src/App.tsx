@@ -19,6 +19,7 @@ import { AdminMatchesPage } from "@/pages/admin/matches";
 import { AdminNewsPage } from "@/pages/admin/news";
 import { AdminPlayersPage } from "@/pages/admin/players";
 import { AdminRegistrationsPage } from "@/pages/admin/registrations";
+import { AdminScorersPage } from "@/pages/admin/scorers";
 import { AdminScoringPage } from "@/pages/admin/scoring";
 import { AdminScoringMatchPage } from "@/pages/admin/scoring-match";
 import { AdminTeamsPage } from "@/pages/admin/teams";
@@ -68,7 +69,7 @@ export default function App() {
         <Route path="teams" element={<AdminTeamsPage />} />
         <Route path="matches" element={<AdminMatchesPage />} />
         <Route path="scoring" element={<AdminScoringPage />} />
-        <Route path="scoring/:matchId" element={<AdminScoringMatchPage />} />\n        <Route path="registrations" element={<AdminRegistrationsPage />} />
+        <Route path="scoring/:matchId" element={<AdminScoringMatchPage />} />\n        <Route path="registrations" element={<AdminRegistrationsPage />} />\n        <Route path="scorers" element={<AdminScorersPage />} />
         <Route path="fees" element={<AdminFeesPage />} />
         <Route path="images" element={<AdminImagesPage />} />
         <Route path="news" element={<AdminNewsPage />} />

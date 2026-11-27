@@ -370,6 +370,22 @@ export type AdminUser = {
   roles: GatewayRole[];
 };
 
+export type ScorerAssignment = {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  tournamentId: string | null;
+  tournamentName: string | null;
+  matchId: string | null;
+  matchTitle: string | null;
+  matchNumber: string | null;
+  homeTeamName: string | null;
+  awayTeamName: string | null;
+  assignedBy: string | null;
+  createdAt: string;
+};
+
 export type AuditLog = {
   id: string;
   action: string;
@@ -832,6 +848,16 @@ export const api = {
     request<Leaderboards>(`/api/standings/leaders${queryString({ tournamentId })}`),
 
   users: (token: string) => request<AdminUser[]>("/api/users", { token }),
+
+  scorerAssignments: (token: string) => request<ScorerAssignment[]>("/api/scorer-assignments", { token }),
+
+  createScorerAssignment: (
+    token: string,
+    input: { userId: string; tournamentId?: string; matchId?: string },
+  ) => request<ScorerAssignment>("/api/scorer-assignments", { method: "POST", body: input, token }),
+
+  deleteScorerAssignment: (token: string, id: string) =>
+    request<{ id: string }>(`/api/scorer-assignments/${id}`, { method: "DELETE", token }),
 
   profileEditRequests: (token: string) =>
     request<ProfileEditRequest[]>("/api/users/profile-edit-requests", { token }),

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
+import { MatchRoom } from "./do/match-room";
 import { adminStatsRoutes } from "./routes/admin-stats";
 import { auditRoutes } from "./routes/audit";
 import { authRoutes } from "./routes/auth";
@@ -13,6 +14,7 @@ import { mediaRoutes } from "./routes/media";
 import { newsRoutes } from "./routes/news";
 import { playerRoutes } from "./routes/players";
 import { profileRoutes } from "./routes/profile";
+import { scorerAssignmentRoutes } from "./routes/scorer-assignments";
 import { scoringRoutes } from "./routes/scoring";
 import { standingsRoutes } from "./routes/standings";
 import { teamRoutes } from "./routes/teams";
@@ -62,6 +64,7 @@ app.route("/api/profile", profileRoutes);
 app.route("/api/venues", venueRoutes);
 app.route("/api/matches", matchRoutes);
 app.route("/api/scoring", scoringRoutes);
+app.route("/api/scorer-assignments", scorerAssignmentRoutes);
 app.route("/api/news", newsRoutes);
 app.route("/api/events", eventRoutes);
 app.route("/api/media", mediaRoutes);
@@ -79,4 +82,16 @@ app.onError((error, c) => {
   return c.json({ success: false, error: { message: "Internal server error" } }, 500);
 });
 
-export default app;
+export { MatchRoom };
+
+export default {
+  fetch(request: Request, env: AppEnv["Bindings"], ctx: ExecutionContext) {
+    const url = new URL(request.url);
+    const realtimeMatch = url.pathname.match(/^\/api\/realtime\/matches\/([^/]+)$/);
+    if (realtimeMatch && request.headers.get("Upgrade") === "websocket") {
+      const id = env.MATCH_ROOM.idFromName(decodeURIComponent(realtimeMatch[1]));
+      return env.MATCH_ROOM.get(id).fetch(request);
+    }
+    return app.fetch(request, env, ctx);
+  },
+};

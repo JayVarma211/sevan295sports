@@ -1,5 +1,6 @@
 export type Bindings = {
   DB: D1Database;
+  MATCH_ROOM: DurableObjectNamespace;
   JWT_SECRET: string;
   ENVIRONMENT?: string;
   CORS_ORIGIN?: string;

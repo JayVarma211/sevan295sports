@@ -54,6 +54,17 @@ export const tournamentRegistrationStatusSchema = z.object({
   adminNote: z.string().max(1000).optional(),
 });
 
+export const scorerAssignmentCreateSchema = z
+  .object({
+    userId: z.string().min(1),
+    tournamentId: z.string().optional(),
+    matchId: z.string().optional(),
+  })
+  .refine((value) => Boolean(value.tournamentId) !== Boolean(value.matchId), {
+    message: "Choose either a tournament or a match",
+    path: ["matchId"],
+  });
+
 const tournamentBase = z.object({
   organizationId: z.string().optional(),
   name: z.string().min(2).max(140),

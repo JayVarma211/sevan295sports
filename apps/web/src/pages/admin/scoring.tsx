@@ -10,12 +10,15 @@ import { formatDateTime, titleCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function AdminScoringPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
+  const scorerOnly =
+    Boolean(user?.roles.includes("scorer")) &&
+    !user?.roles.some((role) => role === "super_admin" || role === "tournament_admin");
 
   useEffect(() => {
     let active = true;
@@ -109,8 +112,14 @@ export function AdminScoringPage() {
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
             <p className="font-display text-2xl font-bold text-navy-900">No matches found</p>
-            <p className="mt-2 text-sm text-slate-500">Schedule a match with both teams assigned before scoring.</p>
-            <Link to="/admin/matches" className={buttonStyles({ size: "sm", className: "mt-4" })}>Open match schedule</Link>
+            <p className="mt-2 text-sm text-slate-500">
+              {scorerOnly
+                ? "No matches are assigned to you yet. Ask the superadmin to assign a tournament or match."
+                : "Schedule a match with both teams assigned before scoring."}
+            </p>
+            {scorerOnly ? null : (
+              <Link to="/admin/matches" className={buttonStyles({ size: "sm", className: "mt-4" })}>Open match schedule</Link>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-navy-50">

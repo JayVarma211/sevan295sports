@@ -11,6 +11,14 @@
     "ENVIRONMENT": "production",
     "CORS_ORIGIN": "https://seven295sports-web.digitalmrk990.workers.dev,http://localhost:5173,http://localhost:4173"
   },
+  "durable_objects": {
+    "bindings": [
+      { "name": "MATCH_ROOM", "class_name": "MatchRoom" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

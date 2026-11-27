@@ -15,7 +15,9 @@ Cricket tournament management, live scoring and player/team registration platfor
 - Public tournament directory, team directory and player profiles
 - Team join requests with admin approval
 - Tournament registration requests with admin approval
-- Ball-by-ball live scoring, scorecards and points tables
+- Scorer role with tournament/match access assigned by superadmin
+- Ball-by-ball live scoring, full scorecards and points tables
+- Live score updates over WebSocket using Cloudflare Durable Objects
 - Dynamic standings, leaderboards and match centre
 - News and events management
 - Player profiles, ID cards and profile edit requests
@@ -28,6 +30,13 @@ apps/
   api/   Cloudflare Worker API, D1 schema and migrations
   web/   React/Vite public site and admin console
 ```
+
+## Scoring Access
+
+1. Superadmin assigns the **Scorer** role from **Users & Roles**.
+2. Superadmin assigns the scorer to a tournament or a single match from **Scorer Access** (`/admin/scorers`).
+3. The scorer logs in at `/admin/login` and uses **Scoring** (`/admin/scoring`).
+4. Public viewers see live updates through the WebSocket match room, with polling fallback.
 
 ## Local Development
 

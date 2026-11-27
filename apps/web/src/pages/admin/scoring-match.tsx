@@ -7,6 +7,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { api, type ScoringBallInput, type ScoringEvent, type ScoringState } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { useMatchRealtime } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
 const ballValues = [0, 1, 2, 3, 4, 6] as const;
@@ -63,6 +64,30 @@ export function AdminScoringMatchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId, token]);
 
+  useEffect(() => {
+    if (!token || !matchId || saving || state?.match.status !== "live") return;
+    const timer = window.setInterval(async () => {
+      try {
+        const next = await api.scoringMatch(token, matchId);
+        setState(next);
+      } catch {
+        // Keep the current scorecard visible if a refresh fails.
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [token, matchId, saving, state?.match.status]);
+
+  useMatchRealtime(
+    matchId,
+    () => {
+      if (!token) return;
+      api
+        .scoringMatch(token, matchId)
+        .then((next) => setState(next))
+        .catch(() => undefined);
+    },
+    Boolean(matchId && token),
+  );
   const livePeriod = state?.periods.find((period) => period.status === "live") ?? null;
   const currentPeriod = livePeriod ?? (state?.periods.length ? state.periods[state.periods.length - 1] : null);
   const battingTeamId = currentPeriod?.battingTeamId ?? null;
@@ -412,6 +437,74 @@ export function AdminScoringMatchPage() {
         </aside>
       </div>
 
+      {state.periods.length > 0 ? (
+        <section className={cn("mt-5 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6", adminCardClass)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-2xl font-bold text-navy-900">Full scorecard</h2>
+            <span className="text-xs font-semibold text-slate-500">Updates automatically while live</span>
+          </div>
+          <div className="mt-5 space-y-7">
+            {state.periods.map((period) => {
+              const inningsBatting = cards.filter((card) => card.teamId === period.battingTeamId);
+              const inningsBowling = cards.filter((card) => card.teamId === period.bowlingTeamId);
+              const battingTeam = period.battingTeamId === match.homeTeamId ? match.homeTeamName : match.awayTeamName;
+              return (
+                <div key={period.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100 pb-2">
+                    <h3 className="font-display text-lg font-bold text-navy-900">
+                      Innings {period.periodNumber} · {battingTeam ?? "Team"}
+                    </h3>
+                    <p className="font-display text-lg font-bold text-navy-900">
+                      {period.runs}/{period.wickets} <span className="text-sm font-medium text-slate-500">({period.overs} ov)</span>
+                    </p>
+                  </div>
+                  <div className="mt-3 grid gap-4 lg:grid-cols-2">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-[10px] uppercase tracking-wider text-slate-400">
+                          <tr><th className="pb-2">Batter</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">B</th><th className="pb-2 text-right">4s</th><th className="pb-2 text-right">6s</th></tr>
+                        </thead>
+                        <tbody>
+                          {inningsBatting.length === 0 ? (
+                            <tr><td colSpan={5} className="py-3 text-slate-500">No batting data.</td></tr>
+                          ) : inningsBatting.map((card) => (
+                            <tr key={card.id} className="border-t border-navy-50">
+                              <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}</td>
+                              <td className="py-2 text-right font-bold text-navy-900">{card.battingRuns}</td>
+                              <td className="py-2 text-right text-slate-500">{card.ballsFaced}</td>
+                              <td className="py-2 text-right text-slate-500">{card.fours}</td>
+                              <td className="py-2 text-right text-slate-500">{card.sixes}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-[10px] uppercase tracking-wider text-slate-400">
+                          <tr><th className="pb-2">Bowler</th><th className="pb-2 text-right">O</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">W</th></tr>
+                        </thead>
+                        <tbody>
+                          {inningsBowling.length === 0 ? (
+                            <tr><td colSpan={4} className="py-3 text-slate-500">No bowling data.</td></tr>
+                          ) : inningsBowling.map((card) => (
+                            <tr key={card.id} className="border-t border-navy-50">
+                              <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}</td>
+                              <td className="py-2 text-right text-slate-500">{card.bowlingOvers ?? "0.0"}</td>
+                              <td className="py-2 text-right text-slate-500">{card.runsConceded}</td>
+                              <td className="py-2 text-right font-bold text-navy-900">{card.wickets}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
       {wicketOpen ? (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">

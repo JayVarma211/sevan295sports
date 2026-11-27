@@ -298,6 +298,25 @@ export const matches = sqliteTable(
   ],
 );
 
+export const scorerAssignments = sqliteTable(
+  "scorer_assignments",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tournamentId: text("tournament_id").references(() => tournaments.id, { onDelete: "cascade" }),
+    matchId: text("match_id").references(() => matches.id, { onDelete: "cascade" }),
+    assignedBy: text("assigned_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_scorer_assignments_user").on(table.userId),
+    index("idx_scorer_assignments_tournament").on(table.tournamentId),
+    index("idx_scorer_assignments_match").on(table.matchId),
+  ],
+);
+
 export const matchPeriods = sqliteTable("match_periods", {
   id: text("id").primaryKey(),
   matchId: text("match_id")
