@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+.wrangler
+.dev.vars
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage
+.vite
+.opencode
+.agents
+skills-lock.json
