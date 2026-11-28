@@ -169,6 +169,11 @@ export type MatchSummary = {
   tossWinnerTeamId: string | null;
   tossDecision: string | null;
   resultText: string | null;
+  winnerTeamId?: string | null;
+  currentRuns?: number;
+  currentWickets?: number;
+  currentOvers?: string | null;
+  primaryScorerName?: string | null;
 };
 
 export type Team = {
@@ -270,6 +275,9 @@ export type ScoringPeriod = {
   wickets: number;
   overs: string;
   status: string;
+  strikerId?: string | null;
+  nonStrikerId?: string | null;
+  currentBowlerId?: string | null;
 };
 
 export type ScoringEvent = {
@@ -285,6 +293,7 @@ export type ScoringEvent = {
 export type Scorecard = {
   id: string;
   matchId: string;
+  periodId?: string | null;
   teamId: string;
   playerId: string;
   battingRuns: number;
@@ -297,6 +306,7 @@ export type Scorecard = {
   wickets: number;
   catches: number;
   runOuts: number;
+  isOut?: boolean;
 };
 
 export type ScoringPlayer = {
@@ -313,6 +323,7 @@ export type ScoringState = {
   events: ScoringEvent[];
   scorecards: Scorecard[];
   players: ScoringPlayer[];
+  oversPerMatch: number;
 };
 
 export type MatchDetail = MatchSummary & {
@@ -331,7 +342,14 @@ export type ScoringBallInput = {
   wicket?: boolean;
   wicketType?: string;
   fielderId?: string;
+  dismissedBatterId?: string;
   commentary?: string;
+};
+
+export type ScoringPlayersInput = {
+  strikerId: string;
+  nonStrikerId: string;
+  bowlerId: string;
 };
 
 export type MatchInput = {
@@ -744,6 +762,9 @@ export const api = {
 
   startScoring: (token: string, id: string, input: { tossWinnerTeamId: string; tossDecision: "bat" | "bowl" }) =>
     request<ScoringState>(`/api/scoring/matches/${id}/start`, { method: "POST", body: input, token }),
+
+  setScoringPlayers: (token: string, id: string, input: ScoringPlayersInput) =>
+    request<ScoringState>(`/api/scoring/matches/${id}/players`, { method: "POST", body: input, token }),
 
   endInnings: (token: string, id: string) =>
     request<ScoringState>(`/api/scoring/matches/${id}/end-innings`, { method: "POST", body: {}, token }),

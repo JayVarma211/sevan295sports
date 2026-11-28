@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -14,11 +14,13 @@ import {
   scorecards,
   teamPlayers,
   teams,
+  tournaments,
   venues,
 } from "../db/schema";
 import { logAudit } from "../lib/audit";
 import { broadcastMatchUpdate } from "../lib/realtime";
 import { canScoreMatch, canUserScoreMatch, primaryScorerMap, scorerAssignmentsFor } from "../lib/scorer-access";
+import { scoringPlayersSchema } from "../lib/schemas";
 import { nowIso } from "../lib/slug";
 import { OPERATIONS_ROLES, requireAuth, requireRoles } from "../middleware/auth";
 import type { AppEnv } from "../types";
@@ -36,13 +38,14 @@ const startSchema = z.object({
 const ballSchema = z.object({
   batterId: z.string().min(1),
   bowlerId: z.string().min(1),
-  runs: z.number().int().min(0).max(12),
-  batRuns: z.number().int().min(0).max(6).optional(),
+  runs: z.number().int().min(0).max(24),
+  batRuns: z.number().int().min(0).max(12).optional(),
   extraType: z.enum(["wide", "no_ball", "bye", "leg_bye"]).optional(),
-  extraRuns: z.number().int().min(0).max(10).optional(),
+  extraRuns: z.number().int().min(0).max(12).optional(),
   wicket: z.boolean().optional(),
   wicketType: z.string().max(40).optional(),
   fielderId: z.string().max(80).optional(),
+  dismissedBatterId: z.string().max(80).optional(),
   commentary: z.string().max(500).optional(),
 });
 
@@ -51,23 +54,57 @@ const completeSchema = z.object({
   resultText: z.string().max(300).optional(),
 });
 
+type ScoringMatch = {
+  id: string;
+  tournamentId: string | null;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+  homeTeamName: string | null;
+  awayTeamName: string | null;
+};
+
+type ScoringPeriodRow = {
+  id: string;
+  matchId: string;
+  periodNumber: number;
+  battingTeamId: string | null;
+  bowlingTeamId: string | null;
+  runs: number;
+  wickets: number;
+  overs: string;
+  status: string;
+  strikerId: string | null;
+  nonStrikerId: string | null;
+  currentBowlerId: string | null;
+};
+
+type RosterPlayer = { id: string; name: string; role: string; photoUrl: string | null; teamId: string };
+
 function oversToBalls(overs: string): number {
   const [completed, balls] = overs.split(".");
-  return Number(completed) * 6 + Number(balls || 0);
+  return Number(completed || 0) * 6 + Number(balls || 0);
 }
 
 function ballsToOvers(balls: number): string {
   return `${Math.floor(balls / 6)}.${balls % 6}`;
 }
 
+function scoringSelection() {
+  return {
+    ...getTableColumns(matches),
+    homeTeamName: homeTeams.name,
+    awayTeamName: awayTeams.name,
+    venueName: venues.name,
+    currentRuns: sql<number>`COALESCE((SELECT runs FROM match_periods WHERE match_id = ${matches.id} ORDER BY period_number DESC LIMIT 1), 0)`.as("current_runs"),
+    currentWickets: sql<number>`COALESCE((SELECT wickets FROM match_periods WHERE match_id = ${matches.id} ORDER BY period_number DESC LIMIT 1), 0)`.as("current_wickets"),
+    currentOvers: sql<string | null>`(SELECT overs FROM match_periods WHERE match_id = ${matches.id} ORDER BY period_number DESC LIMIT 1)`.as("current_overs"),
+    primaryScorerName: sql<string | null>`(SELECT u.name FROM scorer_assignments sa INNER JOIN users u ON u.id = sa.user_id WHERE sa.match_id = ${matches.id} LIMIT 1)`.as("primary_scorer_name"),
+  };
+}
+
 async function getMatch(db: ReturnType<typeof createDb>, id: string) {
   return db
-    .select({
-      ...getTableColumns(matches),
-      homeTeamName: homeTeams.name,
-      awayTeamName: awayTeams.name,
-      venueName: venues.name,
-    })
+    .select(scoringSelection())
     .from(matches)
     .leftJoin(homeTeams, eq(matches.homeTeamId, homeTeams.id))
     .leftJoin(awayTeams, eq(matches.awayTeamId, awayTeams.id))
@@ -76,7 +113,11 @@ async function getMatch(db: ReturnType<typeof createDb>, id: string) {
     .get();
 }
 
-async function getRoster(db: ReturnType<typeof createDb>, homeTeamId: string | null, awayTeamId: string | null) {
+async function getRoster(
+  db: ReturnType<typeof createDb>,
+  homeTeamId: string | null,
+  awayTeamId: string | null,
+): Promise<RosterPlayer[]> {
   const ids = [homeTeamId, awayTeamId].filter(Boolean) as string[];
   if (ids.length === 0) return [];
   return db
@@ -96,16 +137,88 @@ async function getRoster(db: ReturnType<typeof createDb>, homeTeamId: string | n
 async function ensureScorecards(
   db: ReturnType<typeof createDb>,
   matchId: string,
-  roster: Array<{ id: string; teamId: string }>,
+  period: Pick<ScoringPeriodRow, "id" | "battingTeamId" | "bowlingTeamId">,
+  roster: RosterPlayer[],
 ) {
-  const existing = await db.select({ playerId: scorecards.playerId }).from(scorecards).where(eq(scorecards.matchId, matchId)).all();
-  const existingIds = new Set(existing.map((row) => row.playerId));
-  const missing = roster.filter((player) => !existingIds.has(player.id));
-  if (missing.length > 0) {
-    await db
-      .insert(scorecards)
-      .values(missing.map((player) => ({ id: crypto.randomUUID(), matchId, teamId: player.teamId, playerId: player.id })));
+  const teamIds = [period.battingTeamId, period.bowlingTeamId].filter(Boolean) as string[];
+  if (teamIds.length === 0) return;
+  const rows = roster
+    .filter((player) => teamIds.includes(player.teamId))
+    .map((player) => ({
+      id: `${period.id}-${player.id}`,
+      matchId,
+      periodId: period.id,
+      teamId: player.teamId,
+      playerId: player.id,
+    }));
+  if (rows.length > 0) {
+    await db.insert(scorecards).values(rows).onConflictDoNothing();
   }
+}
+
+async function getScorecard(
+  db: ReturnType<typeof createDb>,
+  matchId: string,
+  periodId: string,
+  playerId: string,
+  teamId: string,
+) {
+  const row = await db
+    .select()
+    .from(scorecards)
+    .where(
+      and(
+        eq(scorecards.matchId, matchId),
+        eq(scorecards.periodId, periodId),
+        eq(scorecards.playerId, playerId),
+      ),
+    )
+    .get();
+  if (row) return row;
+  const [created] = await db
+    .insert(scorecards)
+    .values({
+      id: `${periodId}-${playerId}`,
+      matchId,
+      periodId,
+      teamId,
+      playerId,
+    })
+    .onConflictDoNothing()
+    .returning();
+  if (created) return created;
+  const existing = await db
+    .select()
+    .from(scorecards)
+    .where(
+      and(
+        eq(scorecards.matchId, matchId),
+        eq(scorecards.periodId, periodId),
+        eq(scorecards.playerId, playerId),
+      ),
+    )
+    .get();
+  if (!existing) throw new Error("Unable to prepare the scorecard");
+  return existing;
+}
+
+async function livePeriod(db: ReturnType<typeof createDb>, matchId: string) {
+  return db
+    .select()
+    .from(matchPeriods)
+    .where(and(eq(matchPeriods.matchId, matchId), eq(matchPeriods.status, "live")))
+    .orderBy(desc(matchPeriods.periodNumber))
+    .get();
+}
+
+async function getOversLimit(db: ReturnType<typeof createDb>, match: ScoringMatch) {
+  if (!match.tournamentId) return 20;
+  const tournament = await db
+    .select({ oversPerMatch: tournaments.oversPerMatch })
+    .from(tournaments)
+    .where(eq(tournaments.id, match.tournamentId))
+    .get();
+  return tournament?.oversPerMatch ?? 20;
 }
 
 async function getState(db: ReturnType<typeof createDb>, id: string) {
@@ -115,38 +228,36 @@ async function getState(db: ReturnType<typeof createDb>, id: string) {
   const events = await db.select().from(matchEvents).where(eq(matchEvents.matchId, id)).orderBy(desc(matchEvents.createdAt)).all();
   const cards = await db.select().from(scorecards).where(eq(scorecards.matchId, id)).all();
   const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
-  return { match, periods, events, scorecards: cards, players: roster };
+  return {
+    match,
+    periods,
+    events,
+    scorecards: cards,
+    players: roster,
+    oversPerMatch: await getOversLimit(db, match),
+  };
 }
 
-async function getScorecard(
-  db: ReturnType<typeof createDb>,
-  matchId: string,
-  playerId: string,
-  teamId: string,
-) {
-  const row = await db
-    .select()
-    .from(scorecards)
-    .where(and(eq(scorecards.matchId, matchId), eq(scorecards.playerId, playerId)))
-    .get();
-  if (row) return row;
-  const [created] = await db
-    .insert(scorecards)
-    .values({ id: crypto.randomUUID(), matchId, teamId, playerId })
-    .returning();
-  return created;
+function buildResultText(match: ScoringMatch, periods: ScoringPeriodRow[], winnerTeamId: string | null) {
+  if (!winnerTeamId) return "Match tied / no result";
+  const winnerName =
+    winnerTeamId === match.homeTeamId ? match.homeTeamName : winnerTeamId === match.awayTeamId ? match.awayTeamName : "Winner";
+  const first = periods.find((period) => period.periodNumber === 1);
+  const second = periods.find((period) => period.periodNumber === 2);
+  if (!first || !second) return `${winnerName ?? "Team"} won`;
+  if (first.battingTeamId === winnerTeamId) {
+    const margin = Math.max(0, first.runs - second.runs);
+    return `${winnerName ?? "Team"} won by ${margin} run${margin === 1 ? "" : "s"}`;
+  }
+  const wickets = Math.max(0, 10 - second.wickets);
+  return `${winnerName ?? "Team"} won by ${wickets} wicket${wickets === 1 ? "" : "s"}`;
 }
 
 scoringRoutes.get("/matches", requireAuth, requireRoles(...OPERATIONS_ROLES), async (c) => {
   const db = createDb(c.env.DB);
   const user = c.get("user");
   const rows = await db
-    .select({
-      ...getTableColumns(matches),
-      homeTeamName: homeTeams.name,
-      awayTeamName: awayTeams.name,
-      venueName: venues.name,
-    })
+    .select(scoringSelection())
     .from(matches)
     .leftJoin(homeTeams, eq(matches.homeTeamId, homeTeams.id))
     .leftJoin(awayTeams, eq(matches.awayTeamId, awayTeams.id))
@@ -215,6 +326,10 @@ scoringRoutes.post(
         status: "live",
       });
     }
+    const period = await livePeriod(db, id);
+    const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
+    if (period) await ensureScorecards(db, id, period, roster);
+
     await db
       .update(matches)
       .set({
@@ -225,9 +340,48 @@ scoringRoutes.post(
       })
       .where(eq(matches.id, id));
 
-    const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
-    await ensureScorecards(db, id, roster);
     await logAudit(db, c.get("user").id, "start_scoring", "match", id, payload);
+    const nextState = await getState(db, id);
+    await broadcastMatchUpdate(c.env, id);
+    return c.json({ success: true, data: nextState });
+  },
+);
+
+scoringRoutes.post(
+  "/matches/:id/players",
+  requireAuth,
+  requireRoles(...OPERATIONS_ROLES),
+  zValidator("json", scoringPlayersSchema),
+  async (c) => {
+    const id = c.req.param("id");
+    const payload = c.req.valid("json");
+    const db = createDb(c.env.DB);
+    const match = await getMatch(db, id);
+    if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
+    if (!(await canUserScoreMatch(db, c.get("user"), match))) {
+      return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+    }
+    const period = await livePeriod(db, id);
+    if (!period) return c.json({ success: false, error: { message: "Start the innings first" } }, 400);
+    const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
+    const battingIds = new Set(roster.filter((player) => player.teamId === period.battingTeamId).map((player) => player.id));
+    const bowlingIds = new Set(roster.filter((player) => player.teamId === period.bowlingTeamId).map((player) => player.id));
+    if (!battingIds.has(payload.strikerId) || !battingIds.has(payload.nonStrikerId)) {
+      return c.json({ success: false, error: { message: "Both batters must belong to the batting team" } }, 400);
+    }
+    if (!bowlingIds.has(payload.bowlerId)) {
+      return c.json({ success: false, error: { message: "The bowler must belong to the bowling team" } }, 400);
+    }
+    await ensureScorecards(db, id, period, roster);
+    await db
+      .update(matchPeriods)
+      .set({
+        strikerId: payload.strikerId,
+        nonStrikerId: payload.nonStrikerId,
+        currentBowlerId: payload.bowlerId,
+      })
+      .where(eq(matchPeriods.id, period.id));
+    await logAudit(db, c.get("user").id, "set_scoring_players", "match", id, payload);
     const nextState = await getState(db, id);
     await broadcastMatchUpdate(c.env, id);
     return c.json({ success: true, data: nextState });
@@ -242,24 +396,34 @@ scoringRoutes.post("/matches/:id/end-innings", requireAuth, requireRoles(...OPER
   if (!(await canUserScoreMatch(db, c.get("user"), match))) {
     return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
   }
-  const current = await db
-    .select()
-    .from(matchPeriods)
-    .where(and(eq(matchPeriods.matchId, id), eq(matchPeriods.status, "live")))
-    .orderBy(desc(matchPeriods.periodNumber))
-    .get();
+  const current = await livePeriod(db, id);
   if (!current) return c.json({ success: false, error: { message: "No live innings found" } }, 400);
 
   await db.update(matchPeriods).set({ status: "completed" }).where(eq(matchPeriods.id, current.id));
+  let nextPeriodId: string | null = null;
   if (current.periodNumber < 2) {
+    nextPeriodId = crypto.randomUUID();
     await db.insert(matchPeriods).values({
-      id: crypto.randomUUID(),
+      id: nextPeriodId,
       matchId: id,
       periodNumber: current.periodNumber + 1,
       battingTeamId: current.bowlingTeamId,
       bowlingTeamId: current.battingTeamId,
       status: "live",
     });
+  }
+  if (nextPeriodId && match.homeTeamId && match.awayTeamId) {
+    const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
+    await ensureScorecards(
+      db,
+      id,
+      {
+        id: nextPeriodId,
+        battingTeamId: current.bowlingTeamId,
+        bowlingTeamId: current.battingTeamId,
+      },
+      roster,
+    );
   }
   await logAudit(db, c.get("user").id, "end_innings", "match", id, { periodId: current.id });
   const nextState = await getState(db, id);
@@ -282,30 +446,77 @@ scoringRoutes.post(
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
     }
 
-    const period = await db
-      .select()
-      .from(matchPeriods)
-      .where(and(eq(matchPeriods.matchId, id), eq(matchPeriods.status, "live")))
-      .orderBy(desc(matchPeriods.periodNumber))
-      .get();
+    const period = await livePeriod(db, id);
     if (!period) return c.json({ success: false, error: { message: "Start the match and innings before scoring" } }, 400);
+    const oversLimit = await getOversLimit(db, match);
+    if (oversToBalls(period.overs) >= oversLimit * 6) {
+      return c.json(
+        { success: false, error: { message: `Innings complete — ${oversLimit} overs finished. End the innings.` } },
+        400,
+      );
+    }
+
+    const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
+    const battingIds = new Set(roster.filter((player) => player.teamId === period.battingTeamId).map((player) => player.id));
+    const bowlingIds = new Set(roster.filter((player) => player.teamId === period.bowlingTeamId).map((player) => player.id));
+    const dismissedBatterId = payload.dismissedBatterId ?? payload.batterId;
+    if (!battingIds.has(payload.batterId)) {
+      return c.json({ success: false, error: { message: "Striker must belong to the batting team" } }, 400);
+    }
+    if (!bowlingIds.has(payload.bowlerId)) {
+      return c.json({ success: false, error: { message: "Bowler must belong to the bowling team" } }, 400);
+    }
+    if (payload.wicket && !battingIds.has(dismissedBatterId)) {
+      return c.json({ success: false, error: { message: "Dismissed batter must belong to the batting team" } }, 400);
+    }
+    if (payload.fielderId && !bowlingIds.has(payload.fielderId)) {
+      return c.json({ success: false, error: { message: "Fielder must belong to the bowling team" } }, 400);
+    }
 
     const legal = payload.extraType !== "wide" && payload.extraType !== "no_ball";
     const extraRuns = payload.extraRuns ?? (payload.extraType ? 1 : 0);
     const batRuns = payload.batRuns ?? (payload.extraType ? 0 : payload.runs);
     const totalRuns = payload.runs;
     const wicket = Boolean(payload.wicket);
+    const creditedWicket = wicket && payload.wicketType !== "run_out";
+    const conceded =
+      payload.extraType === "bye" || payload.extraType === "leg_bye"
+        ? 0
+        : Math.max(0, totalRuns);
     const nextBalls = oversToBalls(period.overs) + (legal ? 1 : 0);
+    const ranOdd =
+      (batRuns + (payload.extraType === "bye" || payload.extraType === "leg_bye" ? extraRuns : 0)) % 2 === 1;
 
-    const batter = await db.select({ id: players.id, name: players.name }).from(players).where(eq(players.id, payload.batterId)).get();
-    const bowler = await db.select({ id: players.id, name: players.name }).from(players).where(eq(players.id, payload.bowlerId)).get();
-    if (!batter || !bowler) {
-      return c.json({ success: false, error: { message: "Select a valid batter and bowler" } }, 400);
+    const batter = roster.find((player) => player.id === payload.batterId);
+    const bowler = roster.find((player) => player.id === payload.bowlerId);
+    const dismissed = roster.find((player) => player.id === dismissedBatterId);
+    const fielder = payload.fielderId ? roster.find((player) => player.id === payload.fielderId) : null;
+
+    const previousStrikerId = period.strikerId;
+    const previousNonStrikerId = period.nonStrikerId;
+    const previousBowlerId = period.currentBowlerId;
+    let nextStrikerId: string | null = payload.batterId;
+    let nextNonStrikerId: string | null = period.nonStrikerId;
+    if (!nextNonStrikerId && !wicket) {
+      nextNonStrikerId = roster.find((player) => battingIds.has(player.id) && player.id !== payload.batterId)?.id ?? null;
+    }
+    if (wicket) {
+      nextStrikerId = null;
+    } else if (ranOdd && nextNonStrikerId) {
+      const swap = nextStrikerId;
+      nextStrikerId = nextNonStrikerId;
+      nextNonStrikerId = swap;
     }
 
-    const batterCard = await getScorecard(db, id, payload.batterId, period.battingTeamId ?? match.homeTeamId ?? "");
-    const bowlerCard = await getScorecard(db, id, payload.bowlerId, period.bowlingTeamId ?? match.awayTeamId ?? "");
-    const conceded = payload.extraType === "bye" || payload.extraType === "leg_bye" ? Math.max(0, totalRuns - extraRuns) : totalRuns;
+    const batterCard = await getScorecard(db, id, period.id, payload.batterId, period.battingTeamId ?? match.homeTeamId ?? "");
+    const bowlerCard = await getScorecard(db, id, period.id, payload.bowlerId, period.bowlingTeamId ?? match.awayTeamId ?? "");
+    const dismissedCard = wicket
+      ? await getScorecard(db, id, period.id, dismissedBatterId, period.battingTeamId ?? match.homeTeamId ?? "")
+      : null;
+    const fielderCard =
+      wicket && payload.fielderId
+        ? await getScorecard(db, id, period.id, payload.fielderId, period.bowlingTeamId ?? match.awayTeamId ?? "")
+        : null;
 
     await db
       .update(matchPeriods)
@@ -313,6 +524,9 @@ scoringRoutes.post(
         runs: period.runs + totalRuns,
         wickets: period.wickets + (wicket ? 1 : 0),
         overs: ballsToOvers(nextBalls),
+        strikerId: nextStrikerId,
+        nonStrikerId: nextNonStrikerId,
+        currentBowlerId: payload.bowlerId,
       })
       .where(eq(matchPeriods.id, period.id));
 
@@ -330,17 +544,33 @@ scoringRoutes.post(
       .update(scorecards)
       .set({
         runsConceded: bowlerCard.runsConceded + conceded,
-        wickets: bowlerCard.wickets + (wicket && payload.wicketType !== "run_out" ? 1 : 0),
+        wickets: bowlerCard.wickets + (creditedWicket ? 1 : 0),
         bowlingOvers: ballsToOvers(oversToBalls(bowlerCard.bowlingOvers ?? "0.0") + (legal ? 1 : 0)),
       })
       .where(eq(scorecards.id, bowlerCard.id));
 
+    if (dismissedCard) {
+      await db.update(scorecards).set({ isOut: true }).where(eq(scorecards.id, dismissedCard.id));
+    }
+    if (fielderCard) {
+      await db
+        .update(scorecards)
+        .set({
+          catches: fielderCard.catches + (payload.wicketType === "caught" ? 1 : 0),
+          runOuts: fielderCard.runOuts + (payload.wicketType === "run_out" ? 1 : 0),
+        })
+        .where(eq(scorecards.id, fielderCard.id));
+    }
+
     const overLabel = `${Math.floor(oversToBalls(period.overs) / 6)}.${(oversToBalls(period.overs) % 6) + 1}`;
+    const wicketText = wicket
+      ? `WICKET! ${dismissed?.name ?? "Batter"} ${payload.wicketType?.replace("_", " ") ?? "out"}${fielder ? ` · ${fielder.name}` : ""}`
+      : extraRuns
+        ? `${extraRuns} extra${extraRuns === 1 ? "" : "s"}`
+        : `${batRuns} run${batRuns === 1 ? "" : "s"}`;
     const commentary =
       payload.commentary?.trim() ||
-      `${bowler.name} to ${batter.name}, ${
-        wicket ? "WICKET" : extraRuns ? `${extraRuns} extra` : `${batRuns} run${batRuns === 1 ? "" : "s"}`
-      }`;
+      `${bowler?.name ?? "Bowler"} to ${batter?.name ?? "Batter"}, ${wicketText}`;
 
     await db.insert(matchEvents).values({
       id: crypto.randomUUID(),
@@ -357,9 +587,19 @@ scoringRoutes.post(
         wicketType: payload.wicketType ?? null,
         batterId: payload.batterId,
         bowlerId: payload.bowlerId,
+        dismissedBatterId,
         fielderId: payload.fielderId ?? null,
         commentary,
         over: overLabel,
+        conceded,
+        creditedWicket,
+        batterOut: wicket,
+        previousStrikerId,
+        previousNonStrikerId,
+        previousBowlerId,
+        nextStrikerId,
+        nextNonStrikerId,
+        nextBowlerId: payload.bowlerId,
       }),
       createdBy: c.get("user").id,
       createdAt: nowIso(),
@@ -382,76 +622,111 @@ scoringRoutes.post("/matches/:id/balls/undo", requireAuth, requireRoles(...OPERA
     return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
   }
 
+  const current = await livePeriod(db, id);
+  const conditions = [eq(matchEvents.matchId, id), eq(matchEvents.eventType, "ball")];
+  if (current) conditions.push(eq(matchEvents.periodId, current.id));
   const last = await db
     .select()
     .from(matchEvents)
-    .where(and(eq(matchEvents.matchId, id), eq(matchEvents.eventType, "ball")))
+    .where(and(...conditions))
     .orderBy(desc(matchEvents.createdAt))
     .get();
-  if (!last) return c.json({ success: false, error: { message: "No ball to undo" } }, 400);
+  if (!last) return c.json({ success: false, error: { message: "No ball to undo in this innings" } }, 400);
 
-  let payload: {
-    runs?: number;
-    batRuns?: number;
-    extraRuns?: number;
-    legal?: boolean;
-    wicket?: boolean;
-    batterId?: string;
-    bowlerId?: string;
-  } = {};
+  let payload: Record<string, unknown> = {};
   try {
-    payload = last.payload ? JSON.parse(last.payload) : {};
+    payload = last.payload ? (JSON.parse(last.payload) as Record<string, unknown>) : {};
   } catch {
     payload = {};
   }
+  const number = (key: string) => Number(payload[key] ?? 0) || 0;
+  const text = (key: string) => (typeof payload[key] === "string" ? (payload[key] as string) : null);
+  const bool = (key: string) => payload[key] === true || payload[key] === 1;
+  const legal = payload.legal !== false;
+  const wicket = bool("wicket");
+  const extraType = text("extraType");
+  const conceded = number("conceded") || (extraType === "bye" || extraType === "leg_bye" ? 0 : number("runs"));
+  const creditedWicket = payload.creditedWicket === undefined ? wicket && text("wicketType") !== "run_out" : bool("creditedWicket");
 
   if (last.periodId) {
     const period = await db.select().from(matchPeriods).where(eq(matchPeriods.id, last.periodId)).get();
     if (period) {
-      const legal = payload.legal !== false;
       await db
         .update(matchPeriods)
         .set({
-          runs: Math.max(0, period.runs - (payload.runs ?? 0)),
-          wickets: Math.max(0, period.wickets - (payload.wicket ? 1 : 0)),
+          runs: Math.max(0, period.runs - number("runs")),
+          wickets: Math.max(0, period.wickets - (wicket ? 1 : 0)),
           overs: ballsToOvers(Math.max(0, oversToBalls(period.overs) - (legal ? 1 : 0))),
+          strikerId: text("previousStrikerId"),
+          nonStrikerId: text("previousNonStrikerId"),
+          currentBowlerId: text("previousBowlerId"),
         })
         .where(eq(matchPeriods.id, period.id));
     }
   }
 
-  if (payload.batterId) {
+  const batterId = text("batterId");
+  if (batterId) {
     const card = await db
       .select()
       .from(scorecards)
-      .where(and(eq(scorecards.matchId, id), eq(scorecards.playerId, payload.batterId)))
+      .where(and(eq(scorecards.matchId, id), eq(scorecards.periodId, last.periodId ?? ""), eq(scorecards.playerId, batterId)))
       .get();
     if (card) {
       await db
         .update(scorecards)
         .set({
-          battingRuns: Math.max(0, card.battingRuns - (payload.batRuns ?? 0)),
-          ballsFaced: Math.max(0, card.ballsFaced - (payload.legal !== false ? 1 : 0)),
-          fours: Math.max(0, card.fours - (payload.batRuns === 4 ? 1 : 0)),
-          sixes: Math.max(0, card.sixes - (payload.batRuns === 6 ? 1 : 0)),
+          battingRuns: Math.max(0, card.battingRuns - number("batRuns")),
+          ballsFaced: Math.max(0, card.ballsFaced - (legal ? 1 : 0)),
+          fours: Math.max(0, card.fours - (number("batRuns") === 4 ? 1 : 0)),
+          sixes: Math.max(0, card.sixes - (number("batRuns") === 6 ? 1 : 0)),
         })
         .where(eq(scorecards.id, card.id));
     }
   }
 
-  if (payload.bowlerId) {
+  const dismissedBatterId = text("dismissedBatterId") ?? batterId;
+  if (dismissedBatterId && bool("batterOut")) {
     const card = await db
       .select()
       .from(scorecards)
-      .where(and(eq(scorecards.matchId, id), eq(scorecards.playerId, payload.bowlerId)))
+      .where(and(eq(scorecards.matchId, id), eq(scorecards.periodId, last.periodId ?? ""), eq(scorecards.playerId, dismissedBatterId)))
+      .get();
+    if (card) await db.update(scorecards).set({ isOut: false }).where(eq(scorecards.id, card.id));
+  }
+
+  const bowlerId = text("bowlerId");
+  if (bowlerId) {
+    const card = await db
+      .select()
+      .from(scorecards)
+      .where(and(eq(scorecards.matchId, id), eq(scorecards.periodId, last.periodId ?? ""), eq(scorecards.playerId, bowlerId)))
       .get();
     if (card) {
       await db
         .update(scorecards)
         .set({
-          runsConceded: Math.max(0, card.runsConceded - (payload.runs ?? 0)),
-          wickets: Math.max(0, card.wickets - (payload.wicket ? 1 : 0)),
-          bowlingOvers: ballsToOvers(Math.max(0, oversToBalls(card.bowlingOvers ?? "0.0") - (payload.legal !== false ? 1 : 0))),
+          runsConceded: Math.max(0, card.runsConceded - conceded),
+          wickets: Math.max(0, card.wickets - (creditedWicket ? 1 : 0)),
+          bowlingOvers: ballsToOvers(Math.max(0, oversToBalls(card.bowlingOvers ?? "0.0") - (legal ? 1 : 0))),
+        })
+        .where(eq(scorecards.id, card.id));
+    }
+  }
+
+  const fielderId = text("fielderId");
+  if (fielderId) {
+    const card = await db
+      .select()
+      .from(scorecards)
+      .where(and(eq(scorecards.matchId, id), eq(scorecards.periodId, last.periodId ?? ""), eq(scorecards.playerId, fielderId)))
+      .get();
+    if (card) {
+      await db
+        .update(scorecards)
+        .set({
+          catches: Math.max(0, card.catches - (text("wicketType") === "caught" ? 1 : 0)),
+          runOuts: Math.max(0, card.runOuts - (text("wicketType") === "run_out" ? 1 : 0)),
         })
         .where(eq(scorecards.id, card.id));
     }
@@ -478,13 +753,23 @@ scoringRoutes.post(
     if (!(await canUserScoreMatch(db, c.get("user"), match))) {
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
     }
+    if (
+      payload.winnerTeamId &&
+      match.homeTeamId !== payload.winnerTeamId &&
+      match.awayTeamId !== payload.winnerTeamId
+    ) {
+      return c.json({ success: false, error: { message: "Winner must be one of the match teams" } }, 400);
+    }
 
+    const periods = await db.select().from(matchPeriods).where(eq(matchPeriods.matchId, id)).orderBy(matchPeriods.periodNumber).all();
+    const resultText = payload.resultText?.trim() || buildResultText(match, periods, payload.winnerTeamId ?? null);
     await db
       .update(matches)
       .set({
         status: "completed",
         completedAt: nowIso(),
-        resultText: payload.resultText ?? match.resultText,
+        resultText,
+        winnerTeamId: payload.winnerTeamId ?? null,
       })
       .where(eq(matches.id, id));
 
@@ -522,7 +807,10 @@ scoringRoutes.post(
       }
     }
 
-    await logAudit(db, c.get("user").id, "complete_match", "match", id, payload);
+    await logAudit(db, c.get("user").id, "complete_match", "match", id, {
+      winnerTeamId: payload.winnerTeamId ?? null,
+      resultText,
+    });
     const nextState = await getState(db, id);
     await broadcastMatchUpdate(c.env, id);
     return c.json({ success: true, data: nextState });

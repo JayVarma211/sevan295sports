@@ -290,6 +290,7 @@ export const matches = sqliteTable(
     tossWinnerTeamId: text("toss_winner_team_id"),
     tossDecision: text("toss_decision"),
     resultText: text("result_text"),
+    winnerTeamId: text("winner_team_id"),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
@@ -329,6 +330,9 @@ export const matchPeriods = sqliteTable("match_periods", {
   wickets: integer("wickets").notNull().default(0),
   overs: text("overs").notNull().default("0.0"),
   status: text("status").notNull().default("live"),
+  strikerId: text("striker_id"),
+  nonStrikerId: text("non_striker_id"),
+  currentBowlerId: text("current_bowler_id"),
 });
 
 export const matchEvents = sqliteTable(
@@ -347,24 +351,33 @@ export const matchEvents = sqliteTable(
   (table) => [index("idx_match_events_match").on(table.matchId)],
 );
 
-export const scorecards = sqliteTable("scorecards", {
-  id: text("id").primaryKey(),
-  matchId: text("match_id")
-    .notNull()
-    .references(() => matches.id, { onDelete: "cascade" }),
-  teamId: text("team_id").notNull(),
-  playerId: text("player_id").notNull(),
-  battingRuns: integer("batting_runs").notNull().default(0),
-  ballsFaced: integer("balls_faced").notNull().default(0),
-  fours: integer("fours").notNull().default(0),
-  sixes: integer("sixes").notNull().default(0),
-  bowlingOvers: text("bowling_overs"),
-  maidens: integer("maidens").notNull().default(0),
-  runsConceded: integer("runs_conceded").notNull().default(0),
-  wickets: integer("wickets").notNull().default(0),
-  catches: integer("catches").notNull().default(0),
-  runOuts: integer("run_outs").notNull().default(0),
-});
+export const scorecards = sqliteTable(
+  "scorecards",
+  {
+    id: text("id").primaryKey(),
+    matchId: text("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    periodId: text("period_id").references(() => matchPeriods.id, { onDelete: "cascade" }),
+    teamId: text("team_id").notNull(),
+    playerId: text("player_id").notNull(),
+    battingRuns: integer("batting_runs").notNull().default(0),
+    ballsFaced: integer("balls_faced").notNull().default(0),
+    fours: integer("fours").notNull().default(0),
+    sixes: integer("sixes").notNull().default(0),
+    bowlingOvers: text("bowling_overs"),
+    maidens: integer("maidens").notNull().default(0),
+    runsConceded: integer("runs_conceded").notNull().default(0),
+    wickets: integer("wickets").notNull().default(0),
+    catches: integer("catches").notNull().default(0),
+    runOuts: integer("run_outs").notNull().default(0),
+    isOut: integer("is_out", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex("idx_scorecards_match_period_player").on(table.matchId, table.periodId, table.playerId),
+    index("idx_scorecards_period").on(table.periodId),
+  ],
+);
 
 export const pointsTable = sqliteTable(
   "points_table",

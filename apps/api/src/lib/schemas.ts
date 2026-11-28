@@ -65,6 +65,17 @@ export const scorerAssignmentCreateSchema = z
     path: ["matchId"],
   });
 
+export const scoringPlayersSchema = z
+  .object({
+    strikerId: z.string().min(1),
+    nonStrikerId: z.string().min(1),
+    bowlerId: z.string().min(1),
+  })
+  .refine((value) => value.strikerId !== value.nonStrikerId, {
+    message: "Striker and non-striker must be different players",
+    path: ["nonStrikerId"],
+  });
+
 const tournamentBase = z.object({
   organizationId: z.string().optional(),
   name: z.string().min(2).max(140),

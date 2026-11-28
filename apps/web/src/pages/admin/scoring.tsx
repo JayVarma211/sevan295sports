@@ -143,6 +143,16 @@ export function AdminScoringPage() {
                     {[match.homeTeamName, match.awayTeamName].filter(Boolean).join(" vs ")}
                     {match.venueName ? ` · ${match.venueName}` : ""} · {formatDateTime(match.scheduledAt)}
                   </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                    {match.currentRuns !== undefined || match.currentOvers ? (
+                      <span className="rounded-full bg-navy-50 px-2 py-1 font-semibold text-navy-700">
+                        {match.currentRuns ?? 0}/{match.currentWickets ?? 0} {match.currentOvers ? `(${match.currentOvers} ov)` : ""}
+                      </span>
+                    ) : null}
+                    <span className="rounded-full bg-white px-2 py-1 text-slate-500 ring-1 ring-navy-100">
+                      Scorer: {match.primaryScorerName ?? "Unassigned"}
+                    </span>
+                  </div>
                 </div>
                 <Link to={`/admin/scoring/${match.id}`} className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
                   <Play className="h-3.5 w-3.5" />

@@ -23,6 +23,21 @@ function eventPayload(event: ScoringEvent): Record<string, unknown> {
   }
 }
 
+function commentaryBadge(payload: Record<string, unknown>) {
+  if (payload.wicket === true || payload.wicket === 1) {
+    return { text: "W", tone: "bg-red-50 text-red-700 ring-red-200" };
+  }
+  const extra = payload.extraType;
+  if (extra === "wide" || extra === "no_ball" || extra === "bye" || extra === "leg_bye") {
+    const label = extra === "wide" ? "WD" : extra === "no_ball" ? "NB" : extra === "bye" ? "B" : "LB";
+    return { text: label, tone: "bg-amber-50 text-amber-700 ring-amber-200" };
+  }
+  const runs = Number(payload.batRuns ?? payload.runs ?? 0);
+  if (runs === 4) return { text: "4", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
+  if (runs === 6) return { text: "6", tone: "bg-flame-50 text-flame-700 ring-flame-200" };
+  return { text: runs === 0 ? "•" : String(runs), tone: "bg-navy-50 text-navy-700 ring-navy-100" };
+}
+
 export function MatchCentrePage() {
   const { matchId = "" } = useParams();
   const [match, setMatch] = useState<MatchDetail | null>(null);
@@ -30,6 +45,7 @@ export function MatchCentrePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("Live");
+  const [selectedPeriodId, setSelectedPeriodId] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -62,12 +78,22 @@ export function MatchCentrePage() {
   const firstPeriod = periods.find((period) => period.periodNumber === 1) ?? null;
   const target = currentPeriod?.periodNumber === 2 && firstPeriod ? firstPeriod.runs + 1 : null;
   const playerMap = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
-  const cards = match?.scorecards ?? [];
-  const battingCards = cards.filter((card) => card.teamId === currentPeriod?.battingTeamId);
-  const bowlingCards = cards.filter((card) => card.teamId === currentPeriod?.bowlingTeamId);
+  const events = match?.events ?? [];
+
+  const activePeriod =
+    periods.find((period) => period.id === selectedPeriodId) ??
+    currentPeriod ??
+    periods[0] ??
+    null;
+  const scorecards = match?.scorecards ?? [];
+  const battingCards = scorecards.filter(
+    (card) => card.periodId === activePeriod?.id && card.teamId === activePeriod?.battingTeamId,
+  );
+  const bowlingCards = scorecards.filter(
+    (card) => card.periodId === activePeriod?.id && card.teamId === activePeriod?.bowlingTeamId,
+  );
   const homePlayers = players.filter((player) => player.teamId === match?.homeTeamId);
   const awayPlayers = players.filter((player) => player.teamId === match?.awayTeamId);
-  const events = match?.events ?? [];
 
   if (loading) {
     return (
@@ -100,6 +126,22 @@ export function MatchCentrePage() {
       : match.status === "completed"
         ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/25"
         : "bg-white/10 text-white/70 ring-white/15";
+  const tossTeamName =
+    match.tossWinnerTeamId === match.homeTeamId
+      ? match.homeTeamName
+      : match.tossWinnerTeamId === match.awayTeamId
+        ? match.awayTeamName
+        : null;
+  const tossText = tossTeamName
+    ? `${tossTeamName} won the toss and chose to ${match.tossDecision === "bowl" ? "bowl" : "bat"}`
+    : "Toss pending";
+  const resultText =
+    match.resultText ??
+    (match.winnerTeamId
+      ? `${match.winnerTeamId === match.homeTeamId ? match.homeTeamName : match.awayTeamName} won`
+      : match.status === "completed"
+        ? "No result"
+        : "In progress");
 
   return (
     <>
@@ -166,7 +208,7 @@ export function MatchCentrePage() {
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-white/45">Result</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-white/75">{match.resultText ?? "In progress"}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-white/75">{resultText}</p>
                 </div>
               </div>
             </div>
@@ -182,51 +224,106 @@ export function MatchCentrePage() {
 
               <div className="p-5 sm:p-6">
                 {tab === "Live" ? (
-                  <div className="space-y-5">
-                    <div>
-                      <h3 className="font-display text-xl font-bold text-navy-900">Recent balls</h3>
-                      {events.length === 0 ? (
-                        <p className="mt-2 text-sm text-slate-500">No ball-by-ball data yet.</p>
-                      ) : (
-                        <div className="mt-3 space-y-2">
-                          {events.slice(0, 12).map((event) => {
-                            const payload = eventPayload(event);
-                            return (
-                              <div key={event.id} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] px-3.5 py-2.5">
-                                <span className="w-10 shrink-0 text-xs font-semibold text-slate-500">{typeof payload.over === "string" ? payload.over : "—"}</span>
-                                <span className="flex-1 text-sm text-slate-700">{typeof payload.commentary === "string" ? payload.commentary : event.eventType}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
+                  <div>
+                    <h3 className="font-display text-xl font-bold text-navy-900">Recent balls</h3>
+                    {events.length === 0 ? (
+                      <p className="mt-2 text-sm text-slate-500">No ball-by-ball data yet.</p>
+                    ) : (
+                      <div className="mt-3 space-y-2">
+                        {events.slice(0, 12).map((event) => {
+                          const payload = eventPayload(event);
+                          const badge = commentaryBadge(payload);
+                          return (
+                            <div key={event.id} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] px-3.5 py-2.5">
+                              <span className="w-10 shrink-0 text-xs font-semibold text-slate-500">
+                                {typeof payload.over === "string" ? payload.over : "—"}
+                              </span>
+                              <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md text-[10px] font-bold ring-1", badge.tone)}>
+                                {badge.text}
+                              </span>
+                              <span className="flex-1 text-sm text-slate-700">
+                                {typeof payload.commentary === "string" ? payload.commentary : event.eventType}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ) : null}
 
                 {tab === "Scorecard" ? (
                   <div className="space-y-6">
+                    {periods.length > 1 ? (
+                      <div className="flex flex-wrap gap-2 border-b border-navy-100 pb-3">
+                        {periods.map((period) => {
+                          const teamName = period.battingTeamId === match.homeTeamId ? match.homeTeamName : match.awayTeamName;
+                          return (
+                            <button
+                              key={period.id}
+                              type="button"
+                              onClick={() => setSelectedPeriodId(period.id)}
+                              className={cn(
+                                "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+                                activePeriod?.id === period.id
+                                  ? "bg-navy-900 text-white"
+                                  : "bg-navy-50 text-navy-600 hover:bg-navy-100",
+                              )}
+                            >
+                              {`${period.periodNumber}${period.periodNumber === 1 ? "st" : "nd"} innings`} · {teamName ?? "Team"}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-xl font-bold text-navy-900">
+                        {activePeriod ? `${activePeriod.periodNumber}${activePeriod.periodNumber === 1 ? "st" : "nd"} innings` : "Scorecard"}
+                      </h3>
+                      {activePeriod ? (
+                        <p className="font-display text-lg font-bold text-navy-900">
+                          {activePeriod.runs}/{activePeriod.wickets} <span className="text-sm font-medium text-slate-500">({activePeriod.overs} ov)</span>
+                        </p>
+                      ) : null}
+                    </div>
+
                     <div>
-                      <h3 className="font-display text-xl font-bold text-navy-900">Batting</h3>
-                      <div className="mt-3 overflow-x-auto">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Batting</h4>
+                      <div className="mt-2 overflow-x-auto">
                         <table className="w-full text-left text-sm sm:min-w-[520px]">
                           <thead><tr className="text-[11px] uppercase tracking-wider text-slate-400"><th className="pb-2 font-semibold">Batter</th><th className="pb-2 text-right font-semibold">R</th><th className="pb-2 text-right font-semibold">B</th><th className="hidden pb-2 text-right font-semibold sm:table-cell">4s</th><th className="hidden pb-2 text-right font-semibold sm:table-cell">6s</th></tr></thead>
                           <tbody>
                             {battingCards.length === 0 ? <tr><td colSpan={5} className="py-4 text-sm text-slate-500">Scorecard will appear once scoring starts.</td></tr> : battingCards.map((card) => (
-                              <tr key={card.id} className="border-t border-navy-50"><td className="py-2.5 font-semibold text-navy-900">{playerMap.get(card.playerId)?.name ?? "Player"}</td><td className="py-2.5 text-right font-bold text-navy-900">{card.battingRuns}</td><td className="py-2.5 text-right text-slate-600">{card.ballsFaced}</td><td className="hidden py-2.5 text-right text-slate-600 sm:table-cell">{card.fours}</td><td className="hidden py-2.5 text-right text-slate-600 sm:table-cell">{card.sixes}</td></tr>
+                              <tr key={card.id} className="border-t border-navy-50">
+                                <td className="py-2.5 font-semibold text-navy-900">
+                                  {playerMap.get(card.playerId)?.name ?? "Player"}
+                                  {card.isOut ? <span className="ml-1 text-xs font-medium text-red-500">out</span> : null}
+                                </td>
+                                <td className="py-2.5 text-right font-bold text-navy-900">{card.battingRuns}</td>
+                                <td className="py-2.5 text-right text-slate-600">{card.ballsFaced}</td>
+                                <td className="hidden py-2.5 text-right text-slate-600 sm:table-cell">{card.fours}</td>
+                                <td className="hidden py-2.5 text-right text-slate-600 sm:table-cell">{card.sixes}</td>
+                              </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
                     </div>
+
                     <div>
-                      <h3 className="font-display text-xl font-bold text-navy-900">Bowling</h3>
-                      <div className="mt-3 overflow-x-auto">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Bowling</h4>
+                      <div className="mt-2 overflow-x-auto">
                         <table className="w-full text-left text-sm sm:min-w-[520px]">
                           <thead><tr className="text-[11px] uppercase tracking-wider text-slate-400"><th className="pb-2 font-semibold">Bowler</th><th className="pb-2 text-right font-semibold">O</th><th className="pb-2 text-right font-semibold">R</th><th className="pb-2 text-right font-semibold">W</th></tr></thead>
                           <tbody>
                             {bowlingCards.length === 0 ? <tr><td colSpan={4} className="py-4 text-sm text-slate-500">Scorecard will appear once scoring starts.</td></tr> : bowlingCards.map((card) => (
-                              <tr key={card.id} className="border-t border-navy-50"><td className="py-2.5 font-semibold text-navy-900">{playerMap.get(card.playerId)?.name ?? "Player"}</td><td className="py-2.5 text-right text-slate-600">{card.bowlingOvers ?? "0.0"}</td><td className="py-2.5 text-right text-slate-600">{card.runsConceded}</td><td className="py-2.5 text-right font-bold text-navy-900">{card.wickets}</td></tr>
+                              <tr key={card.id} className="border-t border-navy-50">
+                                <td className="py-2.5 font-semibold text-navy-900">{playerMap.get(card.playerId)?.name ?? "Player"}</td>
+                                <td className="py-2.5 text-right text-slate-600">{card.bowlingOvers ?? "0.0"}</td>
+                                <td className="py-2.5 text-right text-slate-600">{card.runsConceded}</td>
+                                <td className="py-2.5 text-right font-bold text-navy-900">{card.wickets}</td>
+                              </tr>
                             ))}
                           </tbody>
                         </table>
@@ -260,7 +357,7 @@ export function MatchCentrePage() {
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{match.venueName ?? match.location ?? "Venue TBA"}</span></li>
                 <li className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{formatDateTime(match.scheduledAt)}</span></li>
-                <li className="flex items-start gap-3"><Target className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{match.tossWinnerTeamId ? `${match.homeTeamName} won the toss` : "Toss pending"}</span></li>
+                <li className="flex items-start gap-3"><Target className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{tossText}</span></li>
                 <li className="flex items-start gap-3"><Trophy className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{match.format}</span></li>
               </ul>
             </div>
