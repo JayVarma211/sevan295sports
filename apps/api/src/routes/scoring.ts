@@ -300,6 +300,9 @@ scoringRoutes.post(
     if (!(await canUserScoreMatch(db, c.get("user"), match))) {
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
     }
+    if (match.status === "completed") {
+      return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
+    }
     if (!match.homeTeamId || !match.awayTeamId) {
       return c.json({ success: false, error: { message: "Both teams are required before scoring" } }, 400);
     }
@@ -361,6 +364,9 @@ scoringRoutes.post(
     if (!(await canUserScoreMatch(db, c.get("user"), match))) {
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
     }
+    if (match.status === "completed") {
+      return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
+    }
     const period = await livePeriod(db, id);
     if (!period) return c.json({ success: false, error: { message: "Start the innings first" } }, 400);
     const roster = await getRoster(db, match.homeTeamId, match.awayTeamId);
@@ -395,6 +401,9 @@ scoringRoutes.post("/matches/:id/end-innings", requireAuth, requireRoles(...OPER
   if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
   if (!(await canUserScoreMatch(db, c.get("user"), match))) {
     return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+  }
+  if (match.status === "completed") {
+    return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
   }
   const current = await livePeriod(db, id);
   if (!current) return c.json({ success: false, error: { message: "No live innings found" } }, 400);
@@ -446,6 +455,9 @@ scoringRoutes.post(
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
     }
 
+    if (match.status === "completed") {
+      return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
+    }
     const period = await livePeriod(db, id);
     if (!period) return c.json({ success: false, error: { message: "Start the match and innings before scoring" } }, 400);
     const oversLimit = await getOversLimit(db, match);
@@ -501,7 +513,11 @@ scoringRoutes.post(
       nextNonStrikerId = roster.find((player) => battingIds.has(player.id) && player.id !== payload.batterId)?.id ?? null;
     }
     if (wicket) {
-      nextStrikerId = null;
+      if (dismissedBatterId === period.nonStrikerId) {
+        nextNonStrikerId = null;
+      } else {
+        nextStrikerId = null;
+      }
     } else if (ranOdd && nextNonStrikerId) {
       const swap = nextStrikerId;
       nextStrikerId = nextNonStrikerId;
@@ -622,6 +638,9 @@ scoringRoutes.post("/matches/:id/balls/undo", requireAuth, requireRoles(...OPERA
     return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
   }
 
+  if (match.status === "completed") {
+    return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
+  }
   const current = await livePeriod(db, id);
   const conditions = [eq(matchEvents.matchId, id), eq(matchEvents.eventType, "ball")];
   if (current) conditions.push(eq(matchEvents.periodId, current.id));
@@ -752,6 +771,9 @@ scoringRoutes.post(
     if (!match) return c.json({ success: false, error: { message: "Match not found" } }, 404);
     if (!(await canUserScoreMatch(db, c.get("user"), match))) {
       return c.json({ success: false, error: { message: "You are not assigned to this match" } }, 403);
+    }
+    if (match.status === "completed") {
+      return c.json({ success: false, error: { message: "Match is already completed" } }, 400);
     }
     if (
       payload.winnerTeamId &&

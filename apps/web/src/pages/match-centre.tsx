@@ -86,12 +86,11 @@ export function MatchCentrePage() {
     periods[0] ??
     null;
   const scorecards = match?.scorecards ?? [];
-  const battingCards = scorecards.filter(
-    (card) => card.periodId === activePeriod?.id && card.teamId === activePeriod?.battingTeamId,
-  );
-  const bowlingCards = scorecards.filter(
-    (card) => card.periodId === activePeriod?.id && card.teamId === activePeriod?.bowlingTeamId,
-  );
+  const periodCards = scorecards.filter((card) => card.periodId === activePeriod?.id);
+  const legacyCards = periodCards.length === 0 ? scorecards.filter((card) => !card.periodId) : [];
+  const visibleCards = periodCards.length > 0 ? periodCards : legacyCards;
+  const battingCards = visibleCards.filter((card) => card.teamId === activePeriod?.battingTeamId);
+  const bowlingCards = visibleCards.filter((card) => card.teamId === activePeriod?.bowlingTeamId);
   const homePlayers = players.filter((player) => player.teamId === match?.homeTeamId);
   const awayPlayers = players.filter((player) => player.teamId === match?.awayTeamId);
 

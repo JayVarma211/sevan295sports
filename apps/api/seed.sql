@@ -126,14 +126,14 @@ INSERT OR IGNORE INTO match_events (id, match_id, period_id, event_type, payload
   ('ev-5', 'm-live-1', 'period-live-1', 'ball', '{"over":"17.4","runs":1,"text":"Verma to Nair, 1 run"}', 'u-admin'),
   ('ev-6', 'm-live-1', 'period-live-1', 'ball', '{"over":"17.3","runs":0,"text":"Verma to Nair, dot ball"}', 'u-admin');
 
-INSERT OR IGNORE INTO scorecards (id, match_id, team_id, player_id, batting_runs, balls_faced, fours, sixes, bowling_overs, maidens, runs_conceded, wickets) VALUES
-  ('sc-1', 'm-live-1', 'team-warriors', 'p-aarav', 58, 42, 6, 2, NULL, 0, 0, 0),
-  ('sc-2', 'm-live-1', 'team-warriors', 'p-kabir', 34, 28, 3, 1, NULL, 0, 0, 0),
-  ('sc-3', 'm-live-1', 'team-warriors', 'p-dhruv', 21, 18, 2, 0, NULL, 0, 0, 0),
-  ('sc-4', 'm-live-1', 'team-warriors', 'p-vivaan', 14, 12, 1, 0, '4.0', 0, 35, 0),
-  ('sc-5', 'm-live-1', 'team-titans', 'p-rohan', 0, 0, 0, 0, '4.0', 0, 28, 2),
-  ('sc-6', 'm-live-1', 'team-titans', 'p-ishaan', 0, 0, 0, 0, '3.2', 0, 24, 1),
-  ('sc-7', 'm-live-1', 'team-titans', 'p-arnav', 0, 0, 0, 0, '4.0', 0, 31, 0);
+INSERT OR IGNORE INTO scorecards (id, match_id, period_id, team_id, player_id, batting_runs, balls_faced, fours, sixes, bowling_overs, maidens, runs_conceded, wickets) VALUES
+  ('sc-1', 'm-live-1', 'period-live-1', 'team-warriors', 'p-aarav', 58, 42, 6, 2, NULL, 0, 0, 0),
+  ('sc-2', 'm-live-1', 'period-live-1', 'team-warriors', 'p-kabir', 34, 28, 3, 1, NULL, 0, 0, 0),
+  ('sc-3', 'm-live-1', 'period-live-1', 'team-warriors', 'p-dhruv', 21, 18, 2, 0, NULL, 0, 0, 0),
+  ('sc-4', 'm-live-1', 'period-live-1', 'team-warriors', 'p-vivaan', 14, 12, 1, 0, '4.0', 0, 35, 0),
+  ('sc-5', 'm-live-1', 'period-live-1', 'team-titans', 'p-rohan', 0, 0, 0, 0, '4.0', 0, 28, 2),
+  ('sc-6', 'm-live-1', 'period-live-1', 'team-titans', 'p-ishaan', 0, 0, 0, 0, '3.2', 0, 24, 1),
+  ('sc-7', 'm-live-1', 'period-live-1', 'team-titans', 'p-arnav', 0, 0, 0, 0, '4.0', 0, 31, 0);
 
 INSERT OR IGNORE INTO player_statistics (id, player_id, tournament_id, matches, runs, wickets, strike_rate, average) VALUES
   ('ps-1', 'p-aarav', 't-champions', 24, 812, 0, 142.6, 38.7),
