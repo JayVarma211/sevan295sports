@@ -16,11 +16,9 @@ export function Hero() {
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const desktop = window.matchMedia("(min-width: 768px)");
     const connection = (
       navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string };
+        connection?: { saveData?: boolean; effectiveType?: string; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void };
       }
     ).connection;
 
@@ -29,18 +27,14 @@ export function Hero() {
         Boolean(connection?.saveData) ||
         connection?.effectiveType === "slow-2g" ||
         connection?.effectiveType === "2g";
-      const next = !motion.matches && desktop.matches && !slowNetwork;
+      const next = !slowNetwork;
       setAllowVideo(next);
       if (!next) setVideoReady(false);
     };
 
     update();
-    motion.addEventListener("change", update);
-    desktop.addEventListener("change", update);
-    return () => {
-      motion.removeEventListener("change", update);
-      desktop.removeEventListener("change", update);
-    };
+    connection?.addEventListener?.("change", update);
+    return () => connection?.removeEventListener?.("change", update);
   }, []);
 
   useGSAP(
@@ -137,15 +131,22 @@ export function Hero() {
         <video
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-opacity duration-1000",
-            videoReady ? "opacity-70" : "opacity-0",
+            videoReady ? "opacity-85" : "opacity-0",
           )}
+          style={{
+            objectPosition: "68% center",
+            maskImage: "linear-gradient(to right, transparent 8%, black 42%)",
+            WebkitMaskImage: "linear-gradient(to right, transparent 8%, black 42%)",
+          }}
           autoPlay
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-hidden
           onCanPlay={() => setVideoReady(true)}
+          onLoadedData={() => setVideoReady(true)}
+          onPlaying={() => setVideoReady(true)}
         >
           <source src="/videos/hero-bg.mp4" type="video/mp4" />
         </video>
