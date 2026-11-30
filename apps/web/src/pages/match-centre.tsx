@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, CalendarDays, Loader2, MapPin, Target, Trophy } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, Loader2, MapPin, Target, Trophy, Youtube } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { TeamCrest } from "@/components/home/team-crest";
@@ -7,7 +7,7 @@ import { PageHero } from "@/components/layout/page-hero";
 import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type MatchDetail, type Player, type ScoringEvent } from "@/lib/api";
-import { formatDateTime, titleCase } from "@/lib/format";
+import { formatDateTime, safeYoutubeUrl, titleCase } from "@/lib/format";
 import { useMatchRealtime } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ export function MatchCentrePage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc]">
+      <div className="grid min-h-[60vh] place-items-center bg-mist">
         <div className="flex items-center text-sm text-slate-500">
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
           Loading match centre…
@@ -107,7 +107,7 @@ export function MatchCentrePage() {
 
   if (error || !match) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc] p-4">
+      <div className="grid min-h-[60vh] place-items-center bg-mist p-4">
         <div className="max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
           <AlertCircle className="mx-auto h-6 w-6" />
           <p className="mt-3 font-semibold">Match not found</p>
@@ -134,6 +134,7 @@ export function MatchCentrePage() {
   const tossText = tossTeamName
     ? `${tossTeamName} won the toss and chose to ${match.tossDecision === "bowl" ? "bowl" : "bat"}`
     : "Toss pending";
+  const youtubeUrl = safeYoutubeUrl(match.youtubeLiveUrl);
   const resultText =
     match.resultText ??
     (match.winnerTeamId
@@ -158,6 +159,17 @@ export function MatchCentrePage() {
           <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/75">
             {match.format}
           </span>
+          {youtubeUrl ? (
+            <a
+              href={youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-red-500"
+            >
+              <Youtube className="h-4 w-4" />
+              Watch on YouTube
+            </a>
+          ) : null}
           {currentPeriod ? (
             <span className="font-display text-2xl font-bold text-white">
               {currentPeriod.runs}/{currentPeriod.wickets} <span className="text-base font-medium text-white/50">({currentPeriod.overs} ov)</span>
@@ -166,10 +178,10 @@ export function MatchCentrePage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div className="space-y-5">
-            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c1e44] to-[#071228] p-5 text-white ring-1 ring-white/10 sm:p-6">
+            <div className="overflow-hidden rounded-[20px] bg-gradient-to-br from-ink via-deep-teal to-teal p-5 text-white ring-1 ring-aqua/20 sm:p-6">
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <div className="flex flex-col items-center gap-2">
                   <TeamCrest name={match.homeTeamName ?? "Team A"} short={match.homeTeamShort ?? "HOM"} tone="gold" className="h-16 w-14" />
@@ -233,7 +245,7 @@ export function MatchCentrePage() {
                           const payload = eventPayload(event);
                           const badge = commentaryBadge(payload);
                           return (
-                            <div key={event.id} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] px-3.5 py-2.5">
+                            <div key={event.id} className="flex items-center gap-3 rounded-xl bg-navy-50 px-3.5 py-2.5">
                               <span className="w-10 shrink-0 text-xs font-semibold text-slate-500">
                                 {typeof payload.over === "string" ? payload.over : "—"}
                               </span>
@@ -338,7 +350,7 @@ export function MatchCentrePage() {
                         <h3 className="font-display text-xl font-bold text-navy-900">{String(name ?? "Team")}</h3>
                         <ul className="mt-3 space-y-1.5">
                           {(squad as Player[]).map((player) => (
-                            <li key={player.id} className="flex items-center gap-2 rounded-lg bg-[#f7f9fe] px-3 py-2 text-sm text-slate-700"><span className="h-1.5 w-1.5 rounded-full bg-flame-500" />{player.name}</li>
+                            <li key={player.id} className="flex items-center gap-2 rounded-lg bg-navy-50 px-3 py-2 text-sm text-slate-700"><span className="h-1.5 w-1.5 rounded-full bg-flame-500" />{player.name}</li>
                           ))}
                           {(squad as Player[]).length === 0 ? <li className="text-sm text-slate-500">Squad not announced.</li> : null}
                         </ul>
@@ -357,6 +369,14 @@ export function MatchCentrePage() {
                 <li className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{match.venueName ?? match.location ?? "Venue TBA"}</span></li>
                 <li className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{formatDateTime(match.scheduledAt)}</span></li>
                 <li className="flex items-start gap-3"><Target className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{tossText}</span></li>
+                {youtubeUrl ? (
+                  <li className="flex items-start gap-3">
+                    <Youtube className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                    <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-red-600 transition hover:text-red-700">
+                      Watch live stream on YouTube
+                    </a>
+                  </li>
+                ) : null}
                 <li className="flex items-start gap-3"><Trophy className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /><span className="text-slate-600">{match.format}</span></li>
               </ul>
             </div>

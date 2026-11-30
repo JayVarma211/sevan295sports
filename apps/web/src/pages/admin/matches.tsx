@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
 
 import {
   AdminModal,
@@ -38,6 +38,7 @@ type MatchForm = {
   format: string;
   description: string;
   matchNumber: string;
+  youtubeLiveUrl: string;
 };
 
 const emptyForm: MatchForm = {
@@ -54,6 +55,7 @@ const emptyForm: MatchForm = {
   format: "T20",
   description: "",
   matchNumber: "",
+  youtubeLiveUrl: "",
 };
 
 function parseSchedule(value: string | null): { date: string; time: string; tbd: boolean } {
@@ -192,6 +194,7 @@ export function AdminMatchesPage() {
       format: match.format,
       description: match.description ?? "",
       matchNumber: match.matchNumber ?? "",
+      youtubeLiveUrl: match.youtubeLiveUrl ?? "",
     });
     setFormError(null);
     setModalOpen(true);
@@ -238,6 +241,7 @@ export function AdminMatchesPage() {
       format: form.format,
       description: form.description.trim() || null,
       matchNumber: form.matchNumber || null,
+      youtubeLiveUrl: form.youtubeLiveUrl.trim() || null,
     };
 
     try {
@@ -374,6 +378,12 @@ export function AdminMatchesPage() {
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-navy-900">{fixtureTitle(match)}</p>
                         <p className="text-xs text-slate-400">{subtitle}</p>
+                        {match.youtubeLiveUrl ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600 ring-1 ring-red-100">
+                            <Youtube className="h-3 w-3" />
+                            YouTube link
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3.5">
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1", entryBadge(match.entryType))}>
@@ -544,6 +554,21 @@ export function AdminMatchesPage() {
                 {formatOptions.map((format) => <option key={format} value={format}>{format}</option>)}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="mt-youtube" className={adminLabelClass}>YouTube live link (optional)</label>
+            <input
+              id="mt-youtube"
+              type="url"
+              value={form.youtubeLiveUrl}
+              onChange={(event) => update("youtubeLiveUrl", event.target.value)}
+              placeholder="https://www.youtube.com/live/..."
+              className={adminFieldClass}
+            />
+            <p className="mt-1.5 text-xs text-slate-500">
+              Public match page par “Watch on YouTube” button dikhega. Sirf YouTube live/replay link paste karein.
+            </p>
           </div>
 
           <div>

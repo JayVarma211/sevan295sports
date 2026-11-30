@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowRight, CalendarDays, Loader2, MapPin, Trophy } from "lucide-react";
+import { AlertCircle, ArrowRight, CalendarDays, Loader2, MapPin, Trophy, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { TeamCrest } from "@/components/home/team-crest";
@@ -9,7 +9,7 @@ import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type MatchDetail, type MatchSummary, type Standing } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, safeYoutubeUrl } from "@/lib/format";
 import { useMatchesRealtime } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +93,7 @@ export function LivePage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc]">
+      <div className="grid min-h-[60vh] place-items-center bg-mist">
         <div className="flex items-center text-sm text-slate-500">
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
           Loading live centre…
@@ -104,7 +104,7 @@ export function LivePage() {
 
   if (error) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc] p-4">
+      <div className="grid min-h-[60vh] place-items-center bg-mist p-4">
         <div className="max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
           <AlertCircle className="mx-auto h-6 w-6" />
           <p className="mt-3 font-semibold">Unable to load live scores</p>
@@ -123,7 +123,7 @@ export function LivePage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Live Scores" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container>
           <SectionHeading
             eyebrow="Live now"
@@ -140,11 +140,13 @@ export function LivePage() {
             <div className="rounded-2xl bg-white p-8 text-sm text-slate-500 ring-1 ring-navy-950/5">No live matches right now.</div>
           ) : (
             <div className="grid gap-5 lg:grid-cols-2">
-              {live.map((match, index) => (
-                <article key={match.id} className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c1e44] to-[#071228] p-6 text-white ring-1 ring-white/10">
+              {live.map((match, index) => {
+                const youtubeUrl = safeYoutubeUrl(match.youtubeLiveUrl);
+                return (
+                <article key={match.id} className="overflow-hidden rounded-[20px] bg-gradient-to-br from-ink via-deep-teal to-teal p-6 text-white ring-1 ring-aqua/20">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-red-300">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                    <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-flame-300">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-flame-500" />
                       Live
                     </span>
                     <span className="text-xs text-white/50">{match.venueName ?? match.location ?? "Venue TBA"}</span>
@@ -164,12 +166,21 @@ export function LivePage() {
                     </div>
                   </div>
                   <p className="mt-4 rounded-xl bg-white/[0.05] px-4 py-2.5 text-center text-sm text-white/75">{match.resultText ?? "Live commentary and scorecard available."}</p>
-                  <Link to={`/matches/${match.id}`} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/[0.08] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.14]">
-                    Open match centre
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  <div className={cn("mt-4 grid gap-2", youtubeUrl && "sm:grid-cols-2")}>
+                    <Link to={`/matches/${match.id}`} className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.08] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.14]">
+                      Open match centre
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    {youtubeUrl ? (
+                      <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500">
+                        <Youtube className="h-4 w-4" />
+                        Watch live
+                      </a>
+                    ) : null}
+                  </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </Container>
@@ -180,7 +191,9 @@ export function LivePage() {
           <div>
             <SectionHeading eyebrow="Fixtures" title="Upcoming matches" className="mb-5" />
             <div className="space-y-3">
-              {upcoming.length === 0 ? <p className="text-sm text-slate-500">No upcoming matches scheduled.</p> : upcoming.map((match) => (
+              {upcoming.length === 0 ? <p className="text-sm text-slate-500">No upcoming matches scheduled.</p> : upcoming.map((match) => {
+                const youtubeUrl = safeYoutubeUrl(match.youtubeLiveUrl);
+                return (
                 <div key={match.id} className="flex flex-col gap-3 rounded-2xl border border-navy-100 bg-[#f9fbff] p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-display text-xl font-bold text-navy-900">{match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}</p>
@@ -189,9 +202,18 @@ export function LivePage() {
                       <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-navy-400" />{match.venueName ?? match.location ?? "Venue TBA"}</span>
                     </div>
                   </div>
-                  <Link to={`/matches/${match.id}`} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50" })}>Match centre</Link>
+                  <div className="flex shrink-0 gap-2">
+                    <Link to={`/matches/${match.id}`} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50" })}>Match centre</Link>
+                    {youtubeUrl ? (
+                      <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className={buttonStyles({ size: "sm", className: "bg-red-600 text-white hover:bg-red-500" })}>
+                        <Youtube className="h-3.5 w-3.5" />
+                        Watch
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
           <div>
@@ -211,18 +233,29 @@ export function LivePage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading eyebrow="Results" title="Recent matches" description="Completed games and final scorecards." action={<Link to="/tournaments" className={buttonStyles({ size: "sm", className: "px-4" })}>All tournaments<ArrowRight className="h-3.5 w-3.5" /></Link>} />
           <div className="grid gap-4 md:grid-cols-3">
-            {completed.length === 0 ? <p className="text-sm text-slate-500">No completed matches yet.</p> : completed.map((match) => (
-              <Link key={match.id} to={`/matches/${match.id}`} className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 transition hover:-translate-y-0.5 hover:shadow-lg">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200"><Trophy className="h-3 w-3" />Completed</span>
-                <p className="mt-3 font-display text-lg font-bold leading-tight text-navy-900">{match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}</p>
-                <p className="mt-1 text-sm font-medium text-flame-600">{match.resultText ?? "Result published"}</p>
-                <p className="mt-2 text-xs text-slate-500">{formatDateTime(match.scheduledAt)}</p>
-              </Link>
-            ))}
+            {completed.length === 0 ? <p className="text-sm text-slate-500">No completed matches yet.</p> : completed.map((match) => {
+              const youtubeUrl = safeYoutubeUrl(match.youtubeLiveUrl);
+              return (
+              <div key={match.id} className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5">
+                <Link to={`/matches/${match.id}`} className="block transition hover:-translate-y-0.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200"><Trophy className="h-3 w-3" />Completed</span>
+                  <p className="mt-3 font-display text-lg font-bold leading-tight text-navy-900">{match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}</p>
+                  <p className="mt-1 text-sm font-medium text-flame-600">{match.resultText ?? "Result published"}</p>
+                  <p className="mt-2 text-xs text-slate-500">{formatDateTime(match.scheduledAt)}</p>
+                </Link>
+                {youtubeUrl ? (
+                  <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 ring-1 ring-red-100 transition hover:bg-red-100">
+                    <Youtube className="h-3.5 w-3.5" />
+                    Watch on YouTube
+                  </a>
+                ) : null}
+              </div>
+              );
+            })}
           </div>
         </Container>
       </section>

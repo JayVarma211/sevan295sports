@@ -6,6 +6,7 @@ import { MatchRoom } from "./do/match-room";
 import { adminStatsRoutes } from "./routes/admin-stats";
 import { auditRoutes } from "./routes/audit";
 import { authRoutes } from "./routes/auth";
+import { chatRoutes } from "./routes/chat";
 import { contactRoutes } from "./routes/contact";
 import { eventRoutes } from "./routes/events";
 import { feeRoutes } from "./routes/fees";
@@ -57,6 +58,7 @@ app.get("/api/health", (c) =>
 );
 
 app.route("/api/auth", authRoutes);
+app.route("/api/chat", chatRoutes);
 app.route("/api/tournaments", tournamentRoutes);
 app.route("/api/teams", teamRoutes);
 app.route("/api/players", playerRoutes);

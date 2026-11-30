@@ -52,7 +52,7 @@ export function ContactPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Contact Us" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-10">
+      <section className="bg-mist py-10">
         <Container>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {contactChannels.map((channel) => {

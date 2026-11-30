@@ -101,7 +101,7 @@ export function TournamentDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#f3f6fc] text-sm text-slate-500">
+      <div className="flex min-h-[60vh] items-center justify-center bg-mist text-sm text-slate-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
         Loading tournament…
       </div>
@@ -110,7 +110,7 @@ export function TournamentDetailPage() {
 
   if (error || !tournament) {
     return (
-      <div className="bg-[#f3f6fc] py-20">
+      <div className="bg-mist py-20">
         <Container>
           <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
             <AlertCircle className="mx-auto h-8 w-8" />
@@ -153,7 +153,7 @@ export function TournamentDetailPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
           <div className="space-y-6">
             <div className="rounded-2xl bg-white p-6 ring-1 ring-navy-950/5">
@@ -169,7 +169,7 @@ export function TournamentDetailPage() {
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
-                    <div key={item.label} className="flex items-start gap-3 rounded-xl bg-[#f7f9fe] p-4">
+                    <div key={item.label} className="flex items-start gap-3 rounded-xl bg-navy-50 p-4">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-flame-600 ring-1 ring-navy-100">
                         <Icon className="h-4.5 w-4.5" />
                       </span>
@@ -194,7 +194,7 @@ export function TournamentDetailPage() {
               {tournament.teams.length > 0 ? (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {tournament.teams.map((team, index) => (
-                    <div key={team.id} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] p-3.5">
+                    <div key={team.id} className="flex items-center gap-3 rounded-xl bg-navy-50 p-3.5">
                       <TeamCrest name={team.name} short={team.shortName} tone={index % 2 === 0 ? "gold" : "navy"} className="h-11 w-10" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-navy-900">{team.name}</p>

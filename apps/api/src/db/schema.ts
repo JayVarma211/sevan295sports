@@ -291,6 +291,7 @@ export const matches = sqliteTable(
     tossDecision: text("toss_decision"),
     resultText: text("result_text"),
     winnerTeamId: text("winner_team_id"),
+    youtubeLiveUrl: text("youtube_live_url"),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [

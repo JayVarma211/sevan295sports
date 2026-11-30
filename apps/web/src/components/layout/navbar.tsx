@@ -77,24 +77,24 @@ const tailLinks: NavItem[] = [
 ];
 
 const toneClasses: Record<NavTone, string> = {
-  flame: "bg-flame-500/15 text-flame-400 ring-flame-500/25",
-  amber: "bg-amber-400/15 text-amber-300 ring-amber-400/25",
-  sky: "bg-sky-400/15 text-sky-300 ring-sky-400/25",
-  emerald: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/25",
+  flame: "bg-flame-500/15 text-flame-300 ring-flame-500/25",
+  amber: "bg-aqua/15 text-aqua ring-aqua/25",
+  sky: "bg-soft-blue/15 text-soft-blue ring-soft-blue/25",
+  emerald: "bg-brand-500/15 text-brand-300 ring-brand-500/25",
 };
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "rounded-full px-3.5 py-2 text-sm font-medium transition",
+    "rounded-full px-3.5 py-2 text-sm font-medium transition duration-200",
     isActive
-      ? "bg-navy-600 text-white shadow-sm shadow-navy-950/40"
+      ? "bg-brand-500 text-white shadow-[0_0_24px_rgba(42,153,39,0.24)]"
       : "text-white/75 hover:bg-white/10 hover:text-white",
   );
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     "flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium transition",
-    isActive ? "bg-navy-600 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
+    isActive ? "bg-brand-500 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
   );
 
 function DesktopNavGroup({ group }: { group: NavGroup }) {
@@ -109,7 +109,7 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
       </NavLink>
 
       <div className="invisible absolute left-1/2 top-full z-50 w-[300px] -translate-x-1/2 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy-900/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
+        <div className="overflow-hidden rounded-2xl border border-aqua/15 bg-ink/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
           {group.items.map((item) => {
             const Icon = item.icon;
             return (
@@ -217,7 +217,7 @@ function UserMenu() {
         {user.avatarUrl ? (
           <img src={user.avatarUrl} alt={user.name} className="h-7 w-7 rounded-full object-cover" />
         ) : (
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-flame-500 to-flame-700 text-[11px] font-bold text-white">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-aqua text-[11px] font-bold text-white">
             {initials(user.name)}
           </span>
         )}
@@ -226,11 +226,11 @@ function UserMenu() {
       </button>
 
       <div className="invisible absolute right-0 top-full z-50 w-64 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy-900/95 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl">
+        <div className="overflow-hidden rounded-2xl border border-aqua/15 bg-ink/95 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl">
           <div className="px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-white">{user.name}</p>
             <p className="truncate text-xs text-white/50">{user.email}</p>
-            <p className="mt-1.5 inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-flame-300">
+            <p className="mt-1.5 inline-flex rounded-full bg-brand-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-flame-300">
               {roleLabel(role)}
             </p>
           </div>
@@ -284,7 +284,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/5 bg-navy-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-navy-950/80">
+    <header className="sticky top-0 z-50 border-b border-aqua/10 bg-ink/92 backdrop-blur-xl supports-[backdrop-filter]:bg-ink/85">
       <Container className="flex h-[74px] items-center justify-between gap-4">
         <Link to="/" aria-label="ACTICOS Sports and Events home" className="shrink-0">
           <Logo />
@@ -326,7 +326,7 @@ export function Navbar() {
               </Link>
               <Link
                 to="/register"
-                className={buttonStyles({ size: "sm", className: "h-10 bg-none bg-flame-500 px-4" })}
+                className={buttonStyles({ size: "sm", className: "h-10 px-4" })}
               >
                 <UserPlus className="h-4 w-4" />
                 Register
@@ -347,7 +347,7 @@ export function Navbar() {
       </Container>
 
       {mobileOpen ? (
-        <div className="max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-white/10 bg-navy-950 xl:hidden">
+        <div className="max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-aqua/10 bg-ink xl:hidden">
           <Container className="py-4">
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               <NavLink to="/" end className={mobileLinkClass}>
@@ -376,7 +376,7 @@ export function Navbar() {
                     {user.avatarUrl ? (
                       <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 shrink-0 rounded-full object-cover" />
                     ) : (
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-flame-500 to-flame-700 text-xs font-bold text-white">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-aqua text-xs font-bold text-white">
                         {initials(user.name)}
                       </span>
                     )}
@@ -416,7 +416,7 @@ export function Navbar() {
                     <LogIn className="h-4 w-4" />
                     User Login
                   </Link>
-                  <Link to="/register" className={buttonStyles({ size: "md", className: "bg-none bg-flame-500" })}>
+                  <Link to="/register" className={buttonStyles({ size: "md" })}>
                     <UserPlus className="h-4 w-4" />
                     Register
                   </Link>

@@ -4,9 +4,9 @@ import type { TournamentArtVariant } from "@/lib/home-data";
 import { cn } from "@/lib/utils";
 
 const backgrounds: Record<TournamentArtVariant, string> = {
-  summer: "linear-gradient(135deg, #0c1e44 0%, #1b6bd6 52%, #08255c 100%)",
-  champions: "linear-gradient(135deg, #f6b325 0%, #f2620f 52%, #a3230b 100%)",
-  winter: "linear-gradient(135deg, #0b5e3b 0%, #17915a 52%, #06341f 100%)",
+  summer: "linear-gradient(135deg, #031b2b 0%, #087f8c 52%, #052a33 100%)",
+  champions: "linear-gradient(135deg, #063b45 0%, #2a9927 52%, #031b2b 100%)",
+  winter: "linear-gradient(135deg, #031b2b 0%, #18c7e8 52%, #063b45 100%)",
 };
 
 export function TournamentArt({ variant, className }: { variant: TournamentArtVariant; className?: string }) {
@@ -30,7 +30,7 @@ export function TournamentArt({ variant, className }: { variant: TournamentArtVa
           <div className="absolute inset-0 grid place-items-center">
             <div className="absolute h-24 w-24 rounded-full bg-amber-300/25 blur-2xl" />
             <Trophy
-              className="relative h-[72px] w-[72px] text-amber-200 drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)]"
+              className="relative h-[72px] w-[72px] text-flame-300 drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)]"
               strokeWidth={1.5}
             />
           </div>
@@ -49,7 +49,7 @@ export function TournamentArt({ variant, className }: { variant: TournamentArtVa
               <rect x="53" y="16" width="14" height="18" rx="5" fill="#fff" opacity="0.55" />
             </g>
             <circle cx="60" cy="17" r="8" fill="#fff" opacity="0.5" />
-            <path d="M53 12c4 2 9 5 13 8" stroke="#fde68a" strokeWidth="2" strokeLinecap="round" />
+            <path d="M53 12c4 2 9 5 13 8" stroke="#7ed957" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
       ) : null}

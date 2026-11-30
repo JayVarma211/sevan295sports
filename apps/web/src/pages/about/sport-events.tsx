@@ -46,7 +46,7 @@ export function SportEventsPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Sport & Events" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Featured event"
@@ -61,7 +61,7 @@ export function SportEventsPage() {
           />
 
           {featured ? (
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0c1e44] via-[#122550] to-[#1e3f8c] p-7 text-white shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)] sm:p-10">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-ink via-deep-teal to-teal p-7 text-white shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)] sm:p-10">
               <div className="pointer-events-none absolute inset-0" aria-hidden>
                 <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-flame-500/25 blur-3xl" />
                 <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0.6px,transparent_1px)] [background-size:18px_18px]" />
@@ -151,7 +151,7 @@ export function SportEventsPage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Tournament spotlight"

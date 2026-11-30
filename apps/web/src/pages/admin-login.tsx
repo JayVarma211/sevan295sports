@@ -149,7 +149,7 @@ export function AdminLoginPage() {
         </button>
       </form>
 
-      <div className="mt-5 rounded-xl border border-navy-100 bg-[#f7f9fe] p-4 text-xs text-slate-600">
+      <div className="mt-5 rounded-xl border border-navy-100 bg-navy-50 p-4 text-xs text-slate-600">
         <p className="font-semibold text-navy-800">Need staff access?</p>
         <p className="mt-1 leading-relaxed">
           Admin accounts are provisioned by the platform owner.{" "}

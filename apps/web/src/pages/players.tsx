@@ -86,7 +86,7 @@ export function PlayersPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="grid gap-8 lg:grid-cols-[1.7fr_1fr] lg:items-start">
           <div className="min-w-0">
             <SectionHeading
@@ -183,7 +183,7 @@ export function PlayersPage() {
                   ))}
                 </div>
               ) : (
-                <p className="mt-4 rounded-xl bg-[#f7f9fe] p-5 text-center text-sm text-slate-500">Runs will appear after scoring starts.</p>
+                <p className="mt-4 rounded-xl bg-navy-50 p-5 text-center text-sm text-slate-500">Runs will appear after scoring starts.</p>
               )}
               <Link to="/stats" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-navy-600 transition hover:text-flame-600">
                 Full leaderboard
@@ -210,7 +210,7 @@ export function PlayersPage() {
                   ))}
                 </div>
               ) : (
-                <p className="mt-4 rounded-xl bg-[#f7f9fe] p-5 text-center text-sm text-slate-500">Wickets will appear after scoring starts.</p>
+                <p className="mt-4 rounded-xl bg-navy-50 p-5 text-center text-sm text-slate-500">Wickets will appear after scoring starts.</p>
               )}
             </div>
           </div>

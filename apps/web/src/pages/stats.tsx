@@ -77,7 +77,7 @@ export function StatsPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Statistics" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="space-y-8">
           <div>
             <SectionHeading
@@ -239,11 +239,11 @@ function LeaderCard({
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="mt-5 rounded-xl bg-[#f7f9fe] p-6 text-center text-sm text-slate-500">{empty}</p>
+        <p className="mt-5 rounded-xl bg-navy-50 p-6 text-center text-sm text-slate-500">{empty}</p>
       ) : (
         <div className="mt-4 space-y-2">
           {rows.map((player, index) => (
-            <div key={player.playerId} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] px-3.5 py-2.5">
+            <div key={player.playerId} className="flex items-center gap-3 rounded-xl bg-navy-50 px-3.5 py-2.5">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-xs font-bold text-navy-600 ring-1 ring-navy-100">
                 {index + 1}
               </span>

@@ -174,6 +174,7 @@ export type MatchSummary = {
   currentWickets?: number;
   currentOvers?: string | null;
   primaryScorerName?: string | null;
+  youtubeLiveUrl?: string | null;
 };
 
 export type Team = {
@@ -368,6 +369,24 @@ export type MatchInput = {
   resultText?: string | null;
   tossWinnerTeamId?: string | null;
   tossDecision?: "bat" | "bowl";
+  youtubeLiveUrl?: string | null;
+};
+
+export type HelpChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type HelpChatLink = {
+  label: string;
+  href: string;
+};
+
+export type HelpChatResult = {
+  answer: string;
+  links: HelpChatLink[];
+  aiEnabled: boolean;
+  sources: string[];
 };
 
 export type Venue = {
@@ -662,6 +681,9 @@ export const api = {
 
   me: (token: string) => request<MePayload>("/api/auth/me", { token }),
 
+  chat: (input: { message: string; sessionId: string; history?: HelpChatMessage[] }) =>
+    request<HelpChatResult>("/api/chat", { method: "POST", body: input }),
+
   profile: (token: string) => request<ProfileResponse>("/api/profile", { token }),
 
   updateProfile: (token: string, input: ProfileInput) =>
@@ -859,6 +881,13 @@ export const api = {
     request<{ id: string; isActive: boolean }>(`/api/users/${id}/status`, {
       method: "PATCH",
       body: { isActive },
+      token,
+    }),
+
+  resetUserPassword: (token: string, id: string, password: string, currentPassword?: string) =>
+    request<{ id: string }>(`/api/users/${id}/password`, {
+      method: "PATCH",
+      body: { password, ...(currentPassword ? { currentPassword } : {}) },
       token,
     }),
 

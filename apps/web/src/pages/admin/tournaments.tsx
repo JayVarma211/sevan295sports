@@ -450,7 +450,7 @@ export function AdminTournamentsPage() {
             </select>
           </div>
 
-          <label className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-[#f7f9fe] p-3.5 text-sm text-slate-700">
+          <label className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-navy-50 p-3.5 text-sm text-slate-700">
             <input
               type="checkbox"
               checked={form.allowRepeatedOpponents}

@@ -273,7 +273,7 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="min-h-[calc(100dvh-4rem)] bg-[#f3f6fc] p-4 text-slate-800 sm:p-6 lg:p-8">
+        <main className="min-h-[calc(100dvh-4rem)] bg-mist p-4 text-slate-800 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

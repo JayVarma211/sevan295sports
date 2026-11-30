@@ -36,7 +36,7 @@ export function NewsDetailPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc]">
+      <div className="grid min-h-[60vh] place-items-center bg-mist">
         <div className="flex items-center text-sm text-slate-500">
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
           Loading story…
@@ -47,7 +47,7 @@ export function NewsDetailPage() {
 
   if (error || !item) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc] p-4">
+      <div className="grid min-h-[60vh] place-items-center bg-mist p-4">
         <div className="max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
           <AlertCircle className="mx-auto h-6 w-6" />
           <p className="mt-3 font-semibold">Story not found</p>
@@ -72,7 +72,7 @@ export function NewsDetailPage() {
         </span>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="max-w-4xl">
           {item.imageUrl ? (
             <img src={item.imageUrl} alt={item.title} className="mb-7 max-h-[480px] w-full rounded-3xl object-cover ring-1 ring-navy-950/5" />

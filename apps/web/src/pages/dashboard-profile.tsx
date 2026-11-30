@@ -386,7 +386,7 @@ export function DashboardProfilePage() {
       />
       <DashboardNav />
 
-      <section className="bg-[#f3f6fc] py-10 lg:py-14">
+      <section className="bg-mist py-10 lg:py-14">
         <Container className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
           {loading ? (
             <div className="flex items-center justify-center rounded-2xl bg-white p-16 text-sm text-slate-500 ring-1 ring-navy-950/5">
@@ -477,7 +477,7 @@ export function DashboardProfilePage() {
 
                 </div>
 
-                <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-[#f7f9fe] p-4 sm:flex-row sm:items-center">
+                <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-navy-50 p-4 sm:flex-row sm:items-center">
                   {form.avatarUrl ? (
                     <img
                       src={form.avatarUrl}
@@ -707,7 +707,7 @@ export function DashboardProfilePage() {
               </button>
             </div>
 
-            <div className="mt-5 flex items-center gap-4 rounded-2xl bg-[#f7f9fe] p-4">
+            <div className="mt-5 flex items-center gap-4 rounded-2xl bg-navy-50 p-4">
               {form.avatarUrl ? (
                 <img src={form.avatarUrl} alt={displayName} className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-navy-200" />
               ) : (
@@ -767,7 +767,7 @@ export function DashboardProfilePage() {
               {editRequest ? (
                 <>
                   <p className="mt-2 text-xs text-slate-500">Requested {formatDateTime(editRequest.requestedAt)}</p>
-                  <p className="mt-2 rounded-xl bg-[#f7f9fe] px-3 py-2 text-xs text-slate-700">{editRequest.message || "No reason provided."}</p>
+                  <p className="mt-2 rounded-xl bg-navy-50 px-3 py-2 text-xs text-slate-700">{editRequest.message || "No reason provided."}</p>
                   {editRequest.adminNote ? <p className="mt-2 text-xs text-slate-500">Super Admin note: {editRequest.adminNote}</p> : null}
                 </>
               ) : (

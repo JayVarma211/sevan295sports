@@ -20,18 +20,18 @@ export function CtaStrip({
   secondaryTo?: string;
 }) {
   return (
-    <section className="bg-[#f3f6fc] py-12 lg:py-16">
+    <section className="bg-mist py-12 lg:py-16">
       <Container>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0c1e44] via-[#122550] to-[#122550] p-7 shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)] sm:p-10">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-ink via-deep-teal to-teal p-7 shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)] sm:p-10">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
             <div className="absolute -left-10 -top-20 h-64 w-64 rounded-full bg-flame-500/20 blur-3xl" />
-            <div className="absolute -bottom-24 right-10 h-64 w-64 rounded-full bg-sky-400/15 blur-3xl" />
+            <div className="absolute -bottom-24 right-10 h-64 w-64 rounded-full bg-aqua/15 blur-3xl" />
             <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0.6px,transparent_1px)] [background-size:20px_20px]" />
           </div>
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
               <h2 className="font-display text-[28px] font-bold leading-tight text-white sm:text-[34px]">{title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-blue-100/80 sm:text-base">{description}</p>
+              <p className="mt-2 text-sm leading-relaxed text-white/65 sm:text-base">{description}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link to={primaryTo} className={buttonStyles({ size: "md", className: "px-5" })}>

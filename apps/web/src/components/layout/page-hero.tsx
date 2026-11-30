@@ -14,7 +14,7 @@ function HeroArt() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(120% 120% at 85% 10%, #1e3f8c 0%, #0c1e44 32%, #0c1e44 62%, #071228 100%)",
+            "radial-gradient(120% 120% at 85% 10%, #087f8c 0%, #063b45 32%, #031b2b 100%)",
         }}
       />
       <div className="absolute -right-20 -top-24 h-96 w-96 rounded-full bg-sky-400/20 blur-[110px]" />

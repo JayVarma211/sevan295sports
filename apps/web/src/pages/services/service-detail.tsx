@@ -57,7 +57,7 @@ export function ServiceDetailPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
           <div className="min-w-0">
             <SectionHeading
@@ -132,7 +132,7 @@ export function ServiceDetailPage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading eyebrow="Explore more" title="Other services" />
           <div className="grid min-w-0 gap-4 sm:grid-cols-3">

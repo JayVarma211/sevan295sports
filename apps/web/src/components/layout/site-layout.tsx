@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
+import { HelpChatWidget } from "@/components/chat/help-chat";
 import { ProfileCompletionBanner } from "@/components/dashboard/profile-completion-banner";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
@@ -30,6 +31,7 @@ export function SiteLayout() {
         <Outlet />
       </main>
       <Footer />
+      <HelpChatWidget />
       <ScrollToTop />
     </div>
   );

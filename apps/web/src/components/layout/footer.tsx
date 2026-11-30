@@ -8,6 +8,8 @@ const footerLinks = [
   { label: "Privacy Policy", to: "/about" },
   { label: "Terms & Conditions", to: "/about" },
   { label: "Contact Us", to: "/contact" },
+  { label: "Need Help?", to: "/contact" },
+  { label: "Ground Management", to: "/admin/venues" },
 ];
 
 const socials = [
@@ -24,8 +26,10 @@ const socials = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/5 bg-[#050c1c] text-slate-300">
-      <Container className="flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:justify-between">
+    <footer className="relative overflow-hidden border-t border-aqua/10 bg-[#02141F] text-slate-300">
+      <div className="pointer-events-none absolute -left-24 top-0 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-aqua/10 blur-3xl" aria-hidden />
+      <Container className="relative flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
           <Link to="/" aria-label="ACTICOS Sports and Events home" className="shrink-0">
             <Logo full />
@@ -63,7 +67,7 @@ export function Footer() {
         </div>
       </Container>
 
-      <div className="border-t border-white/5">
+      <div className="border-t border-aqua/10">
         <Container className="flex flex-col items-center justify-between gap-2 py-4 text-xs text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} ACTICOS Sports and Events. All rights reserved.</p>
           <div className="flex items-center gap-4">

@@ -457,7 +457,7 @@ export function AdminTeamsPage() {
             </select>
           </div>
 
-          <div className="rounded-xl border border-navy-100 bg-[#f7f9fe] p-4">
+          <div className="rounded-xl border border-navy-100 bg-navy-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={cn(adminLabelClass, "mb-0 inline-flex items-center gap-1.5 text-[11px]")}>
                 <Crown className="h-3.5 w-3.5 text-flame-500" />

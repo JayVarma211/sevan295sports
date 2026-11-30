@@ -48,7 +48,7 @@ export function NewsPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "News & Events" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container>
           {loading ? (
             <div className="flex items-center justify-center rounded-2xl bg-white p-16 text-sm text-slate-500 ring-1 ring-navy-950/5">
@@ -74,7 +74,7 @@ export function NewsPage() {
                 </Link>
               </div>
 
-              <article className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0c1e44] via-[#122550] to-[#1e3f8c] text-white shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)]">
+              <article className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-ink via-deep-teal to-teal text-white shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)]">
                 {featured.imageUrl ? (
                   <img src={featured.imageUrl} alt={featured.title} className="absolute inset-0 h-full w-full object-cover opacity-35" />
                 ) : null}
@@ -137,7 +137,7 @@ export function NewsPage() {
         </section>
       ) : null}
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container className="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <div>
             <SectionHeading

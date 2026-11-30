@@ -85,7 +85,7 @@ export function HomePage() {
       <Hero />
       <FeatureStrip />
 
-      <section className="bg-[#f3f6fc] pb-2 pt-9 lg:pt-11">
+      <section className="relative overflow-hidden bg-mist pb-2 pt-9 lg:pt-11">
         <Container className="grid gap-7 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-7">
             <UpcomingTournaments tournaments={tournaments} loading={loading} />

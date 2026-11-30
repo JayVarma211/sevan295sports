@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 
 function AuthLoading() {
   return (
-    <div className="grid min-h-[60vh] place-items-center bg-[#f3f6fc]">
+    <div className="grid min-h-[60vh] place-items-center bg-mist">
       <CricketLoader label="Checking your session…" />
     </div>
   );

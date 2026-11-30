@@ -127,7 +127,7 @@ export function BaplPage() {
           />
 
           <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-            <div className="rounded-2xl bg-gradient-to-br from-[#0c1e44] to-[#071228] p-6 text-white ring-1 ring-white/10">
+            <div className="rounded-2xl bg-gradient-to-br from-ink to-deep-teal p-6 text-white ring-1 ring-white/10">
               {loading ? (
                 <div className="flex h-full min-h-[220px] items-center justify-center text-sm text-white/60">
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -186,7 +186,7 @@ export function BaplPage() {
               <div className="mt-4 space-y-2.5">
                 {standings.length > 0 ? (
                   standings.slice(0, 4).map((row, index) => (
-                    <div key={row.id} className="flex items-center gap-3 rounded-xl bg-[#f7f9fe] px-3 py-2.5">
+                    <div key={row.id} className="flex items-center gap-3 rounded-xl bg-navy-50 px-3 py-2.5">
                       <span className={cn("grid h-6 w-6 place-items-center rounded-md text-[11px] font-bold", index === 0 ? "bg-flame-500 text-white" : "bg-white text-navy-600 ring-1 ring-navy-100")}>
                         {index + 1}
                       </span>
@@ -196,7 +196,7 @@ export function BaplPage() {
                     </div>
                   ))
                 ) : (
-                  <p className="rounded-xl bg-[#f7f9fe] p-6 text-center text-sm text-slate-500">No completed matches yet.</p>
+                  <p className="rounded-xl bg-navy-50 p-6 text-center text-sm text-slate-500">No completed matches yet.</p>
                 )}
               </div>
             </div>
@@ -204,7 +204,7 @@ export function BaplPage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Tournaments"

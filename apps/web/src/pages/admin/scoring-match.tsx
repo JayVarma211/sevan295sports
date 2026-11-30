@@ -391,7 +391,7 @@ export function AdminScoringMatchPage() {
         </div>
       ) : null}
 
-      <section className={cn("mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c1e44] to-[#071228] p-5 text-white ring-1 ring-white/10", adminCardClass)}>
+      <section className={cn("mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-ink to-deep-teal p-5 text-white ring-1 ring-white/10", adminCardClass)}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-flame-300">
             <span className={cn("h-2 w-2 rounded-full", match.status === "live" ? "animate-pulse bg-red-500" : "bg-white/30")} />
@@ -465,7 +465,7 @@ export function AdminScoringMatchPage() {
                 <span className="text-xs font-semibold text-slate-500">Innings {livePeriod.periodNumber} · {livePeriod.overs} ov</span>
               </div>
 
-              <div className="mt-4 grid gap-3 rounded-xl bg-[#f7f9fe] p-3 sm:grid-cols-3">
+              <div className="mt-4 grid gap-3 rounded-xl bg-navy-50 p-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="scorer-striker" className={adminLabelClass}>Striker</label>
                   <select id="scorer-striker" value={strikerId} onChange={(event) => setStrikerChoice(event.target.value)} className={adminFieldClass} disabled={!availableBatters.length}>
@@ -614,7 +614,7 @@ export function AdminScoringMatchPage() {
                 const payload = eventPayload(event);
                 const badge = ballBadge(payload);
                 return (
-                  <div key={event.id} className="flex items-start gap-2 rounded-lg bg-[#f7f9fe] px-3 py-2 text-xs">
+                  <div key={event.id} className="flex items-start gap-2 rounded-lg bg-navy-50 px-3 py-2 text-xs">
                     <span className="w-8 shrink-0 font-semibold text-slate-500">{payload.over ?? ""}</span>
                     <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold ring-1", badge.tone)}>{badge.text}</span>
                     <span className="flex-1 text-slate-700">{payload.commentary ?? "Ball recorded"}</span>

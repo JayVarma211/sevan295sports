@@ -135,7 +135,7 @@ export function TeamsPage() {
         </Link>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeading eyebrow="Team directory" title="Find your side" description="Browse every registered team and request to join one from your player account." />

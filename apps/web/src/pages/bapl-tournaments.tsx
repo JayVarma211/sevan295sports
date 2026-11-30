@@ -68,7 +68,7 @@ export function BaplTournamentsPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "BAPL", to: "/bapl" }, { label: "Tournaments List" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container>
           <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-2">

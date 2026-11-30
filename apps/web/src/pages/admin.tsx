@@ -307,7 +307,7 @@ export function AdminDashboardPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-10 lg:py-14">
+      <section className="bg-mist py-10 lg:py-14">
         <Container>
           <div className="mb-6 flex flex-wrap gap-2">
             {tabs.map((item) => (
@@ -377,7 +377,7 @@ export function AdminDashboardPage() {
 
                   <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr] xl:items-start">
                     <div className="space-y-5">
-                      <div className="rounded-2xl bg-gradient-to-br from-[#0c1e44] to-[#071228] p-5 text-white ring-1 ring-white/10 sm:p-6">
+                      <div className="rounded-2xl bg-gradient-to-br from-ink to-deep-teal p-5 text-white ring-1 ring-white/10 sm:p-6">
                         <div className="flex items-center justify-between">
                           <h2 className="inline-flex items-center gap-2 font-display text-xl font-bold">
                             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
@@ -409,7 +409,7 @@ export function AdminDashboardPage() {
                         </div>
                         <div className="mt-4 space-y-2.5">
                           {upcomingMatches.slice(0, 4).map((match) => (
-                            <div key={match.id} className="flex flex-col gap-1 rounded-xl bg-[#f7f9fe] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div key={match.id} className="flex flex-col gap-1 rounded-xl bg-navy-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                               <div>
                                 <p className="text-sm font-semibold text-navy-900">{match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}</p>
                                 <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-slate-500">
@@ -594,7 +594,7 @@ export function AdminDashboardPage() {
                   <SectionHeading eyebrow="Security" title="Audit log" description="Latest administrative and scoring actions." className="mb-4" />
                   <div className="space-y-2.5">
                     {audit.map((log) => (
-                      <div key={log.id} className="flex flex-col gap-1 rounded-xl bg-[#f7f9fe] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div key={log.id} className="flex flex-col gap-1 rounded-xl bg-navy-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-navy-900">{titleCase(log.action)} · {log.entityType}</p>
                           <p className="text-xs text-slate-500">{log.userName ?? "System"} · {log.entityId ?? "—"}</p>

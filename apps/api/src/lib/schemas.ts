@@ -30,6 +30,11 @@ export const userStatusSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const userPasswordSchema = z.object({
+  password: z.string().min(8).max(100),
+  currentPassword: z.string().min(1).max(100).optional(),
+});
+
 export const profileEditRequestStatusSchema = z.object({
   status: z.enum(["approved", "rejected"]),
   adminNote: z.string().max(1000).optional(),
@@ -52,6 +57,20 @@ export const tournamentRegisterSchema = z.object({
 export const tournamentRegistrationStatusSchema = z.object({
   status: z.enum(["approved", "rejected"]),
   adminNote: z.string().max(1000).optional(),
+});
+
+export const chatRequestSchema = z.object({
+  message: z.string().trim().min(2).max(600),
+  sessionId: z.string().trim().min(8).max(100).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().trim().min(1).max(1200),
+      }),
+    )
+    .max(6)
+    .optional(),
 });
 
 export const scorerAssignmentCreateSchema = z
@@ -165,6 +184,21 @@ const venueBase = z.object({
 export const venueCreateSchema = venueBase;
 export const venueUpdateSchema = venueBase.partial();
 
+const youtubeLiveUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine((value) => {
+    try {
+      const host = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
+      return ["youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"].includes(host);
+    } catch {
+      return false;
+    }
+  }, { message: "Enter a valid YouTube URL" })
+  .nullish();
+
 const matchBase = z.object({
   tournamentId: z.string().nullish(),
   homeTeamId: z.string().nullish(),
@@ -183,6 +217,7 @@ const matchBase = z.object({
   tossWinnerTeamId: z.string().nullish(),
   tossDecision: z.enum(["bat", "bowl"]).optional(),
   resultText: z.string().max(300).nullish(),
+  youtubeLiveUrl: youtubeLiveUrlSchema,
 });
 
 export const matchCreateSchema = matchBase;
@@ -204,6 +239,7 @@ export const matchUpdateSchema = z.object({
   tossWinnerTeamId: z.string().nullish(),
   tossDecision: z.enum(["bat", "bowl"]).optional(),
   resultText: z.string().max(300).nullish(),
+  youtubeLiveUrl: youtubeLiveUrlSchema,
 });
 
 const newsBase = z.object({

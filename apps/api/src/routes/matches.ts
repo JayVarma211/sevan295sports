@@ -118,6 +118,7 @@ matchRoutes.post(
         tossWinnerTeamId: payload.tossWinnerTeamId ?? null,
         tossDecision: payload.tossDecision ?? null,
         resultText: payload.resultText ?? null,
+        youtubeLiveUrl: payload.youtubeLiveUrl ?? null,
       })
       .returning();
 

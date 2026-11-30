@@ -9,7 +9,10 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
-    "CORS_ORIGIN": "https://seven295sports-web.digitalmrk990.workers.dev,http://localhost:5173,http://localhost:4173"
+    "CORS_ORIGIN": "https://acticossportsandevents.com,https://www.acticossportsandevents.com,https://seven295sports-web.digitalmrk990.workers.dev,http://localhost:5173,http://localhost:4173"
+  },
+  "ai": {
+    "binding": "AI"
   },
   "durable_objects": {
     "bindings": [

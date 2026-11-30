@@ -25,7 +25,7 @@ export function ServicesPage() {
         </Link>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Service lines"

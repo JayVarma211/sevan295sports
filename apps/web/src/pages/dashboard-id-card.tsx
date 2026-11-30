@@ -77,7 +77,7 @@ export function DashboardIdCardPage() {
       />
       <DashboardNav />
 
-      <section className="bg-[#f3f6fc] py-10 lg:py-14">
+      <section className="bg-mist py-10 lg:py-14">
         <Container className="max-w-4xl">
           {loading ? (
             <div className="flex items-center justify-center rounded-2xl bg-white p-16 text-sm text-slate-500 ring-1 ring-navy-950/5">
@@ -103,7 +103,7 @@ export function DashboardIdCardPage() {
               <div className="flex justify-center">
                 <div
                   id="id-card-print"
-                  className="relative w-full max-w-2xl overflow-hidden rounded-3xl bg-gradient-to-br from-[#071228] via-[#0c1e44] to-[#122550] p-5 text-white shadow-[0_30px_80px_-40px_rgba(8,18,42,0.9)] ring-1 ring-white/10 sm:p-7"
+                  className="relative w-full max-w-2xl overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-deep-teal to-teal p-5 text-white shadow-[0_30px_80px_-40px_rgba(8,18,42,0.9)] ring-1 ring-white/10 sm:p-7"
                 >
                   <div className="pointer-events-none absolute inset-0" aria-hidden>
                     <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-flame-500/20 blur-3xl" />

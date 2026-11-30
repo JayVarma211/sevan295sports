@@ -115,7 +115,7 @@ export function DashboardPage() {
       />
       <DashboardNav />
 
-      <section className="bg-[#f3f6fc] py-12 lg:py-16">
+      <section className="bg-mist py-12 lg:py-16">
         <Container className="grid gap-6 lg:grid-cols-[1.65fr_1fr] lg:items-start">
           <div className="min-w-0 space-y-6">
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
@@ -330,7 +330,7 @@ export function DashboardPage() {
               {live.length > 0 ? (
                 <div className="mt-4 space-y-2.5">
                   {live.slice(0, 2).map((match) => (
-                    <Link key={match.id} to={`/matches/${match.id}`} className="block rounded-xl bg-[#f7f9fe] px-4 py-3 transition hover:bg-navy-50">
+                    <Link key={match.id} to={`/matches/${match.id}`} className="block rounded-xl bg-navy-50 px-4 py-3 transition hover:bg-navy-50">
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-semibold text-navy-900">
                           {match.homeTeamName ?? "TBC"} vs {match.awayTeamName ?? "TBC"}
@@ -360,7 +360,7 @@ export function DashboardPage() {
                   <Link
                     key={action.label}
                     to={action.to}
-                    className="group flex items-center justify-between gap-3 rounded-xl bg-[#f7f9fe] px-4 py-3 transition hover:bg-navy-50"
+                    className="group flex items-center justify-between gap-3 rounded-xl bg-navy-50 px-4 py-3 transition hover:bg-navy-50"
                   >
                     <div>
                       <p className="text-sm font-semibold text-navy-900">{action.label}</p>

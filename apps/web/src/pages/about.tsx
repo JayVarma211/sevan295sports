@@ -35,7 +35,7 @@ export function AboutPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <div>
             <SectionHeading
@@ -130,7 +130,7 @@ export function AboutPage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Leadership"

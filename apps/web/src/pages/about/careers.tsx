@@ -26,7 +26,7 @@ export function CareersPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Careers" }]}
       />
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Why ACTICOS"

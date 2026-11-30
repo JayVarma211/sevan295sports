@@ -563,7 +563,7 @@ export function AdminPlayersPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-navy-100 bg-[#f7f9fe] p-4">
+          <div className="rounded-xl border border-navy-100 bg-navy-50 p-4">
             <p className={adminLabelClass}>Player photo</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
               {form.photoUrl ? (

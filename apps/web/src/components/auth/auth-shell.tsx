@@ -19,14 +19,14 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <section className="bg-[#f3f6fc] py-10 lg:py-16">
+    <section className="bg-mist py-10 lg:py-16">
       <Container className="max-w-5xl">
         <div className="grid overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-50px_rgba(8,18,42,0.7)] ring-1 ring-navy-950/5 lg:grid-cols-2">
           <div className="relative hidden overflow-hidden bg-navy-950 p-10 text-white lg:flex lg:flex-col">
             <div className="pointer-events-none absolute inset-0" aria-hidden>
               <div
                 className="absolute inset-0"
-                style={{ background: "radial-gradient(110% 100% at 20% 0%, #1e3f8c 0%, #0c1e44 40%, #071228 100%)" }}
+                style={{ background: "radial-gradient(110% 100% at 20% 0%, #087f8c 0%, #063b45 40%, #031b2b 100%)" }}
               />
               <div className="absolute -right-16 top-10 h-64 w-64 rounded-full bg-flame-500/20 blur-3xl" />
               <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0.6px,transparent_1px)] [background-size:18px_18px]" />

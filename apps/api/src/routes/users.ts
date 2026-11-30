@@ -5,7 +5,8 @@ import { Hono } from "hono";
 import { createDb } from "../db/client";
 import { playerProfiles, profileEditRequests, roles, userRoles, users } from "../db/schema";
 import { logAudit } from "../lib/audit";
-import { profileEditRequestStatusSchema, roleUpdateSchema, userStatusSchema } from "../lib/schemas";
+import { hashPassword, verifyPassword } from "../lib/password";
+import { profileEditRequestStatusSchema, roleUpdateSchema, userPasswordSchema, userStatusSchema } from "../lib/schemas";
 import { requireAuth, requireRoles } from "../middleware/auth";
 import type { AppEnv } from "../types";
 
@@ -143,6 +144,50 @@ userRoutes.patch(
     await logAudit(db, actor.id, "update_status", "user", id, { isActive: payload.isActive });
 
     return c.json({ success: true, data: { id, isActive: payload.isActive } });
+  },
+);
+
+userRoutes.patch(
+  "/:id/password",
+  requireAuth,
+  requireRoles("super_admin"),
+  zValidator("json", userPasswordSchema),
+  async (c) => {
+    const id = c.req.param("id");
+    const payload = c.req.valid("json");
+    const actor = c.get("user");
+    const db = createDb(c.env.DB);
+
+    const target = await db
+      .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, id))
+      .get();
+    if (!target) {
+      return c.json({ success: false, error: { message: "User not found" } }, 404);
+    }
+
+    if (actor.id === id) {
+      if (!payload.currentPassword) {
+        return c.json({ success: false, error: { message: "Enter your current password" } }, 400);
+      }
+      const currentOk = await verifyPassword(payload.currentPassword, target.passwordHash);
+      if (!currentOk) {
+        return c.json({ success: false, error: { message: "Current password is incorrect" } }, 400);
+      }
+    }
+
+    const passwordHash = await hashPassword(payload.password);
+    await db
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date().toISOString() })
+      .where(eq(users.id, id));
+    await logAudit(db, actor.id, "reset_password", "user", id, {
+      email: target.email,
+      self: actor.id === id,
+    });
+
+    return c.json({ success: true, data: { id } });
   },
 );
 

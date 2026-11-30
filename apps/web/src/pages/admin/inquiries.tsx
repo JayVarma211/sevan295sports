@@ -191,7 +191,7 @@ export function AdminInquiriesPage() {
       >
         {selected ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-navy-100 bg-[#f7f9fe] p-4">
+            <div className="rounded-xl border border-navy-100 bg-navy-50 p-4">
               <p className="text-base font-semibold text-navy-900">{selected.name}</p>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
                 <Mail className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export function AdminInquiriesPage() {
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Message</p>
-              <p className="mt-1 whitespace-pre-wrap rounded-xl bg-[#f7f9fe] p-4 text-sm leading-relaxed text-slate-700">{selected.message}</p>
+              <p className="mt-1 whitespace-pre-wrap rounded-xl bg-navy-50 p-4 text-sm leading-relaxed text-slate-700">{selected.message}</p>
             </div>
             <div>
               <label htmlFor="inq-status" className={adminLabelClass}>Status</label>

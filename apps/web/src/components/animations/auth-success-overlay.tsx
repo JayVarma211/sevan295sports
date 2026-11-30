@@ -105,7 +105,7 @@ export function AuthSuccessOverlay({
   return (
     <div ref={scope} className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-navy-950 text-white">
       <div data-auth-backdrop className="absolute inset-0">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(110% 90% at 50% 0%, #0c1e44 0%, #0c1e44 38%, #071228 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(110% 90% at 50% 0%, #087f8c 0%, #063b45 38%, #031b2b 100%)" }} />
         <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-sky-400/15 blur-[100px]" />
         <div className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-flame-500/20 blur-[100px]" />
         <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0.6px,transparent_1px)] [background-size:18px_18px]" />

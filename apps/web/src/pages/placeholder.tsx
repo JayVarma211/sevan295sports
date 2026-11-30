@@ -6,7 +6,7 @@ import { Container } from "@/components/ui/container";
 
 export function PlaceholderPage({ title, description }: { title: string; description: string }) {
   return (
-    <section className="relative overflow-hidden bg-[#f3f6fc] py-20 lg:py-28">
+    <section className="relative overflow-hidden bg-mist py-20 lg:py-28">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-navy-100/70 to-transparent"
         aria-hidden

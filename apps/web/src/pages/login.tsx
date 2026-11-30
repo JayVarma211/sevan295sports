@@ -153,7 +153,7 @@ export function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-5 rounded-xl border border-navy-100 bg-[#f7f9fe] p-3 text-xs text-slate-600">
+      <div className="mt-5 rounded-xl border border-navy-100 bg-navy-50 p-3 text-xs text-slate-600">
         <div className="flex items-center justify-between">
           <p className="font-semibold text-navy-800">Demo player account</p>
           <span className="text-[10px] uppercase tracking-wider text-slate-400">Click to fill</span>

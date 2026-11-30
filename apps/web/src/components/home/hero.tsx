@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Play, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { HeroArt } from "@/components/home/hero-art";
@@ -26,13 +26,7 @@ export function Hero() {
           .from("[data-hero-subtitle]", { y: 24, autoAlpha: 0, duration: 0.6 }, "-=0.4")
           .from("[data-hero-tagline]", { y: 16, autoAlpha: 0, duration: 0.5 }, "-=0.35")
           .from("[data-hero-cta]", { y: 18, autoAlpha: 0, duration: 0.5 }, "-=0.3")
-          .from("[data-hero-script]", { autoAlpha: 0, x: 24, duration: 0.7 }, "-=0.4")
-          .fromTo(
-            "[data-hero-script-line]",
-            { strokeDasharray: 240, strokeDashoffset: 240 },
-            { strokeDashoffset: 0, duration: 0.9 },
-            "-=0.4",
-          )
+          .from("[data-hero-meta]", { y: 12, autoAlpha: 0, duration: 0.45 }, "-=0.25")
           .from("[data-hero-bat]", { autoAlpha: 0, y: 40, duration: 0.8 }, "-=0.75")
           .from("[data-hero-stumps]", { autoAlpha: 0, y: 26, duration: 0.6 }, "-=0.55")
           .fromTo(
@@ -98,17 +92,14 @@ export function Hero() {
   );
 
   return (
-    <section ref={scope} className="relative isolate overflow-hidden bg-navy-950">
+    <section ref={scope} className="relative isolate overflow-hidden bg-ink">
       <HeroArt />
-      <div className="absolute inset-0 bg-gradient-to-r from-navy-950 via-navy-950/75 to-transparent" aria-hidden />
-      <div
-        className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-navy-950/90 to-transparent"
-        aria-hidden
-      />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,#031B2B_0%,rgba(3,27,43,0.92)_38%,rgba(3,27,43,0.45)_72%,rgba(3,27,43,0.08)_100%)]" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink via-ink/65 to-transparent" aria-hidden />
 
       <div data-hero-ball className="pointer-events-none absolute left-[57%] top-[20%] z-[5] hidden will-change-transform xl:block" aria-hidden>
         <div
-          className="relative h-14 w-14 rounded-full shadow-[0_20px_45px_rgba(0,0,0,0.55),0_0_30px_rgba(248,113,113,0.35)]"
+          className="relative h-14 w-14 rounded-full shadow-[0_20px_45px_rgba(0,0,0,0.55),0_0_34px_rgba(24,199,232,0.42)]"
           style={{ background: "radial-gradient(circle at 32% 28%, #ffb070, #dc2626 55%, #7f1013)" }}
         >
           <span className="absolute inset-y-2 left-1/2 w-px -translate-x-1/2 rotate-[18deg] bg-white/80" />
@@ -117,40 +108,46 @@ export function Hero() {
       </div>
 
       <Container className="relative z-10">
-        <div className="max-w-3xl pb-32 pt-10 sm:pt-12 lg:pb-36 lg:pt-16">
-          <p data-hero-eyebrow className="flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.3em] text-white/80">
+        <div className="max-w-[760px] pb-32 pt-14 sm:pt-16 lg:pb-40 lg:pt-20">
+          <p data-hero-eyebrow className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-bold uppercase tracking-[0.32em] text-white/80 sm:text-[13px]">
             <span>Play</span>
-            <span className="h-1 w-1 rounded-full bg-flame-400" aria-hidden />
+            <span className="h-1.5 w-1.5 rounded-full bg-flame-500 shadow-[0_0_12px_rgba(126,217,87,0.8)]" aria-hidden />
             <span>Compete</span>
-            <span className="h-1 w-1 rounded-full bg-flame-400" aria-hidden />
+            <span className="h-1.5 w-1.5 rounded-full bg-aqua shadow-[0_0_12px_rgba(24,199,232,0.8)]" aria-hidden />
             <span>Celebrate</span>
           </p>
 
           <h1
             data-hero-title
-            className="mt-3.5 font-display text-[44px] font-extrabold uppercase leading-[0.86] tracking-[0.01em] text-white sm:text-[80px] lg:text-[96px]"
+            className="mt-4 font-display text-[46px] font-extrabold uppercase leading-[0.82] tracking-[-0.045em] text-white sm:text-[80px] lg:text-[96px]"
           >
             ACTICOS{" "}
-            <span className="bg-gradient-to-r from-flame-300 via-flame-400 to-flame-500 bg-clip-text text-transparent">
+            <span className="text-flame-500 drop-shadow-[0_0_28px_rgba(126,217,87,0.24)]">
               Sports
             </span>
           </h1>
 
-          <p data-hero-subtitle className="mt-4 max-w-2xl font-display text-[26px] font-semibold leading-[1.1] text-white sm:text-[30px]">
+          <p data-hero-subtitle className="mt-5 max-w-2xl font-display text-[26px] font-semibold leading-[1.08] text-white sm:text-[32px]">
             Your Ultimate Cricket Tournament Management Platform
           </p>
 
-          <p data-hero-tagline className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-white/70">
+          <div data-hero-tagline className="mt-6 flex flex-wrap items-center gap-2">
             {highlightTaglines.map((tagline, index) => (
-              <span key={tagline} className="flex items-center gap-3">
-                {index > 0 ? <span className="text-white/25" aria-hidden>|</span> : null}
+              <span
+                key={tagline}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-3.5 py-2 text-xs font-medium text-white/80 backdrop-blur-sm"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${index === 1 ? "bg-aqua" : "bg-flame-500"}`}
+                  aria-hidden
+                />
                 {tagline}
               </span>
             ))}
-          </p>
+          </div>
 
-          <div data-hero-cta className="mt-7 flex flex-wrap items-center gap-3">
-            <Link to="/tournaments" className={buttonStyles({ size: "lg", className: "px-6 shadow-xl shadow-flame-600/30" })}>
+          <div data-hero-cta className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to="/tournaments" className={buttonStyles({ size: "lg", className: "px-6" })}>
               Explore Tournaments
               <ArrowRight className="h-[18px] w-[18px]" />
             </Link>
@@ -159,29 +156,13 @@ export function Hero() {
               View Live Scores
             </Link>
           </div>
+
+          <div data-hero-meta className="mt-7 inline-flex items-center gap-2.5 rounded-full border border-aqua/15 bg-aqua/[0.06] px-4 py-2 text-xs font-medium text-white/70">
+            <Radio className="h-3.5 w-3.5 text-aqua" />
+            Live scoring, scorecards and leaderboards in real time
+          </div>
         </div>
       </Container>
-
-      <div data-hero-script className="pointer-events-none absolute right-6 top-14 hidden select-none xl:block xl:right-10" aria-hidden>
-        <div
-          className="rotate-[-5deg] text-right font-script text-[52px] font-bold leading-[0.9] text-[#ffb070] xl:text-[58px]"
-          style={{ textShadow: "0 6px 22px rgba(2,8,20,0.9), 0 2px 4px rgba(2,8,20,0.7)" }}
-        >
-          Cricket
-          <br />
-          Beyond Limits
-          <svg className="ml-auto mt-1 h-5 w-52" viewBox="0 0 220 20" fill="none">
-            <path data-hero-script-line d="M4 14C56 4 150 2 216 9" stroke="#ffb070" strokeWidth="2.5" strokeLinecap="round" />
-            <path
-              d="M18 18C70 10 150 9 206 14"
-              stroke="#ffb070"
-              strokeOpacity="0.5"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-      </div>
     </section>
   );
 }

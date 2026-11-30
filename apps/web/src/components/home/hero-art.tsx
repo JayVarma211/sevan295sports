@@ -3,14 +3,14 @@ import { cn } from "@/lib/utils";
 function LightTower({ className }: { className?: string }) {
   return (
     <div className={cn("absolute", className)} aria-hidden data-hero-light>
-      <div className="absolute -inset-12 rounded-full bg-sky-200/10 blur-2xl" />
-      <div className="relative rounded-sm border border-white/15 bg-white/10 p-1.5 shadow-[0_0_50px_rgba(186,230,253,0.5)] backdrop-blur-sm">
+      <div className="absolute -inset-12 rounded-full bg-aqua/10 blur-2xl" />
+      <div className="relative rounded-sm border border-aqua/20 bg-white/10 p-1.5 shadow-[0_0_50px_rgba(24,199,232,0.42)] backdrop-blur-sm">
         {[0, 1, 2, 3].map((row) => (
           <div key={row} className="mb-1 flex gap-1 last:mb-0">
             {[0, 1, 2].map((col) => (
               <span
                 key={col}
-                className="h-2 w-2 rounded-[2px] bg-white shadow-[0_0_14px_5px_rgba(224,242,254,0.75)]"
+                className="h-2 w-2 rounded-[2px] bg-white shadow-[0_0_14px_5px_rgba(24,199,232,0.65)]"
               />
             ))}
           </div>
@@ -41,8 +41,8 @@ function CricketBat() {
           <stop offset="1" stopColor="#000000" stopOpacity="0.25" />
         </linearGradient>
         <linearGradient id="gripFill" x1="119" y1="24" x2="141" y2="122" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#1f2937" />
-          <stop offset="1" stopColor="#071228" />
+          <stop stopColor="#063b45" />
+          <stop offset="1" stopColor="#031b2b" />
         </linearGradient>
       </defs>
 
@@ -58,8 +58,8 @@ function CricketBat() {
         <rect x="108" y="138" width="24" height="382" rx="12" fill="#fff5dd" opacity="0.32" />
         <rect x="96" y="120" width="68" height="418" rx="30" fill="none" stroke="#8a5a20" strokeWidth="2" opacity="0.55" />
 
-        <rect x="110" y="356" width="40" height="74" rx="7" fill="#0c1e44" opacity="0.75" />
-        <rect x="110" y="356" width="40" height="9" rx="4.5" fill="#fb6a12" />
+        <rect x="110" y="356" width="40" height="74" rx="7" fill="#031b2b" opacity="0.78" />
+        <rect x="110" y="356" width="40" height="9" rx="4.5" fill="#7ed957" />
         <circle cx="122" cy="392" r="2.6" fill="#f9e9c6" />
         <circle cx="130" cy="392" r="2.6" fill="#f9e9c6" opacity="0.8" />
         <circle cx="138" cy="392" r="2.6" fill="#f9e9c6" opacity="0.55" />
@@ -80,9 +80,9 @@ function Stumps() {
     >
       <defs>
         <linearGradient id="stumpFill" x1="0" y1="30" x2="0" y2="195" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#eaf1fd" />
-          <stop offset="0.5" stopColor="#c3d3f4" />
-          <stop offset="1" stopColor="#666257" />
+          <stop stopColor="#f8fbfc" />
+          <stop offset="0.5" stopColor="#c9d9df" />
+          <stop offset="1" stopColor="#4f8795" />
         </linearGradient>
       </defs>
 
@@ -94,7 +94,7 @@ function Stumps() {
       ))}
       <rect x="16" y="24" width="33" height="7" rx="3.5" fill="#eaf1fd" />
       <rect x="70" y="24" width="33" height="7" rx="3.5" fill="#eaf1fd" />
-      <ellipse cx="60" cy="196" rx="52" ry="7" fill="#071228" opacity="0.45" />
+      <ellipse cx="60" cy="196" rx="52" ry="7" fill="#031b2b" opacity="0.45" />
     </svg>
   );
 }
@@ -106,13 +106,13 @@ export function HeroArt() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(130% 115% at 50% 0%, #1e3f8c 0%, #0c1e44 36%, #071228 68%, #071228 100%)",
+            "radial-gradient(135% 120% at 50% 0%, #0b5662 0%, #063b45 34%, #031b2b 70%, #031b2b 100%)",
         }}
       />
 
-      <div className="absolute -left-24 -top-24 h-[440px] w-[440px] rounded-full bg-sky-400/25 blur-[120px]" />
-      <div className="absolute -right-24 -top-32 h-[480px] w-[480px] rounded-full bg-blue-500/25 blur-[130px]" />
-      <div className="absolute left-1/2 top-1/4 h-[300px] w-[720px] -translate-x-1/2 rounded-full bg-sky-200/10 blur-[110px]" />
+      <div className="absolute -left-24 -top-24 h-[440px] w-[440px] rounded-full bg-brand-500/20 blur-[120px]" />
+      <div className="absolute -right-24 -top-32 h-[480px] w-[480px] rounded-full bg-aqua/20 blur-[130px]" />
+      <div className="absolute left-1/2 top-1/4 h-[300px] w-[720px] -translate-x-1/2 rounded-full bg-soft-blue/10 blur-[110px]" />
 
       <div className="absolute left-[8%] top-6 h-[520px] w-24 origin-top rotate-[16deg] bg-gradient-to-b from-white/15 to-transparent blur-2xl" />
       <div className="absolute right-[10%] top-6 h-[520px] w-24 origin-top -rotate-[16deg] bg-gradient-to-b from-white/15 to-transparent blur-2xl" />
@@ -131,9 +131,12 @@ export function HeroArt() {
         className="absolute -bottom-44 left-1/2 h-[440px] w-[155%] -translate-x-1/2 rounded-[50%]"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(34,197,94,0.30), rgba(21,128,61,0.20) 52%, rgba(6,15,34,0) 74%)",
+            "radial-gradient(closest-side, rgba(42,153,39,0.32), rgba(8,127,140,0.2) 52%, rgba(3,27,43,0) 74%)",
         }}
       />
+
+      <div className="absolute left-[49%] top-[30%] hidden h-px w-52 rotate-[-16deg] bg-gradient-to-r from-transparent via-aqua/60 to-transparent xl:block" />
+      <div className="absolute left-[52%] top-[34%] hidden h-px w-36 rotate-[-12deg] bg-gradient-to-r from-transparent via-flame-500/50 to-transparent xl:block" />
       <div
         className="absolute bottom-0 left-1/2 h-[190px] w-[46%] -translate-x-1/2 opacity-30"
         style={{
@@ -142,7 +145,7 @@ export function HeroArt() {
         }}
       />
 
-      <div className="absolute bottom-0 right-[4%] hidden h-[68%] w-[30%] rounded-full bg-blue-500/20 blur-3xl xl:block" />
+      <div className="absolute bottom-0 right-[4%] hidden h-[68%] w-[30%] rounded-full bg-aqua/15 blur-3xl xl:block" />
 
       <Stumps />
       <CricketBat />

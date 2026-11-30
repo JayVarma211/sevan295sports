@@ -6,7 +6,7 @@ import { Container } from "@/components/ui/container";
 
 export function NotFoundPage() {
   return (
-    <section className="bg-[#f3f6fc] py-24">
+    <section className="bg-mist py-24">
       <Container className="max-w-xl text-center">
         <p className="font-display text-[96px] font-extrabold leading-none text-navy-900">404</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-navy-900">Page not found</h1>

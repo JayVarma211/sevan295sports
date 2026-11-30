@@ -19,12 +19,12 @@ export function UpcomingTournaments({ tournaments, loading }: { tournaments: Tou
           id="upcoming-tournaments"
           className="flex items-center gap-2 font-display text-[22px] font-bold leading-none text-navy-900 sm:text-[30px]"
         >
-          <Trophy className="h-5 w-5 shrink-0 text-flame-500 sm:h-6 sm:w-6" strokeWidth={2.2} />
+          <Trophy className="h-5 w-5 shrink-0 text-teal sm:h-6 sm:w-6" strokeWidth={2.2} />
           Upcoming Tournaments
         </h2>
         <Link
           to="/tournaments"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-navy-600 transition hover:text-flame-600"
+          className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-teal transition hover:text-brand-600"
         >
           View All
           <ArrowRight className="h-4 w-4" />
@@ -42,7 +42,7 @@ export function UpcomingTournaments({ tournaments, loading }: { tournaments: Tou
             <article
               key={tournament.id}
               data-reveal
-              className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(13,27,58,0.35)] ring-1 ring-navy-950/5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_45px_-22px_rgba(13,27,58,0.5)]"
+              className="group flex flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_18px_44px_-26px_rgba(3,27,43,0.32)] ring-1 ring-navy-950/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_60px_-24px_rgba(24,199,232,0.3)]"
             >
               <Link to={`/tournaments/${tournament.slug}`} className="block" aria-label={`Open ${tournament.name}`}>
                 <TournamentArt
@@ -52,7 +52,7 @@ export function UpcomingTournaments({ tournaments, loading }: { tournaments: Tou
               </Link>
               <div className="flex flex-1 flex-col p-4 pb-[18px]">
                 <h3 className="font-display text-[20px] font-bold leading-tight text-navy-900">
-                  <Link to={`/tournaments/${tournament.slug}`} className="transition hover:text-flame-600">
+                  <Link to={`/tournaments/${tournament.slug}`} className="transition hover:text-brand-600">
                     {tournament.name}
                   </Link>
                 </h3>

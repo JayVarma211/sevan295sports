@@ -35,7 +35,7 @@ export function BharatArmyPage() {
         </div>
       </PageHero>
 
-      <section className="bg-[#f3f6fc] py-10">
+      <section className="bg-mist py-10">
         <Container>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {clubStats.map((stat) => (
@@ -124,7 +124,7 @@ export function BharatArmyPage() {
         </Container>
       </section>
 
-      <section className="bg-[#f3f6fc] py-14 lg:py-18">
+      <section className="bg-mist py-14 lg:py-18">
         <Container>
           <SectionHeading
             eyebrow="Club calendar"

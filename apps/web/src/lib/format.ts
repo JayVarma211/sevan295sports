@@ -72,6 +72,18 @@ export function titleCase(value: string): string {
   return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+export function safeYoutubeUrl(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (!["youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"].includes(host)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function profileCompletion(user: {
   name?: string | null;
   email?: string | null;

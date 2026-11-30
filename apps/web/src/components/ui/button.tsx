@@ -10,9 +10,9 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-gradient-to-r from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/25 hover:brightness-110 active:translate-y-px",
+    "bg-flame-500 text-navy-950 shadow-[0_14px_34px_-14px_rgba(126,217,87,0.65)] hover:bg-flame-600 hover:shadow-[0_0_30px_rgba(126,217,87,0.24)] active:translate-y-px",
   outline:
-    "border border-white/35 bg-white/5 text-white backdrop-blur hover:border-white/60 hover:bg-white/10",
+    "border border-aqua/60 bg-white/5 text-white backdrop-blur hover:border-aqua hover:bg-aqua/10",
   white: "bg-white text-navy-900 shadow-lg shadow-navy-950/10 hover:bg-navy-50 active:translate-y-px",
   ghost: "text-white/80 hover:bg-white/10 hover:text-white",
 };
