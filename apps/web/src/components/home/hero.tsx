@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Play, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -6,11 +6,42 @@ import { HeroArt } from "@/components/home/hero-art";
 import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 const highlightTaglines = ["Organize Tournaments", "Track Live Scores", "Follow Your Teams"];
 
 export function Hero() {
   const scope = useRef<HTMLElement>(null);
+  const [allowVideo, setAllowVideo] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+
+    const update = () => {
+      const slowNetwork =
+        Boolean(connection?.saveData) ||
+        connection?.effectiveType === "slow-2g" ||
+        connection?.effectiveType === "2g";
+      const next = !motion.matches && desktop.matches && !slowNetwork;
+      setAllowVideo(next);
+      if (!next) setVideoReady(false);
+    };
+
+    update();
+    motion.addEventListener("change", update);
+    desktop.addEventListener("change", update);
+    return () => {
+      motion.removeEventListener("change", update);
+      desktop.removeEventListener("change", update);
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -93,8 +124,35 @@ export function Hero() {
 
   return (
     <section ref={scope} className="relative isolate overflow-hidden bg-ink">
-      <HeroArt />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,#031B2B_0%,rgba(3,27,43,0.92)_38%,rgba(3,27,43,0.45)_72%,rgba(3,27,43,0.08)_100%)]" aria-hidden />
+      <div
+        className={cn(
+          "absolute inset-0 transition-opacity duration-700",
+          videoReady ? "opacity-0" : "opacity-100",
+        )}
+      >
+        <HeroArt />
+      </div>
+
+      {allowVideo ? (
+        <video
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover transition-opacity duration-1000",
+            videoReady ? "opacity-70" : "opacity-0",
+          )}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden
+          onCanPlay={() => setVideoReady(true)}
+        >
+          <source src="/videos/hero-bg.mp4" type="video/mp4" />
+        </video>
+      ) : null}
+
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,#031B2B_0%,rgba(3,27,43,0.94)_36%,rgba(3,27,43,0.58)_72%,rgba(3,27,43,0.16)_100%)]" aria-hidden />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_28%,rgba(24,199,232,0.12),transparent_34%),radial-gradient(circle_at_26%_82%,rgba(42,153,39,0.13),transparent_36%)]" aria-hidden />
       <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink via-ink/65 to-transparent" aria-hidden />
 
       <div data-hero-ball className="pointer-events-none absolute left-[57%] top-[20%] z-[5] hidden will-change-transform xl:block" aria-hidden>
