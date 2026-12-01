@@ -101,6 +101,10 @@ export type Tournament = {
   prizePool: string | null;
   maxTeams: number | null;
   tournamentType: string | null;
+  leagueId?: string | null;
+  leagueName?: string | null;
+  leagueCode?: string | null;
+  leagueCategory?: "corporate" | "open" | null;
   durationLabel: string | null;
   ballType: string;
   oversPerMatch: number;
@@ -229,6 +233,66 @@ export type Player = {
   photoUrl?: string | null;
   teamId?: string | null;
   teamName?: string | null;
+};
+
+export type PlayerStats = {
+  playerId: string;
+  playerName: string;
+  role: string;
+  photoUrl: string | null;
+  jerseyNumber: string | null;
+  battingStyle: string | null;
+  bowlingStyle: string | null;
+  teamName: string | null;
+  matches: number;
+  innings: number;
+  runs: number;
+  ballsFaced: number;
+  fours: number;
+  sixes: number;
+  dismissals: number;
+  notOuts: number;
+  highestScore: number;
+  average: number;
+  strikeRate: number;
+  wickets: number;
+  runsConceded: number;
+  ballsBowled: number;
+  economy: number;
+  catches: number;
+  runOuts: number;
+};
+
+export type PlayerTournamentStats = {
+  tournamentId: string | null;
+  tournamentName: string;
+  matches: number;
+  runs: number;
+  wickets: number;
+  catches: number;
+  runOuts: number;
+};
+
+export type PlayerMatchStats = {
+  matchId: string;
+  title: string | null;
+  scheduledAt: string | null;
+  format: string;
+  status: string;
+  resultText: string | null;
+  teamName: string | null;
+  runs: number;
+  ballsFaced: number;
+  wickets: number;
+  runsConceded: number;
+  catches: number;
+  runOuts: number;
+};
+
+export type PlayerStatsDetail = {
+  player: PlayerStats;
+  tournamentStats: PlayerTournamentStats[];
+  recentMatches: PlayerMatchStats[];
 };
 
 export type PlayerInput = {
@@ -668,6 +732,7 @@ export type TournamentInput = {
   maxTeams?: number;
   description?: string;
   tournamentType?: string;
+  leagueId?: string | null;
   durationLabel?: string;
   ballType?: string;
   oversPerMatch?: number;
@@ -717,6 +782,12 @@ export const api = {
   tournaments: (status?: string) =>
     request<Tournament[]>(`/api/tournaments${queryString({ status })}`),
 
+  leagueTournaments: (leagueId: string) =>
+    request<Tournament[]>(`/api/tournaments${queryString({ leagueId })}`),
+
+  categoryTournaments: (leagueCategory: "corporate" | "open") =>
+    request<Tournament[]>(`/api/tournaments${queryString({ leagueCategory })}`),
+
   tournament: (idOrSlug: string) => request<TournamentDetail>(`/api/tournaments/${idOrSlug}`),
 
   myTournaments: (token: string) => request<MyTournament[]>("/api/tournaments/mine", { token }),
@@ -747,6 +818,30 @@ export const api = {
   match: (id: string) => request<MatchDetail>(`/api/matches/${id}`),
 
   teams: () => request<Team[]>("/api/teams"),
+
+  playerStatsList: (params: {
+    tournamentId?: string;
+    teamId?: string;
+    role?: string;
+    q?: string;
+    sort?: string;
+    limit?: number;
+  } = {}) =>
+    request<PlayerStats[]>(
+      `/api/players/stats${queryString({
+        tournamentId: params.tournamentId,
+        teamId: params.teamId,
+        role: params.role,
+        q: params.q,
+        sort: params.sort,
+        limit: params.limit ? String(params.limit) : undefined,
+      })}`,
+    ),
+
+  playerStats: (id: string, tournamentId?: string) =>
+    request<PlayerStatsDetail>(`/api/players/${id}/stats${queryString({ tournamentId })}`),
+
+  myPlayerStats: (token: string) => request<PlayerStatsDetail>("/api/players/me/stats", { token }),
 
   players: () => request<Player[]>("/api/players"),
 

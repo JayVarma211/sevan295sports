@@ -3,16 +3,19 @@ import { ArrowRight, CalendarDays, Loader2, ShieldCheck, Trophy } from "lucide-r
 import { Link, useParams } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
+import { TournamentCard } from "@/components/shared/tournament-card";
 import { CtaStrip } from "@/components/ui/cta-strip";
 import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type League } from "@/lib/api";
+import { api, type League, type Tournament } from "@/lib/api";
+import { toTournamentCard } from "@/lib/mappers";
 import { cn } from "@/lib/utils";
 
 export function LeagueDetailPage() {
   const { slug = "" } = useParams();
   const [league, setLeague] = useState<League | null>(null);
   const [related, setRelated] = useState<League[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,9 +25,11 @@ export function LeagueDetailPage() {
     setError(null);
 
     Promise.all([api.league(slug), api.leagues()])
-      .then(([nextLeague, allLeagues]) => {
+      .then(async ([nextLeague, allLeagues]) => {
+        const leagueTournaments = await api.leagueTournaments(nextLeague.id).catch(() => []);
         if (!active) return;
         setLeague(nextLeague);
+        setTournaments(leagueTournaments);
         setRelated(allLeagues.filter((item) => item.slug !== nextLeague.slug && item.category === nextLeague.category));
       })
       .catch((caught) => {
@@ -64,7 +69,12 @@ export function LeagueDetailPage() {
     );
   }
 
-  const categoryLabel = league.category === "corporate" ? "Corporate League" : "Open League";
+  const categoryLabel =
+    league.category === "corporate"
+      ? "Corporate League"
+      : league.category === "open"
+        ? "Open League"
+        : `${(league.category as string).replace(/[_-]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())} League`;
 
   return (
     <>
@@ -131,12 +141,33 @@ export function LeagueDetailPage() {
               </div>
             </div>
 
-            <div data-reveal className="rounded-2xl border border-dashed border-navy-200 bg-white p-8 text-center">
-              <Trophy className="mx-auto h-8 w-8 text-green-sage" />
-              <p className="mt-3 font-display text-xl font-bold text-navy-950">Fixtures coming soon</p>
-              <p className="mt-1 text-sm text-slate-500">
-                The next {league.code} fixtures and tournament details will be published here.
-              </p>
+            <div data-reveal className="home-card-light rounded-2xl p-7 sm:p-8">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">League fixtures</p>
+                  <h2 className="mt-2 font-display text-[26px] font-extrabold tracking-[-0.04em] text-navy-950">
+                    {league.code} tournaments
+                  </h2>
+                </div>
+                <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-bold text-navy-600">
+                  {tournaments.length}
+                </span>
+              </div>
+              {tournaments.length > 0 ? (
+                <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                  {tournaments.map((tournament, index) => (
+                    <TournamentCard key={tournament.id} tournament={toTournamentCard(tournament, index)} />
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-6 rounded-xl border border-dashed border-navy-200 bg-white/60 p-8 text-center">
+                  <Trophy className="mx-auto h-8 w-8 text-green-sage" />
+                  <p className="mt-3 font-display text-xl font-bold text-navy-950">Fixtures coming soon</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    The next {league.code} fixtures and tournament details will be published here.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

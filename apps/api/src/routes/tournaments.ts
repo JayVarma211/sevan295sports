@@ -3,7 +3,7 @@ import { and, desc, eq, getTableColumns, or } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client";
-import { playerProfiles, players, teamPlayers, teams, tournamentRegistrations, tournaments, tournamentTeams, users, venues } from "../db/schema";
+import { leagues, playerProfiles, players, teamPlayers, teams, tournamentRegistrations, tournaments, tournamentTeams, users, venues } from "../db/schema";
 import { logAudit } from "../lib/audit";
 import { tournamentCreateSchema, tournamentRegisterSchema, tournamentRegistrationStatusSchema, tournamentUpdateSchema } from "../lib/schemas";
 import { missingProfileFields } from "../lib/profile-status";
@@ -17,19 +17,29 @@ tournamentRoutes.get("/", async (c) => {
   const db = createDb(c.env.DB);
   const status = c.req.query("status");
   const sport = c.req.query("sport");
+  const leagueId = c.req.query("leagueId");
+  const leagueCategory = c.req.query("leagueCategory");
 
   const conditions = [];
   if (status) conditions.push(eq(tournaments.status, status));
   if (sport) conditions.push(eq(tournaments.sport, sport));
+  if (leagueId) conditions.push(eq(tournaments.leagueId, leagueId));
+  if (leagueCategory && leagueCategory.trim()) {
+    conditions.push(eq(leagues.category, leagueCategory.trim()));
+  }
 
   const rows = await db
     .select({
       ...getTableColumns(tournaments),
       venueName: venues.name,
       venueCity: venues.city,
+      leagueName: leagues.name,
+      leagueCode: leagues.code,
+      leagueCategory: leagues.category,
     })
     .from(tournaments)
     .leftJoin(venues, eq(tournaments.venueId, venues.id))
+    .leftJoin(leagues, eq(tournaments.leagueId, leagues.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(tournaments.startDate))
     .all();
@@ -107,9 +117,13 @@ tournamentRoutes.get("/:idOrSlug", async (c) => {
       ...getTableColumns(tournaments),
       venueName: venues.name,
       venueCity: venues.city,
+      leagueName: leagues.name,
+      leagueCode: leagues.code,
+      leagueCategory: leagues.category,
     })
     .from(tournaments)
     .leftJoin(venues, eq(tournaments.venueId, venues.id))
+    .leftJoin(leagues, eq(tournaments.leagueId, leagues.id))
     .where(or(eq(tournaments.id, idOrSlug), eq(tournaments.slug, idOrSlug)))
     .get();
 
@@ -365,6 +379,7 @@ tournamentRoutes.post(
         prizePool: payload.prizePool ?? null,
         maxTeams: payload.maxTeams ?? null,
         tournamentType: payload.tournamentType ?? null,
+        leagueId: payload.leagueId ?? null,
         durationLabel: payload.durationLabel ?? null,
         ballType: payload.ballType,
         oversPerMatch: payload.oversPerMatch,

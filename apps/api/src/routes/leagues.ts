@@ -12,8 +12,8 @@ leagueRoutes.get("/", async (c) => {
   const category = c.req.query("category");
 
   const conditions = [eq(leagues.isActive, true)];
-  if (category === "corporate" || category === "open") {
-    conditions.push(eq(leagues.category, category));
+  if (category && category.trim()) {
+    conditions.push(eq(leagues.category, category.trim()));
   }
 
   const rows = await db

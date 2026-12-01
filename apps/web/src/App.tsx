@@ -40,6 +40,7 @@ import { MatchCentrePage } from "@/pages/match-centre";
 import { NewsPage } from "@/pages/news";
 import { NewsDetailPage } from "@/pages/news-detail";
 import { NotFoundPage } from "@/pages/not-found";
+import { PlayerDetailPage } from "@/pages/player-detail";
 import { PlayersPage } from "@/pages/players";
 import { RegisterPage } from "@/pages/register";
 import { ServiceDetailPage } from "@/pages/services/service-detail";
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="matches/:matchId" element={<MatchCentrePage />} />
         <Route path="teams" element={<TeamsPage />} />
         <Route path="players" element={<PlayersPage />} />
+        <Route path="players/:playerId" element={<PlayerDetailPage />} />
         <Route path="stats" element={<StatsPage />} />
 
         <Route path="about" element={<AboutPage />} />

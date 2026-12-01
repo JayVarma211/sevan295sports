@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  BarChart3,
   Briefcase,
   CalendarDays,
   ChevronDown,
@@ -44,6 +45,24 @@ type NavGroup = {
   to: string;
   items: NavChild[];
 };
+
+const leagueCategoryMeta: Record<string, { label: string; icon: LucideIcon; tone: NavTone }> = {
+  corporate: { label: "Corporate Leagues", icon: Briefcase, tone: "amber" },
+  open: { label: "Open Leagues", icon: Trophy, tone: "emerald" },
+};
+
+function leagueCategoryPresentation(category: string) {
+  const known = leagueCategoryMeta[category];
+  if (known) return known;
+  const label = category
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return {
+    label: label.endsWith("Leagues") ? label : `${label} Leagues`,
+    icon: Trophy,
+    tone: "emerald" as NavTone,
+  };
+}
 
 const baseNavGroups: NavGroup[] = [
   {
@@ -441,7 +460,7 @@ export function Navbar() {
   }, []);
 
   const navGroups = useMemo<NavGroup[]>(() => {
-    const childrenFor = (category: "corporate" | "open") =>
+    const childrenFor = (category: string) =>
       leagues
         .filter((league) => league.category === category)
         .map((league) => ({
@@ -451,26 +470,36 @@ export function Navbar() {
           logo: league.logoUrl ?? undefined,
         }));
 
+    const categories = Array.from(new Set(leagues.map((league) => league.category))).sort((a, b) => {
+      if (a === "corporate") return -1;
+      if (b === "corporate") return 1;
+      return a.localeCompare(b);
+    });
+
+    const leagueItems: NavChild[] = categories.map((category) => {
+      const meta = leagueCategoryPresentation(category);
+      return {
+        label: meta.label,
+        to: `/bapl/tournaments?category=${encodeURIComponent(category)}`,
+        icon: meta.icon,
+        tone: meta.tone,
+        children: childrenFor(category),
+      };
+    });
+
     return [
       ...baseNavGroups,
       {
         label: "BAPL",
         to: "/bapl",
+        items: leagueItems,
+      },
+      {
+        label: "Players",
+        to: "/players",
         items: [
-          {
-            label: "Corporate Leagues",
-            to: "/bapl/tournaments?category=corporate",
-            icon: Briefcase,
-            tone: "amber",
-            children: childrenFor("corporate"),
-          },
-          {
-            label: "Open Leagues",
-            to: "/bapl/tournaments?category=open",
-            icon: Trophy,
-            tone: "emerald",
-            children: childrenFor("open"),
-          },
+          { label: "Player Directory", to: "/players", icon: Users, tone: "emerald" },
+          { label: "Statistics & Leaderboards", to: "/stats", icon: BarChart3, tone: "sky" },
         ],
       },
     ];

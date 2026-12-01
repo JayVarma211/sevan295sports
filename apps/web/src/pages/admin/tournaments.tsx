@@ -10,7 +10,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type Tournament, type TournamentInput, type Venue } from "@/lib/api";
+import { api, type League, type Tournament, type TournamentInput, type Venue } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange, titleCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ const formatOptions = ["T20", "T10", "ODI"] as const;
 type TournamentForm = {
   name: string;
   tournamentType: string;
+  leagueId: string;
   durationLabel: string;
   startDate: string;
   endDate: string;
@@ -40,6 +41,7 @@ type TournamentForm = {
 const emptyForm: TournamentForm = {
   name: "",
   tournamentType: "",
+  leagueId: "",
   durationLabel: "",
   startDate: "",
   endDate: "",
@@ -68,6 +70,7 @@ export function AdminTournamentsPage() {
   const canManage = Boolean(user?.roles.some((role) => ["super_admin", "tournament_admin"].includes(role)));
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [leagues, setLeagues] = useState<League[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -84,11 +87,12 @@ export function AdminTournamentsPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    Promise.all([api.tournaments(), api.venues()])
-      .then(([nextTournaments, nextVenues]) => {
+    Promise.all([api.tournaments(), api.venues(), api.leagues()])
+      .then(([nextTournaments, nextVenues, nextLeagues]) => {
         if (!active) return;
         setTournaments(nextTournaments);
         setVenues(nextVenues);
+        setLeagues(nextLeagues);
       })
       .catch((caught) => {
         if (active) setError(caught instanceof Error ? caught.message : "Unable to load tournaments.");
@@ -108,6 +112,7 @@ export function AdminTournamentsPage() {
       const matchesQuery =
         !term ||
         tournament.name.toLowerCase().includes(term) ||
+        (tournament.leagueName ?? "").toLowerCase().includes(term) ||
         (tournament.venueCity ?? "").toLowerCase().includes(term);
       return matchesStatus && matchesQuery;
     });
@@ -125,6 +130,7 @@ export function AdminTournamentsPage() {
     setForm({
       name: tournament.name,
       tournamentType: tournament.tournamentType ?? "",
+      leagueId: tournament.leagueId ?? "",
       durationLabel: tournament.durationLabel ?? "",
       startDate: tournament.startDate,
       endDate: tournament.endDate,
@@ -174,6 +180,7 @@ export function AdminTournamentsPage() {
       maxTeams: form.maxTeams ? Number(form.maxTeams) : undefined,
       description: form.description.trim() || undefined,
       tournamentType: form.tournamentType.trim() || undefined,
+      leagueId: form.leagueId || null,
       durationLabel: form.durationLabel.trim() || undefined,
       ballType: form.ballType,
       oversPerMatch: Number(form.oversPerMatch || 20),
@@ -289,6 +296,7 @@ export function AdminTournamentsPage() {
               <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Tournament</th>
+                  <th className="px-3 py-3 font-semibold">League</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
                   <th className="hidden px-3 py-3 font-semibold md:table-cell">Teams</th>
                   <th className="hidden px-3 py-3 font-semibold md:table-cell">Venue</th>
@@ -305,6 +313,15 @@ export function AdminTournamentsPage() {
                         {tournament.tournamentType ? `${tournament.tournamentType} · ` : ""}
                         {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)} · {tournament.format}
                       </p>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {tournament.leagueCode ? (
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-100">
+                          {tournament.leagueCode}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">Unassigned</span>
+                      )}
                     </td>
                     <td className="px-3 py-3.5">
                       <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1", statusBadge(tournament.status))}>
@@ -370,6 +387,25 @@ export function AdminTournamentsPage() {
           <div>
             <label htmlFor="tn-type" className={adminLabelClass}>Tournament type / edition</label>
             <input id="tn-type" value={form.tournamentType} onChange={(event) => update("tournamentType", event.target.value)} placeholder="e.g. BAPL 3.0 – North Mumbai Edition" className={adminFieldClass} />
+          </div>
+
+          <div>
+            <label htmlFor="tn-league" className={adminLabelClass}>BAPL league</label>
+            <select id="tn-league" value={form.leagueId} onChange={(event) => update("leagueId", event.target.value)} className={adminFieldClass}>
+              <option value="">No league assigned</option>
+              {(["corporate", "open"] as const).map((category) => {
+                const options = leagues.filter((league) => league.category === category);
+                if (options.length === 0) return null;
+                return (
+                  <optgroup key={category} label={category === "corporate" ? "Corporate Leagues" : "Open Leagues"}>
+                    {options.map((league) => (
+                      <option key={league.id} value={league.id}>{league.code} · {league.name}</option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+            <p className="mt-1 text-[11px] text-slate-400">Links this tournament to a league page and category.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

@@ -110,6 +110,7 @@ const tournamentBase = z.object({
   prizePool: z.string().max(80).optional(),
   maxTeams: z.number().int().positive().max(256).optional(),
   tournamentType: z.string().max(160).optional(),
+  leagueId: z.string().nullish(),
   durationLabel: z.string().max(120).optional(),
   ballType: z.string().max(40).default("Tennis Ball"),
   oversPerMatch: z.number().int().min(1).max(200).default(20),

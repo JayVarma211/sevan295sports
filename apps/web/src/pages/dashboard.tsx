@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  BarChart3,
   CalendarDays,
   Loader2,
   LogOut,
@@ -21,7 +22,15 @@ import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { api, type MatchSummary, type MyTournament, type Player, type Team as ApiTeam, type Tournament as ApiTournament } from "@/lib/api";
+import {
+  api,
+  type MatchSummary,
+  type MyTournament,
+  type Player,
+  type PlayerStatsDetail,
+  type Team as ApiTeam,
+  type Tournament as ApiTournament,
+} from "@/lib/api";
 import { formatDateTime, profileCompletion, roleLabel } from "@/lib/format";
 import { toTournamentCard } from "@/lib/mappers";
 import { cn } from "@/lib/utils";
@@ -33,6 +42,7 @@ export function DashboardPage() {
   const [teams, setTeams] = useState<ApiTeam[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [myTournaments, setMyTournaments] = useState<MyTournament[]>([]);
+  const [myStats, setMyStats] = useState<PlayerStatsDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -43,15 +53,17 @@ export function DashboardPage() {
     setError(null);
 
     const myTournamentRequest = token ? api.myTournaments(token).catch(() => []) : Promise.resolve([]);
+    const myStatsRequest = token ? api.myPlayerStats(token).catch(() => null) : Promise.resolve(null);
 
-    Promise.all([api.tournaments(), api.matches(), api.teams(), api.players(), myTournamentRequest])
-      .then(([nextTournaments, nextMatches, nextTeams, nextPlayers, nextMyTournaments]) => {
+    Promise.all([api.tournaments(), api.matches(), api.teams(), api.players(), myTournamentRequest, myStatsRequest])
+      .then(([nextTournaments, nextMatches, nextTeams, nextPlayers, nextMyTournaments, nextMyStats]) => {
         if (!active) return;
         setTournaments(nextTournaments);
         setMatches(nextMatches);
         setTeams(nextTeams);
         setPlayers(nextPlayers);
         setMyTournaments(nextMyTournaments);
+        setMyStats(nextMyStats);
       })
       .catch((caught) => {
         if (active) setError(caught instanceof Error ? caught.message : "Unable to load your dashboard.");
@@ -132,6 +144,51 @@ export function DashboardPage() {
                 );
               })}
             </div>
+
+            {myStats ? (
+              <div className="home-card-light rounded-2xl p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">
+                      <BarChart3 className="h-4 w-4" />
+                      My cricket stats
+                    </p>
+                    <h2 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-navy-950">
+                      {myStats.player.playerName}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {myStats.player.teamName ?? "Free agent"} · {roleLabel(myStats.player.role)}
+                    </p>
+                  </div>
+                  <Link to={`/players/${myStats.player.playerId}`} className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
+                    Full profile
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  {[
+                    ["Matches", myStats.player.matches],
+                    ["Runs", myStats.player.runs],
+                    ["Average", myStats.player.average > 0 ? myStats.player.average.toFixed(2) : "—"],
+                    ["Strike rate", myStats.player.strikeRate > 0 ? myStats.player.strikeRate.toFixed(1) : "—"],
+                    ["Wickets", myStats.player.wickets],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-xl bg-navy-50 px-3 py-3 text-center">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-navy-950">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : !loading ? (
+              <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-6 text-sm text-slate-500">
+                <p className="font-display text-lg font-bold text-navy-950">Player stats not linked yet</p>
+                <p className="mt-1">Complete your player profile to see your matches, runs and wickets here.</p>
+                <Link to="/dashboard/profile" className={buttonStyles({ size: "sm", className: "mt-4" })}>
+                  Complete profile
+                </Link>
+              </div>
+            ) : null}
 
             {loading ? (
               <div className="flex items-center justify-center rounded-2xl bg-white p-12 text-sm text-slate-500 ring-1 ring-navy-950/5">

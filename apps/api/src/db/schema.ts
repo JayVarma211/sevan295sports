@@ -210,6 +210,7 @@ export const tournaments = sqliteTable(
     prizePool: text("prize_pool"),
     maxTeams: integer("max_teams"),
     tournamentType: text("tournament_type"),
+    leagueId: text("league_id"),
     durationLabel: text("duration_label"),
     ballType: text("ball_type").notNull().default("Tennis Ball"),
     oversPerMatch: integer("overs_per_match").notNull().default(20),
@@ -223,6 +224,7 @@ export const tournaments = sqliteTable(
   (table) => [
     index("idx_tournaments_status").on(table.status),
     index("idx_tournaments_start").on(table.startDate),
+    index("idx_tournaments_league").on(table.leagueId),
   ],
 );
 
