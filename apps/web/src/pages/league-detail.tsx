@@ -9,6 +9,7 @@ import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type League, type Tournament } from "@/lib/api";
 import { toTournamentCard } from "@/lib/mappers";
+import { useSeo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export function LeagueDetailPage() {
@@ -18,6 +19,30 @@ export function LeagueDetailPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    enabled: Boolean(league),
+    title: league?.fullName,
+    description:
+      league?.description ??
+      (league
+        ? `${league.fullName} — BAPL cricket league by ACTICOS Sports and Events. View fixtures, tournaments and registration details.`
+        : undefined),
+    path: `/bapl/leagues/${slug}`,
+    image: league?.logoUrl ?? undefined,
+    jsonLd: league
+      ? {
+          "@context": "https://schema.org",
+          "@type": "SportsOrganization",
+          name: league.fullName,
+          alternateName: league.code,
+          description: league.description ?? undefined,
+          logo: league.logoUrl ?? undefined,
+          url: `https://acticossportsandevents.com/bapl/leagues/${league.slug}`,
+          sport: "Cricket",
+        }
+      : null,
+  });
 
   useEffect(() => {
     let active = true;

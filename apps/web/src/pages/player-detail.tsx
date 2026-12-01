@@ -9,6 +9,7 @@ import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type PlayerStatsDetail } from "@/lib/api";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { useSeo } from "@/lib/seo";
 
 function initials(name: string) {
   return name
@@ -32,6 +33,28 @@ export function PlayerDetailPage() {
   const [data, setData] = useState<PlayerStatsDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    enabled: Boolean(data?.player),
+    title: data?.player ? `${data.player.playerName} — Cricket Profile` : undefined,
+    description: data?.player
+      ? `${data.player.playerName}${data.player.teamName ? ` (${data.player.teamName})` : ""} — cricket profile with matches, runs, average, strike rate and wickets for ACTICOS tournaments.`
+      : undefined,
+    path: `/players/${playerId}`,
+    image: data?.player.photoUrl ?? undefined,
+    type: "profile",
+    jsonLd: data?.player
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name: data.player.playerName,
+          jobTitle: titleCase(data.player.role.replace("_", " ")),
+          memberOf: data.player.teamName ? { "@type": "SportsTeam", name: data.player.teamName } : undefined,
+          image: data.player.photoUrl ?? undefined,
+          url: `https://acticossportsandevents.com/players/${data.player.playerId}`,
+        }
+      : null,
+  });
 
   useEffect(() => {
     let active = true;

@@ -5,6 +5,7 @@ import { HelpChatWidget } from "@/components/chat/help-chat";
 import { ProfileCompletionBanner } from "@/components/dashboard/profile-completion-banner";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
+import { RouteSeo } from "@/components/seo/route-seo";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -33,6 +34,7 @@ export function SiteLayout() {
       <Footer />
       <HelpChatWidget />
       <ScrollToTop />
+      <RouteSeo />
     </div>
   );
 }

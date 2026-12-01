@@ -11,6 +11,7 @@ dist-ssr
 *.log
 coverage
 .vite
+apps/web/public/sitemap.xml
 .opencode
 .agents
 skills-lock.json

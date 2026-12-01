@@ -7,12 +7,39 @@ import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type NewsItem } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { useSeo } from "@/lib/seo";
 
 export function NewsDetailPage() {
   const { slug = "" } = useParams();
   const [item, setItem] = useState<NewsItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    enabled: Boolean(item),
+    title: item?.title,
+    description: item?.excerpt ?? (item ? `${item.title} — news and updates from ACTICOS Sports and Events.` : undefined),
+    path: `/news/${slug}`,
+    image: item?.imageUrl ?? undefined,
+    type: "article",
+    jsonLd: item
+      ? {
+          "@context": "https://schema.org",
+          "@type": "NewsArticle",
+          headline: item.title,
+          description: item.excerpt ?? undefined,
+          image: item.imageUrl ?? undefined,
+          datePublished: item.publishedAt ?? undefined,
+          articleSection: item.category,
+          url: `https://acticossportsandevents.com/news/${item.slug}`,
+          publisher: {
+            "@type": "SportsOrganization",
+            name: "ACTICOS Sports and Events",
+            logo: { "@type": "ImageObject", url: "https://acticossportsandevents.com/brand/acticos-sports-events.png" },
+          },
+        }
+      : null,
+  });
 
   useEffect(() => {
     let active = true;

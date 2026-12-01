@@ -7,12 +7,45 @@ import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type EventItem } from "@/lib/api";
 import { formatDate, formatDateRange } from "@/lib/format";
+import { useSeo } from "@/lib/seo";
 
 export function EventDetailPage() {
   const { slug = "" } = useParams();
   const [item, setItem] = useState<EventItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    enabled: Boolean(item),
+    title: item?.title,
+    description: item?.description ?? (item ? `${item.title} — event by ACTICOS Sports and Events.` : undefined),
+    path: `/events/${slug}`,
+    image: item?.imageUrl ?? undefined,
+    type: "article",
+    jsonLd: item
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Event",
+          name: item.title,
+          description: item.description ?? undefined,
+          startDate: item.startDate ?? undefined,
+          endDate: item.endDate ?? undefined,
+          eventStatus: "https://schema.org/EventScheduled",
+          image: item.imageUrl ?? undefined,
+          url: `https://acticossportsandevents.com/events/${item.slug}`,
+          location: {
+            "@type": "Place",
+            name: item.venue ?? item.city ?? "India",
+            address: item.city ?? undefined,
+          },
+          organizer: {
+            "@type": "SportsOrganization",
+            name: "ACTICOS Sports and Events",
+            url: "https://acticossportsandevents.com/",
+          },
+        }
+      : null,
+  });
 
   useEffect(() => {
     let active = true;

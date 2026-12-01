@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+# Private and admin areas
+Disallow: /admin
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /login
+Disallow: /register
+
+# API is served from a separate host, but keep this for safety
+Disallow: /api/
+
+Sitemap: https://acticossportsandevents.com/sitemap.xml

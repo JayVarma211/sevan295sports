@@ -27,6 +27,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { Logo } from "@/components/brand/logo";
 import { useAuth } from "@/lib/auth";
 import { initials, roleLabel } from "@/lib/format";
+import { useSeo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 type AdminNavItem = {
@@ -91,6 +92,13 @@ export function AdminLayout() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+
+  useSeo({
+    title: "Admin Panel",
+    description: "ACTICOS Sports and Events administration.",
+    path: location.pathname,
+    noIndex: true,
+  });
 
   useEffect(() => {
     setSidebarOpen(false);

@@ -8,12 +8,20 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { NotFoundPage } from "@/pages/not-found";
 import { processSteps, services } from "@/lib/site-data";
+import { useSeo } from "@/lib/seo";
 import { toneIcon } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
 export function ServiceDetailPage() {
   const { slug } = useParams();
   const service = services.find((item) => item.slug === slug);
+
+  useSeo({
+    enabled: Boolean(service),
+    title: service?.title,
+    description: service?.description,
+    path: `/services/${slug ?? ""}`,
+  });
 
   if (!service) {
     return <NotFoundPage />;

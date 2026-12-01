@@ -184,6 +184,7 @@ export function Hero() {
             <span className="text-flame-500 drop-shadow-[0_0_28px_rgba(126,217,87,0.24)]">
               Sports
             </span>
+            <span className="sr-only"> and Events</span>
           </h1>
 
           <p data-hero-subtitle className="mt-5 max-w-2xl font-display text-[26px] font-semibold leading-[1.08] text-white sm:text-[32px]">

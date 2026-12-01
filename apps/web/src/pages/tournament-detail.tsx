@@ -26,6 +26,7 @@ import {
   type TournamentRegistration,
 } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
+import { useSeo } from "@/lib/seo";
 
 export function TournamentDetailPage() {
   const { slug = "" } = useParams();
@@ -38,6 +39,43 @@ export function TournamentDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useSeo({
+    enabled: Boolean(tournament),
+    title: tournament?.name,
+    description:
+      tournament?.description ??
+      (tournament
+        ? `${tournament.name} cricket tournament by ACTICOS Sports and Events. View fixtures, teams and registration details.`
+        : undefined),
+    path: `/tournaments/${slug}`,
+    image: tournament?.imageUrl ?? undefined,
+    type: "article",
+    jsonLd: tournament
+      ? {
+          "@context": "https://schema.org",
+          "@type": "SportsEvent",
+          name: tournament.name,
+          description: tournament.description ?? undefined,
+          startDate: tournament.startDate,
+          endDate: tournament.endDate,
+          eventStatus: "https://schema.org/EventScheduled",
+          sport: "Cricket",
+          url: `https://acticossportsandevents.com/tournaments/${tournament.slug}`,
+          image: tournament.imageUrl ?? undefined,
+          location: {
+            "@type": "Place",
+            name: tournament.venueName ?? tournament.groundName ?? "India",
+            address: tournament.venueCity ?? undefined,
+          },
+          organizer: {
+            "@type": "SportsOrganization",
+            name: "ACTICOS Sports and Events",
+            url: "https://acticossportsandevents.com/",
+          },
+        }
+      : null,
+  });
 
   useEffect(() => {
     let active = true;

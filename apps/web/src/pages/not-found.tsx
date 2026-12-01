@@ -3,8 +3,15 @@ import { Link } from "react-router-dom";
 
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { useSeo } from "@/lib/seo";
 
 export function NotFoundPage() {
+  useSeo({
+    title: "Page Not Found",
+    description: "The page you are looking for does not exist or has been moved.",
+    noIndex: true,
+  });
+
   return (
     <section className="bg-mist py-24">
       <Container className="max-w-xl text-center">
