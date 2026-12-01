@@ -112,6 +112,19 @@ export type Tournament = {
   updatedAt: string;
 };
 
+export type League = {
+  id: string;
+  code: string;
+  name: string;
+  fullName: string;
+  slug: string;
+  category: "corporate" | "open";
+  logoUrl: string | null;
+  description: string | null;
+  displayOrder: number;
+  isActive: boolean;
+};
+
 export type TournamentTeam = {
   id: string;
   name: string;
@@ -695,6 +708,11 @@ export const api = {
       body: { message },
       token,
     }),
+
+  leagues: (category?: "corporate" | "open") =>
+    request<League[]>(`/api/leagues${queryString({ category })}`),
+
+  league: (slug: string) => request<League>(`/api/leagues/${slug}`),
 
   tournaments: (status?: string) =>
     request<Tournament[]>(`/api/tournaments${queryString({ status })}`),

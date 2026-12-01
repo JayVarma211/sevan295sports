@@ -532,6 +532,27 @@ export const events = sqliteTable(
   (table) => [index("idx_events_start").on(table.startDate)],
 );
 
+export const leagues = sqliteTable(
+  "leagues",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    fullName: text("full_name").notNull(),
+    slug: text("slug").notNull().unique(),
+    category: text("category").notNull(),
+    logoUrl: text("logo_url"),
+    description: text("description"),
+    displayOrder: integer("display_order").notNull().default(0),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("idx_leagues_category").on(table.category), index("idx_leagues_order").on(table.displayOrder)],
+);
+
+export type League = typeof leagues.$inferSelect;
+
 export type ContactInquiry = typeof contactInquiries.$inferSelect;
 export type TournamentFee = typeof tournamentFees.$inferSelect;
 export type MediaImage = typeof mediaImages.$inferSelect;

@@ -33,6 +33,7 @@ import { DashboardIdCardPage } from "@/pages/dashboard-id-card";
 import { DashboardProfilePage } from "@/pages/dashboard-profile";
 import { EventDetailPage } from "@/pages/event-detail";
 import { HomePage } from "@/pages/home";
+import { LeagueDetailPage } from "@/pages/league-detail";
 import { LivePage } from "@/pages/live";
 import { LoginPage } from "@/pages/login";
 import { MatchCentrePage } from "@/pages/match-centre";
@@ -99,6 +100,7 @@ export default function App() {
         <Route path="services/:slug" element={<ServiceDetailPage />} />
 
         <Route path="bapl" element={<BaplPage />} />
+        <Route path="bapl/leagues/:slug" element={<LeagueDetailPage />} />
         <Route path="bapl/tournaments" element={<BaplTournamentsPage />} />
 
         <Route path="news" element={<NewsPage />} />

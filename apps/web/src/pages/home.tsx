@@ -1,37 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 
-import { CommunityBanner } from "@/components/home/community-banner";
-import { FeatureStrip } from "@/components/home/feature-strip";
+import { CommunityCta } from "@/components/home/community-cta";
 import { Hero } from "@/components/home/hero";
-import { LiveMatchPanel } from "@/components/home/live-match-panel";
+import { LatestNews } from "@/components/home/latest-news";
+import { PartnersSection } from "@/components/home/partners-section";
+import { PlatformFeatures } from "@/components/home/platform-features";
 import { UpcomingTournaments } from "@/components/home/upcoming-tournaments";
-import { Container } from "@/components/ui/container";
-import { api, type MatchSummary, type Player, type Team, type Tournament, type Venue } from "@/lib/api";
+import { WhatWeDeliver } from "@/components/home/what-we-deliver";
+import { WhyActicos } from "@/components/home/why-acticos";
+import { api, type NewsItem, type Player, type Team, type Tournament, type Venue } from "@/lib/api";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { useMatchRealtime } from "@/lib/realtime";
 
 export function HomePage() {
   const scope = useRef<HTMLDivElement>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [liveMatches, setLiveMatches] = useState<MatchSummary[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    if (refreshKey === 0) setLoading(true);
-
-    Promise.all([api.tournaments(), api.matches({ status: "live" }), api.teams(), api.players(), api.venues()])
-      .then(([nextTournaments, nextLiveMatches, nextTeams, nextPlayers, nextVenues]) => {
+    Promise.all([api.tournaments(), api.teams(), api.players(), api.venues(), api.news()])
+      .then(([nextTournaments, nextTeams, nextPlayers, nextVenues, nextNews]) => {
         if (!active) return;
         setTournaments(nextTournaments);
-        setLiveMatches(nextLiveMatches);
         setTeams(nextTeams);
         setPlayers(nextPlayers);
         setVenues(nextVenues);
+        setNews(nextNews);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -41,11 +39,6 @@ export function HomePage() {
     return () => {
       active = false;
     };
-  }, [refreshKey]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setRefreshKey((key) => key + 1), 10000);
-    return () => window.clearInterval(timer);
   }, []);
 
   const cities = new Set(
@@ -53,8 +46,6 @@ export function HomePage() {
       .filter((city): city is string => Boolean(city && city.trim()))
       .map((city) => city.trim().toLowerCase()),
   );
-
-  useMatchRealtime(liveMatches[0]?.id ?? null, () => setRefreshKey((key) => key + 1));
 
   useGSAP(
     () => {
@@ -80,23 +71,56 @@ export function HomePage() {
     { scope },
   );
 
+  useEffect(() => {
+    const root = scope.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    const reset = (card: HTMLElement) => {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+      card.style.removeProperty("--mx");
+      card.style.removeProperty("--my");
+    };
+
+    const handleMove = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      const card = target?.closest<HTMLElement>("[data-tilt]");
+      if (!card || !root.contains(card)) return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      card.style.setProperty("--rx", `${(-y * 5).toFixed(2)}deg`);
+      card.style.setProperty("--ry", `${(x * 6).toFixed(2)}deg`);
+      card.style.setProperty("--mx", `${((x + 0.5) * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${((y + 0.5) * 100).toFixed(1)}%`);
+    };
+
+    const handleOut = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      const card = target?.closest<HTMLElement>("[data-tilt]");
+      if (!card) return;
+      const related = event.relatedTarget as Node | null;
+      if (related && card.contains(related)) return;
+      reset(card);
+    };
+
+    root.addEventListener("pointermove", handleMove);
+    root.addEventListener("pointerout", handleOut);
+    return () => {
+      root.removeEventListener("pointermove", handleMove);
+      root.removeEventListener("pointerout", handleOut);
+    };
+  }, []);
+
   return (
     <div ref={scope}>
       <Hero />
-      <FeatureStrip />
-
-      <section className="relative overflow-hidden bg-mist pb-2 pt-9 lg:pt-11">
-        <Container className="grid gap-7 lg:grid-cols-12 lg:gap-6">
-          <div className="lg:col-span-7">
-            <UpcomingTournaments tournaments={tournaments} loading={loading} />
-          </div>
-          <div className="lg:col-span-5">
-            <LiveMatchPanel match={liveMatches[0] ?? null} />
-          </div>
-        </Container>
-      </section>
-
-      <CommunityBanner
+      <UpcomingTournaments tournaments={tournaments} loading={loading} />
+      <PlatformFeatures />
+      <WhatWeDeliver />
+      <WhyActicos
         counts={{
           tournaments: tournaments.length,
           players: players.length,
@@ -104,6 +128,9 @@ export function HomePage() {
           cities: cities.size,
         }}
       />
+      <LatestNews news={news} />
+      <PartnersSection />
+      <CommunityCta />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { chatRoutes } from "./routes/chat";
 import { contactRoutes } from "./routes/contact";
 import { eventRoutes } from "./routes/events";
 import { feeRoutes } from "./routes/fees";
+import { leagueRoutes } from "./routes/leagues";
 import { matchRoutes } from "./routes/matches";
 import { mediaRoutes } from "./routes/media";
 import { newsRoutes } from "./routes/news";
@@ -60,6 +61,7 @@ app.get("/api/health", (c) =>
 app.route("/api/auth", authRoutes);
 app.route("/api/chat", chatRoutes);
 app.route("/api/tournaments", tournamentRoutes);
+app.route("/api/leagues", leagueRoutes);
 app.route("/api/teams", teamRoutes);
 app.route("/api/players", playerRoutes);
 app.route("/api/profile", profileRoutes);

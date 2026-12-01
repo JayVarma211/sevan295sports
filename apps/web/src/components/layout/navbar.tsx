@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Briefcase,
   CalendarDays,
@@ -22,11 +22,12 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/brand/logo";
 import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
+import { api, type League } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { initials, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type NavItem = { label: string; to: string };
+type NavItem = { label: string; to: string; logo?: string; description?: string };
 
 type NavTone = "flame" | "amber" | "sky" | "emerald";
 
@@ -35,6 +36,7 @@ type NavChild = {
   to: string;
   icon: LucideIcon;
   tone: NavTone;
+  children?: NavItem[];
 };
 
 type NavGroup = {
@@ -43,7 +45,7 @@ type NavGroup = {
   items: NavChild[];
 };
 
-const navGroups: NavGroup[] = [
+const baseNavGroups: NavGroup[] = [
   {
     label: "About Us",
     to: "/about",
@@ -64,11 +66,6 @@ const navGroups: NavGroup[] = [
       { label: "Domestic Cricket Tour", to: "/services/domestic-cricket-tour", icon: Flag, tone: "emerald" },
     ],
   },
-  {
-    label: "BAPL",
-    to: "/bapl",
-    items: [{ label: "Tournaments List", to: "/bapl/tournaments", icon: Trophy, tone: "flame" }],
-  },
 ];
 
 const tailLinks: NavItem[] = [
@@ -85,7 +82,7 @@ const toneClasses: Record<NavTone, string> = {
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "rounded-full px-3.5 py-2 text-sm font-medium transition duration-200",
+    "rounded-full px-4 py-2.5 text-[15px] font-medium transition duration-200",
     isActive
       ? "bg-brand-500 text-white shadow-[0_0_24px_rgba(42,153,39,0.24)]"
       : "text-white/75 hover:bg-white/10 hover:text-white",
@@ -93,11 +90,13 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium transition",
+    "flex w-full items-center rounded-xl px-3 py-2.5 text-[15px] font-medium transition",
     isActive ? "bg-brand-500 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
   );
 
 function DesktopNavGroup({ group }: { group: NavGroup }) {
+  const [expandedChild, setExpandedChild] = useState<string | null>(null);
+
   return (
     <div className="group relative">
       <NavLink
@@ -108,28 +107,99 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
         <ChevronDown className="h-3.5 w-3.5 transition duration-200 group-hover:rotate-180" />
       </NavLink>
 
-      <div className="invisible absolute left-1/2 top-full z-50 w-[300px] -translate-x-1/2 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div className="invisible absolute left-1/2 top-full z-50 w-[330px] -translate-x-1/2 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <div className="overflow-hidden rounded-2xl border border-aqua/15 bg-ink/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
           {group.items.map((item) => {
             const Icon = item.icon;
-            return (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
-              >
-                <span
-                  className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1",
-                    toneClasses[item.tone],
-                  )}
+            const hasChildren = Boolean(item.children?.length);
+            const isExpanded = expandedChild === item.label;
+
+            if (!hasChildren) {
+              return (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
                 >
-                  <Icon className="h-4 w-4" strokeWidth={1.9} />
-                </span>
-                {item.label}
-              </Link>
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1",
+                      toneClasses[item.tone],
+                    )}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  {item.label}
+                </Link>
+              );
+            }
+
+            return (
+              <div key={item.label}>
+                <button
+                  type="button"
+                  onClick={() => setExpandedChild((current) => (current === item.label ? null : item.label))}
+                  aria-expanded={isExpanded}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                >
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1",
+                      toneClasses[item.tone],
+                    )}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-white/45 transition", isExpanded && "rotate-180")} />
+                </button>
+
+                {isExpanded ? (
+                  <div className="mb-1 ml-11 mt-1 space-y-0.5 border-l border-white/10 pl-3">
+                    {item.children?.map((child) => (
+                      <Link
+                        key={child.label}
+                        to={child.to}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-white/65 transition hover:bg-white/10 hover:text-white"
+                      >
+                        {child.logo ? (
+                          <img
+                            src={child.logo}
+                            alt=""
+                            loading="lazy"
+                            className="h-6 w-6 shrink-0 rounded-md bg-black/30 object-cover"
+                          />
+                        ) : (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/30" />
+                        )}
+                        <span className="min-w-0">
+                          <span className="block text-[12px] font-semibold text-white/80">{child.label}</span>
+                          {child.description ? (
+                            <span className="block truncate text-[11px] text-white/45">{child.description}</span>
+                          ) : null}
+                        </span>
+                      </Link>
+                    ))}
+                    <Link
+                      to={item.to}
+                      className="block rounded-lg px-3 py-2 text-[12px] font-semibold text-brand-300 transition hover:bg-white/10 hover:text-brand-200"
+                    >
+                      View all →
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
+          {group.label === "BAPL" ? (
+            <Link
+              to="/bapl/tournaments"
+              className="mt-1 flex items-center justify-between rounded-xl border-t border-white/10 px-3 py-2.5 text-xs font-semibold text-white/55 transition hover:bg-white/10 hover:text-white"
+            >
+              All BAPL tournaments
+              <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
+            </Link>
+          ) : null}
         </div>
       </div>
     </div>
@@ -145,6 +215,8 @@ function MobileNavGroup({
   open: boolean;
   onToggle: () => void;
 }) {
+  const [expandedChild, setExpandedChild] = useState<string | null>(null);
+
   return (
     <div>
       <div className="flex items-center gap-1">
@@ -166,27 +238,109 @@ function MobileNavGroup({
         <div className="mb-1 ml-3 mt-1 flex flex-col gap-0.5 border-l border-white/10 pl-3">
           {group.items.map((item) => {
             const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.label}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
-                    isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
-                  )
-                }
-              >
-                <span
-                  className={cn(
-                    "grid h-7 w-7 shrink-0 place-items-center rounded-md ring-1",
-                    toneClasses[item.tone],
-                  )}
+            const hasChildren = Boolean(item.children?.length);
+            const isExpanded = expandedChild === item.label;
+
+            if (!hasChildren) {
+              return (
+                <NavLink
+                  key={item.label}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] transition",
+                      isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
+                    )
+                  }
                 >
-                  <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                </span>
-                {item.label}
-              </NavLink>
+                  <span
+                    className={cn(
+                      "grid h-7 w-7 shrink-0 place-items-center rounded-md ring-1",
+                      toneClasses[item.tone],
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                  </span>
+                  {item.label}
+                </NavLink>
+              );
+            }
+
+            return (
+              <div key={item.label}>
+                <div className="flex items-center gap-1">
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] transition",
+                        isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
+                      )
+                    }
+                  >
+                    <span
+                      className={cn(
+                        "grid h-7 w-7 shrink-0 place-items-center rounded-md ring-1",
+                        toneClasses[item.tone],
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    </span>
+                    {item.label}
+                  </NavLink>
+                  <button
+                    type="button"
+                    aria-label={isExpanded ? `Hide ${item.label}` : `Show ${item.label}`}
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedChild((current) => (current === item.label ? null : item.label))
+                    }
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/45 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <ChevronDown className={cn("h-4 w-4 transition", isExpanded && "rotate-180")} />
+                  </button>
+                </div>
+
+                {isExpanded ? (
+                  <div className="mb-1 ml-7 mt-1 space-y-0.5 border-l border-white/10 pl-3">
+                    {item.children?.map((child) => (
+                      <NavLink
+                        key={child.label}
+                        to={child.to}
+                        className={({ isActive }) =>
+                          cn(
+                            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition",
+                            isActive ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/10 hover:text-white",
+                          )
+                        }
+                      >
+                        {child.logo ? (
+                          <img
+                            src={child.logo}
+                            alt=""
+                            loading="lazy"
+                            className="h-6 w-6 shrink-0 rounded-md bg-black/30 object-cover"
+                          />
+                        ) : (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/30" />
+                        )}
+                        <span className="min-w-0">
+                          <span className="block text-[12px] font-semibold text-white/80">{child.label}</span>
+                          {child.description ? (
+                            <span className="block truncate text-[11px] text-white/45">{child.description}</span>
+                          ) : null}
+                        </span>
+                      </NavLink>
+                    ))}
+                    <NavLink
+                      to={item.to}
+                      className="block rounded-lg px-3 py-2 text-[12px] font-semibold text-brand-300 transition hover:bg-white/10 hover:text-brand-200"
+                    >
+                      View all →
+                    </NavLink>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>
@@ -270,7 +424,57 @@ export function Navbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [leagues, setLeagues] = useState<League[]>([]);
   const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    api
+      .leagues()
+      .then((rows) => {
+        if (active) setLeagues(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const navGroups = useMemo<NavGroup[]>(() => {
+    const childrenFor = (category: "corporate" | "open") =>
+      leagues
+        .filter((league) => league.category === category)
+        .map((league) => ({
+          label: league.code,
+          description: league.name,
+          to: `/bapl/leagues/${league.slug}`,
+          logo: league.logoUrl ?? undefined,
+        }));
+
+    return [
+      ...baseNavGroups,
+      {
+        label: "BAPL",
+        to: "/bapl",
+        items: [
+          {
+            label: "Corporate Leagues",
+            to: "/bapl/tournaments?category=corporate",
+            icon: Briefcase,
+            tone: "amber",
+            children: childrenFor("corporate"),
+          },
+          {
+            label: "Open Leagues",
+            to: "/bapl/tournaments?category=open",
+            icon: Trophy,
+            tone: "emerald",
+            children: childrenFor("open"),
+          },
+        ],
+      },
+    ];
+  }, [leagues]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -285,9 +489,9 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-aqua/10 bg-ink/92 backdrop-blur-xl supports-[backdrop-filter]:bg-ink/85">
-      <Container className="flex h-[74px] items-center justify-between gap-4">
-        <Link to="/" aria-label="ACTICOS Sports and Events home" className="shrink-0">
-          <Logo />
+      <Container className="flex h-[80px] items-center justify-between gap-4">
+        <Link to="/" aria-label="ACTICOS Sports and Events home" className="site-navbar-logo shrink-0">
+          <Logo className="h-11 sm:h-14" />
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
@@ -347,7 +551,7 @@ export function Navbar() {
       </Container>
 
       {mobileOpen ? (
-        <div className="max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-aqua/10 bg-ink xl:hidden">
+        <div className="max-h-[calc(100dvh-80px)] overflow-y-auto border-t border-aqua/10 bg-ink xl:hidden">
           <Container className="py-4">
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               <NavLink to="/" end className={mobileLinkClass}>
