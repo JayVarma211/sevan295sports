@@ -174,6 +174,7 @@ export type Tournament = {
   teams: number;
   format: string;
   prize: string;
+  imageUrl?: string | null;
 };
 
 export const contactChannels = [

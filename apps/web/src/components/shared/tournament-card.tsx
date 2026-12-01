@@ -14,7 +14,7 @@ const statusStyles: Record<Tournament["status"], string> = {
 };
 
 export function TournamentCard({ tournament, className }: { tournament: Tournament; className?: string }) {
-  const image = tournamentImage(tournament.slug);
+  const image = tournament.imageUrl ?? tournamentImage(tournament.slug);
   return (
     <article
       data-tilt

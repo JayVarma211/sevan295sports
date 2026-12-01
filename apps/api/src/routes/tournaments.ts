@@ -19,11 +19,13 @@ tournamentRoutes.get("/", async (c) => {
   const sport = c.req.query("sport");
   const leagueId = c.req.query("leagueId");
   const leagueCategory = c.req.query("leagueCategory");
+  const category = c.req.query("category");
 
   const conditions = [];
   if (status) conditions.push(eq(tournaments.status, status));
   if (sport) conditions.push(eq(tournaments.sport, sport));
   if (leagueId) conditions.push(eq(tournaments.leagueId, leagueId));
+  if (category && category.trim()) conditions.push(eq(tournaments.category, category.trim()));
   if (leagueCategory && leagueCategory.trim()) {
     conditions.push(eq(leagues.category, leagueCategory.trim()));
   }
@@ -380,6 +382,8 @@ tournamentRoutes.post(
         maxTeams: payload.maxTeams ?? null,
         tournamentType: payload.tournamentType ?? null,
         leagueId: payload.leagueId ?? null,
+        category: payload.category,
+        imageUrl: payload.imageUrl ?? null,
         durationLabel: payload.durationLabel ?? null,
         ballType: payload.ballType,
         oversPerMatch: payload.oversPerMatch,

@@ -102,6 +102,8 @@ export type Tournament = {
   maxTeams: number | null;
   tournamentType: string | null;
   leagueId?: string | null;
+  category: "open" | "corporate";
+  imageUrl: string | null;
   leagueName?: string | null;
   leagueCode?: string | null;
   leagueCategory?: "corporate" | "open" | null;
@@ -733,6 +735,8 @@ export type TournamentInput = {
   description?: string;
   tournamentType?: string;
   leagueId?: string | null;
+  category?: "open" | "corporate";
+  imageUrl?: string | null;
   durationLabel?: string;
   ballType?: string;
   oversPerMatch?: number;

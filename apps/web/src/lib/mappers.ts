@@ -22,5 +22,6 @@ export function toTournamentCard(tournament: ApiTournament, index = 0): CardTour
     teams: tournament.maxTeams ?? 0,
     format: tournament.format,
     prize: tournament.prizePool ?? "Prize TBA",
+    imageUrl: tournament.imageUrl ?? null,
   };
 }

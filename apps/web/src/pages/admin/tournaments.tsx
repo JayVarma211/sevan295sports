@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { AlertCircle, ImagePlus, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 import {
   AdminModal,
@@ -10,18 +10,24 @@ import {
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type League, type Tournament, type TournamentInput, type Venue } from "@/lib/api";
+import { api, type Tournament, type TournamentInput, type Venue } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange, titleCase } from "@/lib/format";
+import { resizeImageFile } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
 const statusOptions = ["upcoming", "live", "completed", "archived"] as const;
 const formatOptions = ["T20", "T10", "ODI"] as const;
+const categoryOptions = [
+  { value: "open", label: "Open" },
+  { value: "corporate", label: "Corporate" },
+] as const;
 
 type TournamentForm = {
   name: string;
   tournamentType: string;
-  leagueId: string;
+  category: "open" | "corporate";
+  imageUrl: string;
   durationLabel: string;
   startDate: string;
   endDate: string;
@@ -41,7 +47,8 @@ type TournamentForm = {
 const emptyForm: TournamentForm = {
   name: "",
   tournamentType: "",
-  leagueId: "",
+  category: "open",
+  imageUrl: "",
   durationLabel: "",
   startDate: "",
   endDate: "",
@@ -70,7 +77,6 @@ export function AdminTournamentsPage() {
   const canManage = Boolean(user?.roles.some((role) => ["super_admin", "tournament_admin"].includes(role)));
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
-  const [leagues, setLeagues] = useState<League[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -87,12 +93,11 @@ export function AdminTournamentsPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    Promise.all([api.tournaments(), api.venues(), api.leagues()])
-      .then(([nextTournaments, nextVenues, nextLeagues]) => {
+    Promise.all([api.tournaments(), api.venues()])
+      .then(([nextTournaments, nextVenues]) => {
         if (!active) return;
         setTournaments(nextTournaments);
         setVenues(nextVenues);
-        setLeagues(nextLeagues);
       })
       .catch((caught) => {
         if (active) setError(caught instanceof Error ? caught.message : "Unable to load tournaments.");
@@ -130,7 +135,8 @@ export function AdminTournamentsPage() {
     setForm({
       name: tournament.name,
       tournamentType: tournament.tournamentType ?? "",
-      leagueId: tournament.leagueId ?? "",
+      category: tournament.category ?? "open",
+      imageUrl: tournament.imageUrl ?? "",
       durationLabel: tournament.durationLabel ?? "",
       startDate: tournament.startDate,
       endDate: tournament.endDate,
@@ -163,6 +169,25 @@ export function AdminTournamentsPage() {
     }));
   };
 
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFormError("Please choose an image file.");
+      return;
+    }
+    try {
+      const dataUrl = await resizeImageFile(file, 1200, 0.82);
+      update("imageUrl", dataUrl);
+      setFormError(null);
+    } catch (caught) {
+      setFormError(caught instanceof Error ? caught.message : "Could not process the image.");
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
@@ -180,7 +205,8 @@ export function AdminTournamentsPage() {
       maxTeams: form.maxTeams ? Number(form.maxTeams) : undefined,
       description: form.description.trim() || undefined,
       tournamentType: form.tournamentType.trim() || undefined,
-      leagueId: form.leagueId || null,
+      category: form.category,
+      imageUrl: form.imageUrl || null,
       durationLabel: form.durationLabel.trim() || undefined,
       ballType: form.ballType,
       oversPerMatch: Number(form.oversPerMatch || 20),
@@ -296,7 +322,7 @@ export function AdminTournamentsPage() {
               <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Tournament</th>
-                  <th className="px-3 py-3 font-semibold">League</th>
+                  <th className="px-3 py-3 font-semibold">Category</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
                   <th className="hidden px-3 py-3 font-semibold md:table-cell">Teams</th>
                   <th className="hidden px-3 py-3 font-semibold md:table-cell">Venue</th>
@@ -308,20 +334,34 @@ export function AdminTournamentsPage() {
                 {visible.map((tournament, index) => (
                   <tr key={tournament.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-navy-900">{tournament.name}</p>
-                      <p className="text-xs text-slate-500">
-                        {tournament.tournamentType ? `${tournament.tournamentType} · ` : ""}
-                        {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)} · {tournament.format}
-                      </p>
+                      <div className="flex items-center gap-3">
+                        {tournament.imageUrl ? (
+                          <img src={tournament.imageUrl} alt="" className="h-10 w-14 shrink-0 rounded-lg object-cover ring-1 ring-navy-100" />
+                        ) : (
+                          <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg bg-navy-50 text-navy-300">
+                            <ImagePlus className="h-4 w-4" />
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-navy-900">{tournament.name}</p>
+                          <p className="text-xs text-slate-500">
+                            {tournament.tournamentType ? `${tournament.tournamentType} · ` : ""}
+                            {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)} · {tournament.format}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-3 py-3.5">
-                      {tournament.leagueCode ? (
-                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-100">
-                          {tournament.leagueCode}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">Unassigned</span>
-                      )}
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1",
+                          tournament.category === "corporate"
+                            ? "bg-amber-50 text-amber-700 ring-amber-200"
+                            : "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                        )}
+                      >
+                        {titleCase(tournament.category ?? "open")}
+                      </span>
                     </td>
                     <td className="px-3 py-3.5">
                       <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1", statusBadge(tournament.status))}>
@@ -384,28 +424,49 @@ export function AdminTournamentsPage() {
             <input id="tn-name" required value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="e.g. Summer Cup 2026" className={adminFieldClass} />
           </div>
 
-          <div>
-            <label htmlFor="tn-type" className={adminLabelClass}>Tournament type / edition</label>
-            <input id="tn-type" value={form.tournamentType} onChange={(event) => update("tournamentType", event.target.value)} placeholder="e.g. BAPL 3.0 – North Mumbai Edition" className={adminFieldClass} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="tn-type" className={adminLabelClass}>Tournament type / edition</label>
+              <input id="tn-type" value={form.tournamentType} onChange={(event) => update("tournamentType", event.target.value)} placeholder="e.g. BAPL 3.0 – North Mumbai Edition" className={adminFieldClass} />
+            </div>
+            <div>
+              <label htmlFor="tn-category" className={adminLabelClass}>Category</label>
+              <select id="tn-category" value={form.category} onChange={(event) => update("category", event.target.value as "open" | "corporate")} className={adminFieldClass}>
+                {categoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-slate-400">Only Open and Corporate categories are shown.</p>
+            </div>
           </div>
 
           <div>
-            <label htmlFor="tn-league" className={adminLabelClass}>BAPL league</label>
-            <select id="tn-league" value={form.leagueId} onChange={(event) => update("leagueId", event.target.value)} className={adminFieldClass}>
-              <option value="">No league assigned</option>
-              {(["corporate", "open"] as const).map((category) => {
-                const options = leagues.filter((league) => league.category === category);
-                if (options.length === 0) return null;
-                return (
-                  <optgroup key={category} label={category === "corporate" ? "Corporate Leagues" : "Open Leagues"}>
-                    {options.map((league) => (
-                      <option key={league.id} value={league.id}>{league.code} · {league.name}</option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
-            <p className="mt-1 text-[11px] text-slate-400">Links this tournament to a league page and category.</p>
+            <label className={adminLabelClass}>Tournament image</label>
+            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-navy-200 bg-navy-50/50 p-3 sm:flex-row sm:items-center">
+              <div className="relative h-24 w-full overflow-hidden rounded-lg bg-navy-100 sm:w-40">
+                {form.imageUrl ? (
+                  <img src={form.imageUrl} alt="Tournament preview" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="grid h-full w-full place-items-center text-navy-300">
+                    <ImagePlus className="h-7 w-7" />
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input ref={fileRef} type="file" accept="image/*" onChange={handleImage} className="hidden" />
+                <button type="button" onClick={() => fileRef.current?.click()} className={buttonStyles({ variant: "outline", size: "sm", className: "px-4" })}>
+                  <ImagePlus className="h-4 w-4" />
+                  {form.imageUrl ? "Change image" : "Upload image"}
+                </button>
+                {form.imageUrl ? (
+                  <button type="button" onClick={() => update("imageUrl", "")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
+                    <X className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                ) : null}
+                <p className="w-full text-[11px] text-slate-400 sm:w-auto">JPG or PNG. Shown on public tournament cards.</p>
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
