@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { apiApp } from "./index";
-import { getServerBindings } from "./env";
+import { apiApp } from "./index.js";
+import { getServerBindings } from "./env.js";
 
 /**
  * Vercel's Node.js runtime hands us a Node `IncomingMessage`/`ServerResponse`

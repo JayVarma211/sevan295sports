@@ -3,12 +3,12 @@ import { createServer } from "node:http";
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from "express";
 import { WebSocketServer } from "ws";
 
-import { serverConfig } from "./config";
-import { createPool } from "./db/client";
-import { seedDatabase } from "./db/seed";
-import { assertSecureConfig, createBindings } from "./env";
-import { apiApp } from "./index";
-import { registerMatchSocket } from "./lib/realtime";
+import { serverConfig } from "./config.js";
+import { createPool } from "./db/client.js";
+import { seedDatabase } from "./db/seed.js";
+import { assertSecureConfig, createBindings } from "./env.js";
+import { apiApp } from "./index.js";
+import { registerMatchSocket } from "./lib/realtime.js";
 
 if (!serverConfig.databaseUrl) {
   console.error("[api] DATABASE_URL is not set. Add the Neon connection string to server/.env.");

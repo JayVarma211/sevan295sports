@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { matches } from "../db/schema";
+import { createDb } from "../db/client.js";
+import { matches } from "../db/schema.js";
 import {
   liveMatchesQuery,
   matchEventsLiveQuery,
   neonRealtime,
   smokeLiveQuery,
   standingsLiveQuery,
-} from "../lib/neon-realtime";
-import { rateLimit } from "../middleware/rate-limit";
-import type { AppEnv } from "../types";
+} from "../lib/neon-realtime.js";
+import { rateLimit } from "../middleware/rate-limit.js";
+import type { AppEnv } from "../types.js";
 
 export const realtimeRoutes = new Hono<AppEnv>();
 

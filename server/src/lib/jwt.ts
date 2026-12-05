@@ -1,6 +1,6 @@
 import { jwtVerify, SignJWT } from "jose";
 
-import type { AuthUser } from "../types";
+import type { AuthUser } from "../types.js";
 
 const encoder = new TextEncoder();
 

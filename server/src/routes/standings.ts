@@ -1,9 +1,9 @@
 import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { matches, players, pointsTable, scorecards, teams } from "../db/schema";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { matches, players, pointsTable, scorecards, teams } from "../db/schema.js";
+import type { AppEnv } from "../types.js";
 
 export const standingsRoutes = new Hono<AppEnv>();
 

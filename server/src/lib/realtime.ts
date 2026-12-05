@@ -1,6 +1,6 @@
 import type { WebSocket } from "ws";
 
-import type { Bindings } from "../types";
+import type { Bindings } from "../types.js";
 
 const rooms = new Map<string, Set<WebSocket>>();
 

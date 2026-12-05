@@ -3,13 +3,13 @@ import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { createDb } from "../db/client";
-import { playerProfiles, players, profileEditRequests, roles, userRoles, users } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { isPlayerAccount, missingProfileFields, profileStatus } from "../lib/profile-status";
-import { roleFromStyle } from "../lib/player-sync";
-import { requireAuth } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { playerProfiles, players, profileEditRequests, roles, userRoles, users } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { isPlayerAccount, missingProfileFields, profileStatus } from "../lib/profile-status.js";
+import { roleFromStyle } from "../lib/player-sync.js";
+import { requireAuth } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 const profileSchema = z.object({
   name: z.string().min(2).max(120).optional(),

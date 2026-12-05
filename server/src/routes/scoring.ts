@@ -4,7 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { createDb } from "../db/client";
+import { createDb } from "../db/client.js";
 import {
   matchEvents,
   matchPeriods,
@@ -16,14 +16,14 @@ import {
   teams,
   tournaments,
   venues,
-} from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { broadcastMatchUpdate } from "../lib/realtime";
-import { canScoreMatch, canUserScoreMatch, primaryScorerMap, scorerAssignmentsFor } from "../lib/scorer-access";
-import { scoringPlayersSchema } from "../lib/schemas";
-import { nowIso } from "../lib/slug";
-import { OPERATIONS_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+} from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { broadcastMatchUpdate } from "../lib/realtime.js";
+import { canScoreMatch, canUserScoreMatch, primaryScorerMap, scorerAssignmentsFor } from "../lib/scorer-access.js";
+import { scoringPlayersSchema } from "../lib/schemas.js";
+import { nowIso } from "../lib/slug.js";
+import { OPERATIONS_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const scoringRoutes = new Hono<AppEnv>();
 

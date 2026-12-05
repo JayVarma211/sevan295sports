@@ -2,15 +2,15 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { contactInquiries } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { sendContactConfirmationEmail } from "../lib/mailer";
-import { contactCreateSchema, contactStatusSchema } from "../lib/schemas";
-import { nowIso } from "../lib/slug";
-import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import { rateLimit } from "../middleware/rate-limit";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { contactInquiries } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { sendContactConfirmationEmail } from "../lib/mailer.js";
+import { contactCreateSchema, contactStatusSchema } from "../lib/schemas.js";
+import { nowIso } from "../lib/slug.js";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import { rateLimit } from "../middleware/rate-limit.js";
+import type { AppEnv } from "../types.js";
 
 export const contactRoutes = new Hono<AppEnv>();
 

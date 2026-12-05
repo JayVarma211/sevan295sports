@@ -2,14 +2,14 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, getTableColumns, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { organizations, playerProfiles, players, teamJoinRequests, teamPlayers, teams, tournamentTeams, tournaments, users } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { teamCreateSchema, teamJoinRequestSchema, teamJoinRequestStatusSchema, teamUpdateSchema } from "../lib/schemas";
-import { missingProfileFields } from "../lib/profile-status";
-import { uniqueSlug } from "../lib/slug";
-import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { organizations, playerProfiles, players, teamJoinRequests, teamPlayers, teams, tournamentTeams, tournaments, users } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { teamCreateSchema, teamJoinRequestSchema, teamJoinRequestStatusSchema, teamUpdateSchema } from "../lib/schemas.js";
+import { missingProfileFields } from "../lib/profile-status.js";
+import { uniqueSlug } from "../lib/slug.js";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const teamRoutes = new Hono<AppEnv>();
 

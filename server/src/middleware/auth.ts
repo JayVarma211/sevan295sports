@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 
-import { createDb } from "../db/client";
-import { users } from "../db/schema";
-import { verifyToken } from "../lib/jwt";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { users } from "../db/schema.js";
+import { verifyToken } from "../lib/jwt.js";
+import type { AppEnv } from "../types.js";
 
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const header = c.req.header("Authorization");

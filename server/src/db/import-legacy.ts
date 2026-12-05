@@ -1,6 +1,6 @@
-import { serverConfig } from "../config";
-import { createDb, createPool } from "./client";
-import { leagues, news, tournaments, venues } from "./schema";
+import { serverConfig } from "../config.js";
+import { createDb, createPool } from "./client.js";
+import { leagues, news, tournaments, venues } from "./schema.js";
 
 const LEGACY_API = process.env.LEGACY_API_BASE ?? "https://seven295sports-api.digitalmrk990.workers.dev";
 

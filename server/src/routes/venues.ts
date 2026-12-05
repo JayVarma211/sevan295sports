@@ -2,12 +2,12 @@ import { zValidator } from "@hono/zod-validator";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { venues } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { venueCreateSchema, venueUpdateSchema } from "../lib/schemas";
-import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { venues } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { venueCreateSchema, venueUpdateSchema } from "../lib/schemas.js";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const venueRoutes = new Hono<AppEnv>();
 

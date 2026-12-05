@@ -1,9 +1,9 @@
 import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { leagues } from "../db/schema";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { leagues } from "../db/schema.js";
+import type { AppEnv } from "../types.js";
 
 export const leagueRoutes = new Hono<AppEnv>();
 

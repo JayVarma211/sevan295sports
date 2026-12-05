@@ -1,5 +1,5 @@
-import type { Db } from "../db/client";
-import { auditLogs } from "../db/schema";
+import type { Db } from "../db/client.js";
+import { auditLogs } from "../db/schema.js";
 
 export async function logAudit(
   db: Db,

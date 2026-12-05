@@ -1,10 +1,10 @@
 import { count } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { contactInquiries, matches, players, teams, tournaments } from "../db/schema";
-import { requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { contactInquiries, matches, players, teams, tournaments } from "../db/schema.js";
+import { requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const adminStatsRoutes = new Hono<AppEnv>();
 

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
-import type { Db } from "../db/client";
-import { playerProfiles, users } from "../db/schema";
+import type { Db } from "../db/client.js";
+import { playerProfiles, users } from "../db/schema.js";
 
 const roleStyles: Record<string, string> = {
   batter: "Batsman",

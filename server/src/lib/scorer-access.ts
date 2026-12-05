@@ -1,8 +1,8 @@
 import { eq, isNotNull } from "drizzle-orm";
 
-import type { createDb } from "../db/client";
-import { scorerAssignments } from "../db/schema";
-import type { AuthUser } from "../types";
+import type { createDb } from "../db/client.js";
+import { scorerAssignments } from "../db/schema.js";
+import type { AuthUser } from "../types.js";
 
 type MatchScope = { id: string; tournamentId: string | null };
 

@@ -2,14 +2,14 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, getTableColumns, or } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { leagues, playerProfiles, players, teamPlayers, teams, tournamentRegistrations, tournaments, tournamentTeams, users, venues } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { tournamentCreateSchema, tournamentJoinSchema, tournamentRegisterSchema, tournamentRegistrationStatusSchema, tournamentUpdateSchema } from "../lib/schemas";
-import { missingProfileFields } from "../lib/profile-status";
-import { nowIso, uniqueSlug } from "../lib/slug";
-import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { leagues, playerProfiles, players, teamPlayers, teams, tournamentRegistrations, tournaments, tournamentTeams, users, venues } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { tournamentCreateSchema, tournamentJoinSchema, tournamentRegisterSchema, tournamentRegistrationStatusSchema, tournamentUpdateSchema } from "../lib/schemas.js";
+import { missingProfileFields } from "../lib/profile-status.js";
+import { nowIso, uniqueSlug } from "../lib/slug.js";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const tournamentRoutes = new Hono<AppEnv>();
 

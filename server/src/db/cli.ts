@@ -1,6 +1,6 @@
-import { serverConfig } from "../config";
-import { createDb, createPool } from "./client";
-import { seedDatabase } from "./seed";
+import { serverConfig } from "../config.js";
+import { createDb, createPool } from "./client.js";
+import { seedDatabase } from "./seed.js";
 
 const command = process.argv[2] ?? "seed";
 const pool = createPool(serverConfig.databaseUrlUnpooled);

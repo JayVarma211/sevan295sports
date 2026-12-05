@@ -2,12 +2,12 @@ import { zValidator } from "@hono/zod-validator";
 import { and, count, eq, gte, or } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { chatMessages } from "../db/schema";
-import { searchHelp, type HelpDoc, type HelpLink } from "../lib/help-knowledge";
-import { chatRequestSchema } from "../lib/schemas";
-import { nowIso } from "../lib/slug";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { chatMessages } from "../db/schema.js";
+import { searchHelp, type HelpDoc, type HelpLink } from "../lib/help-knowledge.js";
+import { chatRequestSchema } from "../lib/schemas.js";
+import { nowIso } from "../lib/slug.js";
+import type { AppEnv } from "../types.js";
 
 export const chatRoutes = new Hono<AppEnv>();
 

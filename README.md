@@ -210,6 +210,7 @@ Notes:
 
 - Use the pooled connection string on Vercel. `DATABASE_URL_UNPOOLED` is only needed for local migrations.
 - Vercel does not support the native WebSocket upgrade handled by `server/src/server.ts`. Live scores continue to work through Neon Realtime plus the client polling fallback; the `/api/realtime/*` seal endpoints are deployed.
+- Keep the explicit `.js` extensions on relative imports in `server/src` and `server/api`. Vercel runs the compiled function as Node ESM, which requires them; omitting them produces `FUNCTION_INVOCATION_FAILED` / `ERR_MODULE_NOT_FOUND`.
 - Vercel limits request bodies to 4.5 MB.
 - Do not rely on `AUTO_SEED` on Vercel; the function never seeds automatically.
 - Set `VITE_API_URL` to the Vercel API URL when building a separately hosted client. Leave it unset when the client and API share an origin.

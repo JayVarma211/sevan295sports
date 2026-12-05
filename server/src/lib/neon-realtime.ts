@@ -1,6 +1,6 @@
 import { createRealtime, rawSql } from "@neon/realtime/server";
 
-import { serverConfig } from "../config";
+import { serverConfig } from "../config.js";
 
 export type RealtimeMatchEvent = {
   id: string;
@@ -43,13 +43,26 @@ export type RealtimeSmokeRow = {
   created_at: string;
 };
 
-export const neonRealtime = serverConfig.neonRealtimeSecret
-  ? createRealtime({
+function createRealtimeClient() {
+  if (!serverConfig.neonRealtimeSecret) return null;
+
+  try {
+    return createRealtime({
       secret: serverConfig.neonRealtimeSecret,
       db: serverConfig.neonRealtimeDatabase,
       debugMode: serverConfig.environment !== "production",
-    })
-  : null;
+    });
+  } catch (error) {
+    // A bad secret should disable realtime, not crash the API at import time.
+    console.error(
+      "[realtime] Disabled:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return null;
+  }
+}
+
+export const neonRealtime = createRealtimeClient();
 
 export function matchEventsLiveQuery(matchId: string) {
   return rawSql<RealtimeMatchEvent>(

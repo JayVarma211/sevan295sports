@@ -2,15 +2,15 @@ import { zValidator } from "@hono/zod-validator";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { playerProfiles, players, roles, userRoles, users } from "../db/schema";
-import { signToken } from "../lib/jwt";
-import { hashPassword, verifyPassword } from "../lib/password";
-import { styleFromRole } from "../lib/player-sync";
-import { loginSchema, registerSchema } from "../lib/schemas";
-import { requireAuth } from "../middleware/auth";
-import { rateLimit } from "../middleware/rate-limit";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { playerProfiles, players, roles, userRoles, users } from "../db/schema.js";
+import { signToken } from "../lib/jwt.js";
+import { hashPassword, verifyPassword } from "../lib/password.js";
+import { styleFromRole } from "../lib/player-sync.js";
+import { loginSchema, registerSchema } from "../lib/schemas.js";
+import { requireAuth } from "../middleware/auth.js";
+import { rateLimit } from "../middleware/rate-limit.js";
+import type { AppEnv } from "../types.js";
 
 export const authRoutes = new Hono<AppEnv>();
 

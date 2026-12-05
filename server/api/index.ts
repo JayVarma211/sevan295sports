@@ -5,4 +5,4 @@
  * forwards every `/api/*` request to this function, and Hono performs the
  * internal routing (including nested paths).
  */
-export { default } from "../src/vercel";
+export { default } from "../src/vercel.js";

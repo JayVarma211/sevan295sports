@@ -2,13 +2,13 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, or } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { news } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { newsCreateSchema, newsUpdateSchema } from "../lib/schemas";
-import { nowIso, uniqueSlug } from "../lib/slug";
-import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { news } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { newsCreateSchema, newsUpdateSchema } from "../lib/schemas.js";
+import { nowIso, uniqueSlug } from "../lib/slug.js";
+import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const newsRoutes = new Hono<AppEnv>();
 

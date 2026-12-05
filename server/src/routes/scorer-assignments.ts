@@ -3,12 +3,12 @@ import { and, desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 
-import { createDb } from "../db/client";
-import { matches, roles, scorerAssignments, teams, tournaments, userRoles, users } from "../db/schema";
-import { logAudit } from "../lib/audit";
-import { scorerAssignmentCreateSchema } from "../lib/schemas";
-import { requireAuth, requireRoles } from "../middleware/auth";
-import type { AppEnv } from "../types";
+import { createDb } from "../db/client.js";
+import { matches, roles, scorerAssignments, teams, tournaments, userRoles, users } from "../db/schema.js";
+import { logAudit } from "../lib/audit.js";
+import { scorerAssignmentCreateSchema } from "../lib/schemas.js";
+import { requireAuth, requireRoles } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
 
 export const scorerAssignmentRoutes = new Hono<AppEnv>();
 

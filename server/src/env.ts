@@ -1,8 +1,8 @@
 import type { Pool } from "pg";
 
-import { serverConfig } from "./config";
-import { createPool } from "./db/client";
-import type { Bindings } from "./types";
+import { serverConfig } from "./config.js";
+import { createPool } from "./db/client.js";
+import type { Bindings } from "./types.js";
 
 const DEV_JWT_SECRET = "seven295-dev-secret-change-me";
 
