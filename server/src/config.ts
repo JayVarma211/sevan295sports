@@ -1,9 +1,11 @@
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 import dotenv from "dotenv";
 
-const serverRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// `process.cwd()` is the server directory for `npm run dev`, `tsx`, and the
+// Vercel Node.js runtime. It keeps this module free of `import.meta.url`, which
+// is not available when the deployed function is emitted as CommonJS.
+const serverRoot = process.cwd();
 
 // Neon CLI writes the linked project's values to the workspace-level .env.local.
 // Server-specific values in server/.env take precedence when both exist.

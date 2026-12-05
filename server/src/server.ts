@@ -6,20 +6,19 @@ import { WebSocketServer } from "ws";
 import { serverConfig } from "./config";
 import { createPool } from "./db/client";
 import { seedDatabase } from "./db/seed";
+import { assertSecureConfig, createBindings } from "./env";
 import { apiApp } from "./index";
 import { registerMatchSocket } from "./lib/realtime";
-import type { Bindings } from "./types";
 
 if (!serverConfig.databaseUrl) {
   console.error("[api] DATABASE_URL is not set. Add the Neon connection string to server/.env.");
   process.exit(1);
 }
 
-if (
-  serverConfig.environment === "production" &&
-  (!process.env.JWT_SECRET || serverConfig.jwtSecret === "seven295-dev-secret-change-me" || serverConfig.jwtSecret.length < 32)
-) {
-  console.error("[api] Refusing to start in production without a strong JWT_SECRET (min 32 chars).");
+try {
+  assertSecureConfig();
+} catch (error) {
+  console.error(`[api] ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
 
@@ -37,20 +36,7 @@ try {
   process.exit(1);
 }
 
-const env: Bindings = {
-  DB: pool,
-  JWT_SECRET: serverConfig.jwtSecret,
-  ENVIRONMENT: serverConfig.environment,
-  CORS_ORIGIN: serverConfig.corsOrigin,
-  RESEND_API_KEY: serverConfig.resendApiKey,
-  BREVO_API_KEY: serverConfig.brevoApiKey,
-  EMAIL_WEBHOOK_URL: serverConfig.emailWebhookUrl,
-  MAIL_FROM: serverConfig.mailFrom,
-  CONTACT_NOTIFY_EMAIL: serverConfig.contactNotifyEmail,
-  NEON_REALTIME_URL: serverConfig.neonRealtimeUrl,
-  NEON_REALTIME_SECRET: serverConfig.neonRealtimeSecret,
-  NEON_REALTIME_DATABASE: serverConfig.neonRealtimeDatabase,
-};
+const env = createBindings(pool);
 
 const app = express();
 app.disable("x-powered-by");
