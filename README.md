@@ -208,6 +208,7 @@ The API is ready to run as a Vercel Serverless Function on the Node.js runtime.
 
 Notes:
 
+- `server/public/` contains a minimal landing page so Vercel's static build has an output directory (`outputDirectory: "public"` in `vercel.json`). The API itself is served from `/api/*`.
 - Use the pooled connection string on Vercel. `DATABASE_URL_UNPOOLED` is only needed for local migrations.
 - Vercel does not support the native WebSocket upgrade handled by `server/src/server.ts`. Live scores continue to work through Neon Realtime plus the client polling fallback; the `/api/realtime/*` seal endpoints are deployed.
 - Keep the explicit `.js` extensions on relative imports in `server/src` and `server/api`. Vercel runs the compiled function as Node ESM, which requires them; omitting them produces `FUNCTION_INVOCATION_FAILED` / `ERR_MODULE_NOT_FOUND`.
