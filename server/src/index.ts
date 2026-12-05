@@ -49,19 +49,9 @@ app.use("*", async (c, next) => {
 app.use(
   "*",
   cors({
-    origin: (origin, c) => {
-      if (!origin) return c.env.ENVIRONMENT === "production" ? "" : "*";
-      const allowed = (c.env.CORS_ORIGIN ?? "")
-        .split(",")
-        .map((value: string) => value.trim())
-        .filter(Boolean);
-      if (allowed.includes("*") && c.env.ENVIRONMENT !== "production") return origin;
-      if (allowed.includes(origin)) return origin;
-      if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) && c.env.ENVIRONMENT !== "production") {
-        return origin;
-      }
-      return c.env.ENVIRONMENT === "production" ? "" : (allowed[0] ?? "");
-    },
+    // Reflect any origin so every frontend domain can call the API.
+    // Replace this with an allowlist if the API should be origin-restricted.
+    origin: (origin) => origin ?? "*",
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     maxAge: 86400,

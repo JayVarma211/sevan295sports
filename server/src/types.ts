@@ -9,7 +9,6 @@ export type Bindings = {
   AI?: AiBinding;
   JWT_SECRET: string;
   ENVIRONMENT?: string;
-  CORS_ORIGIN?: string;
   RESEND_API_KEY?: string;
   BREVO_API_KEY?: string;
   EMAIL_WEBHOOK_URL?: string;

@@ -16,9 +16,6 @@ export const serverConfig = {
   serverRoot,
   port: Number(process.env.PORT ?? 8790),
   jwtSecret: process.env.JWT_SECRET ?? "seven295-dev-secret-change-me",
-  corsOrigin:
-    process.env.CORS_ORIGIN ??
-    "http://localhost:5173,http://localhost:5174,http://localhost:4173,http://localhost:4174,http://127.0.0.1:5173,http://127.0.0.1:5174",
   environment: process.env.NODE_ENV ?? "development",
   databaseUrl: process.env.DATABASE_URL ?? "",
   databaseUrlUnpooled: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "",

@@ -182,7 +182,7 @@ Run the API from `server/` as a long-running Node process:
 npm run start
 ```
 
-Set `VITE_API_URL` when building the client if the API is hosted on a different origin. Set `CORS_ORIGIN` on the server to the deployed client origin.
+Set `VITE_API_URL` when building the client if the API is hosted on a different origin. The API reflects any `Origin`, so cross-origin frontends are allowed without extra CORS configuration.
 
 ### Vercel
 
@@ -193,7 +193,6 @@ The API is ready to run as a Vercel Serverless Function on the Node.js runtime.
 3. Add the following Environment Variables for Production and Preview:
    - `DATABASE_URL` — the Neon **pooled** (`-pooler`) connection string. The function uses a small per-instance pool (3 connections by default, override with `DB_POOL_MAX`).
    - `JWT_SECRET` — a random string of at least 32 characters. The function refuses to start in production without it.
-   - `CORS_ORIGIN` — comma-separated origins of the deployed client(s).
    - `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`, `NEON_REALTIME_DATABASE` — for live-query sealing.
    - `RESEND_API_KEY` / `BREVO_API_KEY` / `EMAIL_WEBHOOK_URL`, `MAIL_FROM`, `CONTACT_NOTIFY_EMAIL` — for outgoing email.
 4. Apply the schema before the first deploy (from your machine, using the direct URL):

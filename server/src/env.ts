@@ -25,7 +25,6 @@ export function createBindings(pool: Pool): Bindings {
     DB: pool,
     JWT_SECRET: serverConfig.jwtSecret,
     ENVIRONMENT: serverConfig.environment,
-    CORS_ORIGIN: serverConfig.corsOrigin,
     RESEND_API_KEY: serverConfig.resendApiKey,
     BREVO_API_KEY: serverConfig.brevoApiKey,
     EMAIL_WEBHOOK_URL: serverConfig.emailWebhookUrl,
