@@ -8,7 +8,7 @@ import type { AppEnv } from "../types.js";
 
 export const adminStatsRoutes = new Hono<AppEnv>();
 
-adminStatsRoutes.get("/", requireAuth, requireRoles("super_admin", "tournament_admin", "scorer"), async (c) => {
+adminStatsRoutes.get("/", requireAuth, requireRoles("super_admin", "tournament_admin"), async (c) => {
   const db = createDb(c.env.DB);
 
   const [playersCount] = await db.select({ value: count() }).from(players).execute();

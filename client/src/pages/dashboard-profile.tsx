@@ -808,7 +808,7 @@ export function DashboardProfilePage() {
               <h3 className="font-display text-xl font-bold text-ink">Profile tips</h3>
               <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink-soft">
                 <li>Use a clear headshot for your match-day ID card.</li>
-                <li>Player initials + jersey number make it easy to spot you on scorecards.</li>
+                <li>Player initials + jersey number make it easy to spot you on the field and at check-in.</li>
                 <li>Keep your emergency contact current for venue safety checks.</li>
                 <li>Accurate kit sizes ensure your league uniform fits properly.</li>
               </ul>

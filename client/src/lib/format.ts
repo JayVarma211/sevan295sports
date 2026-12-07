@@ -1,9 +1,8 @@
-export const STAFF_ROLES = ["super_admin", "tournament_admin", "scorer"] as const;
+export const STAFF_ROLES = ["super_admin", "tournament_admin"] as const;
 
 const roleNames: Record<string, string> = {
   super_admin: "Super Admin",
   tournament_admin: "Tournament Admin",
-  scorer: "Scorer",
   team_manager: "Team Manager",
   player: "Player",
   fan: "Fan",

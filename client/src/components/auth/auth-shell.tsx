@@ -40,7 +40,7 @@ export function AuthShell({
                 </p>
                 <ul className="mt-6 space-y-3">
                   {[
-                    "Follow live maidan & turf scorecards",
+                    "Follow maidan & turf tournaments",
                     "Manage squads, fixtures and tournament entries",
                     "Access your official ACTICOS digital ID card",
                   ].map((item) => (

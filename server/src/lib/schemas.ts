@@ -1,13 +1,6 @@
 import { z } from "zod";
 
-export const roleKeys = [
-  "super_admin",
-  "tournament_admin",
-  "scorer",
-  "team_manager",
-  "player",
-  "fan",
-] as const;
+export const roleKeys = ["super_admin", "tournament_admin", "team_manager", "player", "fan"] as const;
 
 export const registerSchema = z.object({
   name: z.string().min(2).max(120),
@@ -87,28 +80,6 @@ export const chatRequestSchema = z.object({
     .max(6)
     .optional(),
 });
-
-export const scorerAssignmentCreateSchema = z
-  .object({
-    userId: z.string().min(1),
-    tournamentId: z.string().optional(),
-    matchId: z.string().optional(),
-  })
-  .refine((value) => Boolean(value.tournamentId) !== Boolean(value.matchId), {
-    message: "Choose either a tournament or a match",
-    path: ["matchId"],
-  });
-
-export const scoringPlayersSchema = z
-  .object({
-    strikerId: z.string().min(1),
-    nonStrikerId: z.string().min(1),
-    bowlerId: z.string().min(1),
-  })
-  .refine((value) => value.strikerId !== value.nonStrikerId, {
-    message: "Striker and non-striker must be different players",
-    path: ["nonStrikerId"],
-  });
 
 const tournamentBase = z.object({
   organizationId: z.string().optional(),

@@ -3,10 +3,9 @@ import type { Pool } from "pg";
 const roles: [string, string, string, string][] = [
   ["role-super-admin", "super_admin", "Super Admin", "Full platform access"],
   ["role-tournament-admin", "tournament_admin", "Tournament Admin", "Manage tournaments, teams, fixtures and venues"],
-  ["role-scorer", "scorer", "Scorer", "Enter and update match scoring events"],
   ["role-team-manager", "team_manager", "Team Manager", "Manage team details and player rosters"],
-  ["role-player", "player", "Player", "View profile, team, matches and statistics"],
-  ["role-fan", "fan", "Fan", "Follow tournaments, matches and leaderboards"],
+  ["role-player", "player", "Player", "View profile, team, matches and tournaments"],
+  ["role-fan", "fan", "Fan", "Follow tournaments, matches and teams"],
 ];
 
 const users: [string, string, string, string, string | null][] = [
@@ -59,10 +58,10 @@ const venues: [string, string, string, string, number][] = [
 
 const news: [string, string, string, string, string, string][] = [
   ["n1", "Summer Cup 2025 registrations are now open", "summer-cup-2025-registrations-open", "Tournament", "16 teams. Three weeks of cricket. One champion. Register your squad before 05 June.", "2025-05-18T09:00:00Z"],
-  ["n2", "Champions League crosses 1,000 live viewers", "champions-league-1000-live-viewers", "Live", "Ball-by-ball scoring and real-time leaderboards are bringing more fans to every game.", "2025-05-14T12:00:00Z"],
+  ["n2", "Champions League crosses 1,000 live viewers", "champions-league-1000-live-viewers", "Live", "Match-day coverage and real-time updates are bringing more fans to every game.", "2025-05-14T12:00:00Z"],
   ["n3", "Bharat Army Cricket Club expands to 40 cities", "bharat-army-expands-40-cities", "Community", "The club fan-first cricket network is now active in 40 cities across India.", "2025-05-09T10:00:00Z"],
   ["n4", "Domestic tour announced: Mumbai to Hyderabad", "domestic-tour-mumbai-hyderabad", "Tour", "A six-match T20 trail across three cities is open for club and academy teams.", "2025-05-02T11:00:00Z"],
-  ["n5", "New scoring standards for all ACTICOS events", "new-scoring-standards", "Announcement", "Every match will use the updated event audit and score-correction workflow.", "2025-04-26T08:30:00Z"],
+  ["n5", "New match-day standards for all ACTICOS events", "new-match-day-standards", "Announcement", "Every fixture will use the updated operations, reporting and audit workflow.", "2025-04-26T08:30:00Z"],
   ["n6", "Community Cup finale breaks participation records", "community-cup-finale-records", "Community", "24 teams, 36 matches and a packed final at the Hyderabad community ground.", "2025-04-21T17:00:00Z"],
 ];
 
@@ -97,7 +96,7 @@ export async function seedDatabase(pool: Pool, force = false): Promise<boolean> 
     `INSERT INTO organizations (id, name, slug, description)
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (id) DO NOTHING`,
-    ["org-seven295", "ACTICOS Sports and Events", "seven295-sports", "Cricket tournament management and live scoring"],
+    ["org-seven295", "ACTICOS Sports and Events", "seven295-sports", "Cricket tournament management and sports events"],
   );
 
   await pool.query(

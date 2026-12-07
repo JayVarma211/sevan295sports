@@ -5,7 +5,6 @@ import { Hono } from "hono";
 import { createDb } from "../db/client.js";
 import { playerProfiles, players, teamPlayers, teams, users } from "../db/schema.js";
 import { logAudit } from "../lib/audit.js";
-import { playerRecentMatches, playerStatsRows, playerTournamentStats } from "../lib/player-stats.js";
 import { missingProfileFields } from "../lib/profile-status.js";
 import { styleFromRole, syncLinkedProfile, syncLinkedUser } from "../lib/player-sync.js";
 import { playerCreateSchema, playerUpdateSchema } from "../lib/schemas.js";
@@ -45,74 +44,6 @@ playerRoutes.get("/", async (c) => {
   });
 
   return c.json({ success: true, data: teamId ? data.filter((player) => player.teamId === teamId) : data });
-});
-
-playerRoutes.get("/stats", async (c) => {
-  const rows = await playerStatsRows(c.env.DB, {
-    tournamentId: c.req.query("tournamentId"),
-    teamId: c.req.query("teamId"),
-    role: c.req.query("role"),
-    query: c.req.query("q"),
-    sort: c.req.query("sort"),
-    limit: Number(c.req.query("limit") ?? 100),
-  });
-  return c.json({ success: true, data: rows });
-});
-
-playerRoutes.get("/me/stats", requireAuth, async (c) => {
-  const db = createDb(c.env.DB);
-  const player = await db
-    .select({ id: players.id })
-    .from(players)
-    .where(eq(players.userId, c.get("user").id))
-    .limit(1).then((rows) => rows[0]);
-
-  if (!player) {
-    return c.json({ success: false, error: { message: "No player profile linked to this account" } }, 404);
-  }
-
-  const rows = await playerStatsRows(c.env.DB, { playerId: player.id, limit: 1 });
-  if (rows.length === 0) {
-    return c.json({ success: false, error: { message: "Player stats not found" } }, 404);
-  }
-
-  const [tournamentStats, recentMatches] = await Promise.all([
-    playerTournamentStats(c.env.DB, player.id),
-    playerRecentMatches(c.env.DB, player.id),
-  ]);
-
-  return c.json({
-    success: true,
-    data: {
-      player: rows[0],
-      tournamentStats,
-      recentMatches,
-    },
-  });
-});
-
-playerRoutes.get("/:id/stats", async (c) => {
-  const id = c.req.param("id");
-  const tournamentId = c.req.query("tournamentId");
-  const rows = await playerStatsRows(c.env.DB, { playerId: id, tournamentId, limit: 1 });
-
-  if (rows.length === 0) {
-    return c.json({ success: false, error: { message: "Player stats not found" } }, 404);
-  }
-
-  const [tournamentStats, recentMatches] = await Promise.all([
-    playerTournamentStats(c.env.DB, id, tournamentId),
-    playerRecentMatches(c.env.DB, id, tournamentId),
-  ]);
-
-  return c.json({
-    success: true,
-    data: {
-      player: rows[0],
-      tournamentStats,
-      recentMatches,
-    },
-  });
 });
 
 playerRoutes.get("/:id", async (c) => {

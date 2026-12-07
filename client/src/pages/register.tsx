@@ -14,7 +14,7 @@ const fieldClass =
 type PublicRole = "player" | "team_manager" | "fan";
 
 const roles: { value: PublicRole; label: string; description: string }[] = [
-  { value: "player", label: "Player", description: "Build your profile and track your stats." },
+  { value: "player", label: "Player", description: "Build your profile and get your digital ID." },
   { value: "team_manager", label: "Team manager", description: "Manage a squad and enter tournaments." },
   { value: "fan", label: "Fan", description: "Follow tournaments, teams and live matches." },
 ];
@@ -84,7 +84,7 @@ export function RegisterPage() {
     <AuthShell
       eyebrow="Create account"
       title="Join ACTICOS"
-      subtitle="Register as a player, team manager or fan. One account covers tournaments, teams and live matches."
+      subtitle="Register as a player, team manager or fan. One account covers tournaments, teams and your digital ID."
       footer={
         <p>
           Already have an account?{" "}
@@ -286,7 +286,7 @@ export function RegisterPage() {
         <AuthSuccessOverlay
           name={transition.name}
           mode="register"
-          onComplete={() => navigate("/dashboard", { replace: true })}
+          onComplete={() => navigate("/dashboard/id-card", { replace: true })}
         />
       ) : null}
     </AuthShell>

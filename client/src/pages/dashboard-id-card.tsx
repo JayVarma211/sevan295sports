@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { AlertCircle, ArrowLeft, Pencil, Printer } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -10,28 +11,8 @@ import { Container } from "@/components/ui/container";
 import { SkeletonBlock } from "@/components/ui/states";
 import { api, type ProfileResponse } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { digitalIdUrl, memberIdFromUserId } from "@/lib/digital-id";
 import { formatDate, initials, roleLabel } from "@/lib/format";
-
-function CodePattern({ seed }: { seed: string }) {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-
-  const cells = Array.from({ length: 81 }, (_, index) => {
-    const value = (hash >> (index % 24)) ^ (index * 2654435761);
-    if (index < 9 || index % 9 === 0 || index >= 72 || index % 9 === 8) return true;
-    return (value & 3) !== 0;
-  });
-
-  return (
-    <div className="grid h-20 w-20 grid-cols-9 gap-[2px] rounded-xl bg-white p-1.5" aria-hidden>
-      {cells.map((on, index) => (
-        <span key={index} className={on ? "rounded-[1px] bg-ink" : "rounded-[1px] bg-white"} />
-      ))}
-    </div>
-  );
-}
 
 export function DashboardIdCardPage() {
   const { user, token } = useAuth();
@@ -65,15 +46,17 @@ export function DashboardIdCardPage() {
   const displayName = data?.user.name ?? user.name;
   const avatarUrl = data?.user.avatarUrl ?? user.avatarUrl ?? "";
   const playerInitials = profile?.playerInitials || initials(displayName);
-  const memberId = `ACS-${user.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
-  const incomplete = !profile?.playingStyle || !profile?.jerseyNumber || !profile?.playerInitials;
+  const memberId = memberIdFromUserId(user.id);
+  const qrValue = digitalIdUrl(user.id);
+  const isPlayer = data?.status.isPlayer ?? false;
+  const incomplete = isPlayer && (!profile?.playingStyle || !profile?.jerseyNumber || !profile?.playerInitials);
 
   return (
     <>
       <PageHero
         eyebrow="User dashboard"
         title="My ID Card"
-        description="Your official ACTICOS player pass — print it, save as PDF, or present at match check-in."
+        description="Your official ACTICOS digital member pass — print it, save as PDF, or scan the QR at match check-in."
         breadcrumb={[{ label: "Home", to: "/" }, { label: "My Dashboard", to: "/dashboard" }, { label: "My ID Card" }]}
       />
       <DashboardNav />
@@ -109,7 +92,7 @@ export function DashboardIdCardPage() {
                     <div className="flex items-start justify-between gap-3">
                       <Logo variant="light" className="h-11" />
                       <div className="text-right">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent">Official Player ID</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent">Official Digital ID</p>
                         <p className="mt-1 font-display text-lg font-bold leading-none text-white">Season 2026</p>
                       </div>
                     </div>
@@ -146,8 +129,21 @@ export function DashboardIdCardPage() {
                       </div>
 
                       <div className="flex flex-col items-center gap-2">
-                        <CodePattern seed={memberId} />
+                        <div className="rounded-xl bg-white p-2">
+                          <QRCodeSVG
+                            value={qrValue}
+                            size={104}
+                            level="M"
+                            marginSize={0}
+                            bgColor="#ffffff"
+                            fgColor="#0A0A0A"
+                            title={`ACTICOS digital ID ${memberId}`}
+                          />
+                        </div>
                         <p className="font-mono text-[10px] tracking-[0.12em] text-white/60">{memberId}</p>
+                        <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                          Scan to verify
+                        </p>
                       </div>
                     </div>
 

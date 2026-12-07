@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgTable, primaryKey, real, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, primaryKey, real, text, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const users = pgTable(
   "users",
@@ -319,109 +319,6 @@ export const matches = pgTable(
   ],
 );
 
-export const scorerAssignments = pgTable(
-  "scorer_assignments",
-  {
-    id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    tournamentId: text("tournament_id").references(() => tournaments.id, { onDelete: "cascade" }),
-    matchId: text("match_id").references(() => matches.id, { onDelete: "cascade" }),
-    assignedBy: text("assigned_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
-  },
-  (table) => [
-    index("idx_scorer_assignments_user").on(table.userId),
-    index("idx_scorer_assignments_tournament").on(table.tournamentId),
-    index("idx_scorer_assignments_match").on(table.matchId),
-    uniqueIndex("idx_scorer_assignments_user_match_unique")
-      .on(table.userId, table.matchId)
-      .where(sql`${table.matchId} is not null`),
-    uniqueIndex("idx_scorer_assignments_user_tournament_unique")
-      .on(table.userId, table.tournamentId)
-      .where(sql`${table.tournamentId} is not null`),
-    check(
-      "scorer_assignments_scope_check",
-      sql`(${table.matchId} is not null) <> (${table.tournamentId} is not null)`,
-    ),
-  ],
-);
-
-export const matchPeriods = pgTable(
-  "match_periods",
-  {
-    id: text("id").primaryKey(),
-    matchId: text("match_id")
-      .notNull()
-      .references(() => matches.id, { onDelete: "cascade" }),
-    periodNumber: integer("period_number").notNull(),
-    battingTeamId: text("batting_team_id"),
-    bowlingTeamId: text("bowling_team_id"),
-    runs: integer("runs").notNull().default(0),
-    wickets: integer("wickets").notNull().default(0),
-    overs: text("overs").notNull().default("0.0"),
-    status: text("status").notNull().default("live"),
-    strikerId: text("striker_id"),
-    nonStrikerId: text("non_striker_id"),
-    currentBowlerId: text("current_bowler_id"),
-  },
-  (table) => [
-    uniqueIndex("idx_match_periods_match_number_unique").on(table.matchId, table.periodNumber),
-    index("idx_match_periods_match_status").on(table.matchId, table.status),
-  ],
-);
-
-export const matchEvents = pgTable(
-  "match_events",
-  {
-    id: text("id").primaryKey(),
-    matchId: text("match_id")
-      .notNull()
-      .references(() => matches.id, { onDelete: "cascade" }),
-    periodId: text("period_id").references(() => matchPeriods.id, { onDelete: "set null" }),
-    eventType: text("event_type").notNull(),
-    payload: text("payload"),
-    createdBy: text("created_by"),
-    createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
-  },
-  (table) => [
-    index("idx_match_events_match").on(table.matchId),
-    index("idx_match_events_match_created").on(table.matchId, table.createdAt),
-    index("idx_match_events_period_created").on(table.periodId, table.createdAt),
-  ],
-);
-
-export const scorecards = pgTable(
-  "scorecards",
-  {
-    id: text("id").primaryKey(),
-    matchId: text("match_id")
-      .notNull()
-      .references(() => matches.id, { onDelete: "cascade" }),
-    periodId: text("period_id").references(() => matchPeriods.id, { onDelete: "cascade" }),
-    teamId: text("team_id").notNull(),
-    playerId: text("player_id").notNull(),
-    battingRuns: integer("batting_runs").notNull().default(0),
-    ballsFaced: integer("balls_faced").notNull().default(0),
-    fours: integer("fours").notNull().default(0),
-    sixes: integer("sixes").notNull().default(0),
-    bowlingOvers: text("bowling_overs"),
-    maidens: integer("maidens").notNull().default(0),
-    runsConceded: integer("runs_conceded").notNull().default(0),
-    wickets: integer("wickets").notNull().default(0),
-    catches: integer("catches").notNull().default(0),
-    runOuts: integer("run_outs").notNull().default(0),
-    isOut: boolean("is_out").notNull().default(false),
-  },
-  (table) => [
-    uniqueIndex("idx_scorecards_match_period_player").on(table.matchId, table.periodId, table.playerId),
-    index("idx_scorecards_period").on(table.periodId),
-    index("idx_scorecards_match_period_team").on(table.matchId, table.periodId, table.teamId),
-    index("idx_scorecards_player").on(table.playerId),
-  ],
-);
-
 export const pointsTable = pgTable(
   "points_table",
   {
@@ -446,19 +343,6 @@ export const pointsTable = pgTable(
     index("idx_points_table_standings").on(table.tournamentId, table.points, table.nrr),
   ],
 );
-
-export const playerStatistics = pgTable("player_statistics", {
-  id: text("id").primaryKey(),
-  playerId: text("player_id")
-    .notNull()
-    .references(() => players.id, { onDelete: "cascade" }),
-  tournamentId: text("tournament_id").references(() => tournaments.id, { onDelete: "cascade" }),
-  matches: integer("matches").notNull().default(0),
-  runs: integer("runs").notNull().default(0),
-  wickets: integer("wickets").notNull().default(0),
-  strikeRate: real("strike_rate").notNull().default(0),
-  average: real("average").notNull().default(0),
-});
 
 export const news = pgTable(
   "news",

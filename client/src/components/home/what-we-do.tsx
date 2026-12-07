@@ -40,7 +40,7 @@ const pillars: CapabilityPillar[] = [
   {
     number: "03",
     title: "Venue & Match-Day Ops",
-    description: "Ground coordination, umpiring, live scoring, and seamless on-ground execution.",
+    description: "Ground coordination, umpiring, fixtures, and seamless on-ground execution.",
     image: EDITORIAL_PHOTOS.venueOperations,
     imageAlt: "Prepared wooden cricket stumps and gleaming leather ball on match-ready pitch",
     icon: MapPin,

@@ -1,5 +1,3 @@
-import type { SealedLiveQuery } from "@neon/realtime/client";
-
 const DEFAULT_API = import.meta.env.PROD ? "" : "http://localhost:8790";
 
 export const API_BASE = (import.meta.env.VITE_API_URL ?? DEFAULT_API).replace(/\/+$/, "");
@@ -216,14 +214,8 @@ export type MatchSummary = {
   format: string;
   status: string;
   scheduledAt: string | null;
-  tossWinnerTeamId: string | null;
-  tossDecision: string | null;
   resultText: string | null;
   winnerTeamId?: string | null;
-  currentRuns?: number;
-  currentWickets?: number;
-  currentOvers?: string | null;
-  primaryScorerName?: string | null;
   youtubeLiveUrl?: string | null;
   txid?: string | null;
 };
@@ -267,66 +259,6 @@ export type Player = {
   photoUrl?: string | null;
   teamId?: string | null;
   teamName?: string | null;
-};
-
-export type PlayerStats = {
-  playerId: string;
-  playerName: string;
-  role: string;
-  photoUrl: string | null;
-  jerseyNumber: string | null;
-  battingStyle: string | null;
-  bowlingStyle: string | null;
-  teamName: string | null;
-  matches: number;
-  innings: number;
-  runs: number;
-  ballsFaced: number;
-  fours: number;
-  sixes: number;
-  dismissals: number;
-  notOuts: number;
-  highestScore: number;
-  average: number;
-  strikeRate: number;
-  wickets: number;
-  runsConceded: number;
-  ballsBowled: number;
-  economy: number;
-  catches: number;
-  runOuts: number;
-};
-
-export type PlayerTournamentStats = {
-  tournamentId: string | null;
-  tournamentName: string;
-  matches: number;
-  runs: number;
-  wickets: number;
-  catches: number;
-  runOuts: number;
-};
-
-export type PlayerMatchStats = {
-  matchId: string;
-  title: string | null;
-  scheduledAt: string | null;
-  format: string;
-  status: string;
-  resultText: string | null;
-  teamName: string | null;
-  runs: number;
-  ballsFaced: number;
-  wickets: number;
-  runsConceded: number;
-  catches: number;
-  runOuts: number;
-};
-
-export type PlayerStatsDetail = {
-  player: PlayerStats;
-  tournamentStats: PlayerTournamentStats[];
-  recentMatches: PlayerMatchStats[];
 };
 
 export type PlayerInput = {
@@ -377,94 +309,6 @@ export type TeamInput = {
   losses?: number;
 };
 
-export type ScoringPeriod = {
-  id: string;
-  matchId: string;
-  periodNumber: number;
-  battingTeamId: string | null;
-  bowlingTeamId: string | null;
-  runs: number;
-  wickets: number;
-  overs: string;
-  status: string;
-  strikerId?: string | null;
-  nonStrikerId?: string | null;
-  currentBowlerId?: string | null;
-};
-
-export type ScoringEvent = {
-  id: string;
-  matchId: string;
-  periodId: string | null;
-  eventType: string;
-  payload: string | null;
-  createdBy: string | null;
-  createdAt: string;
-};
-
-export type Scorecard = {
-  id: string;
-  matchId: string;
-  periodId?: string | null;
-  teamId: string;
-  playerId: string;
-  battingRuns: number;
-  ballsFaced: number;
-  fours: number;
-  sixes: number;
-  bowlingOvers: string | null;
-  maidens: number;
-  runsConceded: number;
-  wickets: number;
-  catches: number;
-  runOuts: number;
-  isOut?: boolean;
-};
-
-export type ScoringPlayer = {
-  id: string;
-  name: string;
-  role: string;
-  photoUrl: string | null;
-  teamId: string;
-};
-
-export type ScoringState = {
-  match: MatchSummary;
-  periods: ScoringPeriod[];
-  events: ScoringEvent[];
-  scorecards: Scorecard[];
-  players: ScoringPlayer[];
-  oversPerMatch: number;
-  txid?: string | null;
-};
-
-export type MatchDetail = MatchSummary & {
-  periods: ScoringPeriod[];
-  events: ScoringEvent[];
-  scorecards: Scorecard[];
-};
-
-export type ScoringBallInput = {
-  batterId: string;
-  bowlerId: string;
-  runs: number;
-  batRuns?: number;
-  extraType?: "wide" | "no_ball" | "bye" | "leg_bye";
-  extraRuns?: number;
-  wicket?: boolean;
-  wicketType?: string;
-  fielderId?: string;
-  dismissedBatterId?: string;
-  commentary?: string;
-};
-
-export type ScoringPlayersInput = {
-  strikerId: string;
-  nonStrikerId: string;
-  bowlerId: string;
-};
-
 export type MatchInput = {
   tournamentId?: string | null;
   homeTeamId?: string | null;
@@ -479,8 +323,6 @@ export type MatchInput = {
   status?: string;
   scheduledAt?: string | null;
   resultText?: string | null;
-  tossWinnerTeamId?: string | null;
-  tossDecision?: "bat" | "bowl";
   youtubeLiveUrl?: string | null;
 };
 
@@ -519,20 +361,17 @@ export type AdminUser = {
   roles: GatewayRole[];
 };
 
-export type ScorerAssignment = {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  tournamentId: string | null;
-  tournamentName: string | null;
-  matchId: string | null;
-  matchTitle: string | null;
-  matchNumber: string | null;
-  homeTeamName: string | null;
-  awayTeamName: string | null;
-  assignedBy: string | null;
-  createdAt: string;
+export type DigitalIdVerification = {
+  valid: boolean;
+  memberId: string;
+  name: string;
+  avatarUrl: string | null;
+  roles: GatewayRole[];
+  playerInitials: string | null;
+  playingStyle: string | null;
+  jerseyNumber: string | null;
+  isPlayer: boolean;
+  joinedAt: string;
 };
 
 export type AuditLog = {
@@ -745,17 +584,6 @@ export type Standing = {
   nrr: number;
 };
 
-export type LeaderboardRow = {
-  playerId: string;
-  playerName: string;
-  teamName: string;
-  value: number;
-};
-
-export type Leaderboards = {
-  runs: LeaderboardRow[];
-  wickets: LeaderboardRow[];
-};
 export type TournamentInput = {
   name: string;
   startDate: string;
@@ -790,20 +618,6 @@ function queryString(params: Record<string, string | undefined>): string {
 export const api = {
   health: () => request<{ status: string; service: string; environment: string; time: string }>("/api/health"),
 
-  sealMatchRealtime: (matchId: string) =>
-    request<SealedLiveQuery<Record<string, unknown>>>(`/api/realtime/matches/${matchId}`, { method: "POST" }),
-
-  sealLiveMatchesRealtime: () =>
-    request<SealedLiveQuery<Record<string, unknown>>>("/api/realtime/live", { method: "POST" }),
-
-  sealStandingsRealtime: (tournamentId: string) =>
-    request<SealedLiveQuery<Record<string, unknown>>>(`/api/realtime/tournaments/${tournamentId}/standings`, {
-      method: "POST",
-    }),
-
-  sealSmokeRealtime: () =>
-    request<SealedLiveQuery<Record<string, unknown>>>("/api/realtime/smoke", { method: "POST" }),
-
   login: (email: string, password: string) =>
     request<LoginResult>("/api/auth/login", { method: "POST", body: { email, password } }),
 
@@ -816,6 +630,9 @@ export const api = {
     request<HelpChatResult>("/api/chat", { method: "POST", body: input }),
 
   profile: (token: string) => request<ProfileResponse>("/api/profile", { token }),
+
+  verifyDigitalId: (userId: string) =>
+    request<DigitalIdVerification>(`/api/verify/${encodeURIComponent(userId)}`),
 
   updateProfile: (token: string, input: ProfileInput) =>
     request<ProfileResponse>("/api/profile", { method: "PATCH", body: input, token }),
@@ -881,33 +698,9 @@ export const api = {
   matches: (params: { status?: string; tournamentId?: string } = {}) =>
     request<MatchSummary[]>(`/api/matches${queryString(params)}`),
 
-  match: (id: string) => request<MatchDetail>(`/api/matches/${id}`),
+  match: (id: string) => request<MatchSummary>(`/api/matches/${id}`),
 
   teams: () => request<Team[]>("/api/teams"),
-
-  playerStatsList: (params: {
-    tournamentId?: string;
-    teamId?: string;
-    role?: string;
-    q?: string;
-    sort?: string;
-    limit?: number;
-  } = {}) =>
-    request<PlayerStats[]>(
-      `/api/players/stats${queryString({
-        tournamentId: params.tournamentId,
-        teamId: params.teamId,
-        role: params.role,
-        q: params.q,
-        sort: params.sort,
-        limit: params.limit ? String(params.limit) : undefined,
-      })}`,
-    ),
-
-  playerStats: (id: string, tournamentId?: string) =>
-    request<PlayerStatsDetail>(`/api/players/${id}/stats${queryString({ tournamentId })}`),
-
-  myPlayerStats: (token: string) => request<PlayerStatsDetail>("/api/players/me/stats", { token }),
 
   players: () => request<Player[]>("/api/players"),
 
@@ -956,28 +749,6 @@ export const api = {
 
   deleteMatch: (token: string, id: string) =>
     request<{ id: string }>(`/api/matches/${id}`, { method: "DELETE", token }),
-
-  scoringMatches: (token: string) => request<MatchSummary[]>("/api/scoring/matches", { token }),
-
-  scoringMatch: (token: string, id: string) => request<ScoringState>(`/api/scoring/matches/${id}`, { token }),
-
-  startScoring: (token: string, id: string, input: { tossWinnerTeamId: string; tossDecision: "bat" | "bowl" }) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/start`, { method: "POST", body: input, token }),
-
-  setScoringPlayers: (token: string, id: string, input: ScoringPlayersInput) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/players`, { method: "POST", body: input, token }),
-
-  endInnings: (token: string, id: string) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/end-innings`, { method: "POST", body: {}, token }),
-
-  recordBall: (token: string, id: string, input: ScoringBallInput) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/balls`, { method: "POST", body: input, token }),
-
-  undoBall: (token: string, id: string) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/balls/undo`, { method: "POST", body: {}, token }),
-
-  completeMatch: (token: string, id: string, input: { winnerTeamId?: string | null; resultText?: string }) =>
-    request<ScoringState>(`/api/scoring/matches/${id}/complete`, { method: "POST", body: input, token }),
 
   venues: () => request<Venue[]>("/api/venues"),
 
@@ -1073,20 +844,7 @@ export const api = {
   standings: (tournamentId: string) =>
     request<Standing[]>(`/api/standings${queryString({ tournamentId })}`),
 
-  leaderboards: (tournamentId?: string) =>
-    request<Leaderboards>(`/api/standings/leaders${queryString({ tournamentId })}`),
-
   users: (token: string) => request<AdminUser[]>("/api/users", { token }),
-
-  scorerAssignments: (token: string) => request<ScorerAssignment[]>("/api/scorer-assignments", { token }),
-
-  createScorerAssignment: (
-    token: string,
-    input: { userId: string; tournamentId?: string; matchId?: string },
-  ) => request<ScorerAssignment>("/api/scorer-assignments", { method: "POST", body: input, token }),
-
-  deleteScorerAssignment: (token: string, id: string) =>
-    request<{ id: string }>(`/api/scorer-assignments/${id}`, { method: "DELETE", token }),
 
   profileEditRequests: (token: string) =>
     request<ProfileEditRequest[]>("/api/users/profile-edit-requests", { token }),

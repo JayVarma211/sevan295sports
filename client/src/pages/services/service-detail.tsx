@@ -110,7 +110,7 @@ export function ServiceDetailPage() {
               <p>{service.description}</p>
               <p>
                 We begin with your schedule, player tier and venue footprint, then handle fixture scheduling, umpiring,
-                scoring and post-tournament reporting.
+                match-day operations and post-tournament reporting.
               </p>
             </div>
 

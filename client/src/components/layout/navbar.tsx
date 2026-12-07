@@ -335,7 +335,7 @@ function UserMenu() {
             >
               My dashboard
             </Link>
-            {user.roles.some((item) => ["super_admin", "tournament_admin", "scorer"].includes(item)) ? (
+            {user.roles.some((item) => ["super_admin", "tournament_admin"].includes(item)) ? (
               <Link
                 to="/admin"
                 className="block px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface"
@@ -377,11 +377,11 @@ export function Navbar() {
 
       if (currentY <= 48 || mobileOpen) {
         setHeaderHidden(false);
-      } else if (currentY < lastScrollY.current - 6) {
-        // Scrolling up -> hide header
-        setHeaderHidden(true);
       } else if (currentY > lastScrollY.current + 6) {
-        // Scrolling down -> show header
+        // Scrolling down -> move the header up and out of view
+        setHeaderHidden(true);
+      } else if (currentY < lastScrollY.current - 6) {
+        // Scrolling up -> bring the header back
         setHeaderHidden(false);
       }
 

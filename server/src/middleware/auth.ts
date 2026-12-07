@@ -43,4 +43,3 @@ export function requireRoles(...allowed: string[]): MiddlewareHandler<AppEnv> {
 }
 
 export const ADMIN_ROLES = ["super_admin", "tournament_admin"] as const;
-export const OPERATIONS_ROLES = ["super_admin", "tournament_admin", "scorer"] as const;

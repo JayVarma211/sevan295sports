@@ -41,7 +41,7 @@ export function ServicesPage() {
       <PageHero
         eyebrow="What We Do"
         title="Our Services"
-        description="End-to-end cricket event operations — from fixture scheduling and ground management to live ball-by-ball scoring."
+        description="End-to-end cricket event operations — from fixture scheduling and ground management to match-day delivery."
         backgroundImage={editorialCricketImage(2)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Our Services" }]}
       >
@@ -56,7 +56,7 @@ export function ServicesPage() {
           <SectionHeading
             eyebrow="Service lines"
             title="Built around how cricket actually runs"
-            description="Choose a single discipline or hand over the entire season — officiating, grounds, live scoring and broadcast."
+            description="Choose a single discipline or hand over the entire season — officiating, grounds, production and broadcast."
           />
 
           <StaggerGroup className="grid gap-6 md:grid-cols-2">
@@ -145,7 +145,7 @@ export function ServicesPage() {
           <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
             <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-ink" />
-              Every tournament package includes live ball-by-ball scoring, public scorecards and a dedicated match centre.
+              Every tournament package includes structured fixtures, public schedules, team registration and match-day operations.
             </p>
             <Link to="/contact" className={buttonStyles({ size: "md" })}>
               Get a quote

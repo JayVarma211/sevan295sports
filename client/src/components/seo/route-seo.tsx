@@ -31,7 +31,7 @@ const routes: Record<string, RouteEntry> = {
   },
   "/about/careers": {
     title: "Careers",
-    description: "Build your career with ACTICOS Sports and Events. Explore opportunities in cricket operations, scoring and event management.",
+    description: "Build your career with ACTICOS Sports and Events. Explore opportunities in cricket operations and event management.",
   },
   "/services": {
     title: "Our Services",
@@ -39,7 +39,7 @@ const routes: Record<string, RouteEntry> = {
   },
   "/services/corporate-sports-events": {
     title: "Corporate Sports Events",
-    description: "Corporate cricket tournaments and company sports events with live scoring, fixtures and team management by ACTICOS.",
+    description: "Corporate cricket tournaments and company sports events with fixtures and team management by ACTICOS.",
   },
   "/services/community-sports-events": {
     title: "Community Sports Events",
@@ -55,7 +55,7 @@ const routes: Record<string, RouteEntry> = {
   },
   "/bapl": {
     title: "BAPL — Bharat Army Premier League",
-    description: "BAPL corporate and open cricket leagues managed by ACTICOS Sports and Events, with fixtures, teams and live scoring.",
+    description: "BAPL corporate and open cricket leagues managed by ACTICOS Sports and Events, with fixtures and teams.",
   },
   "/bapl/tournaments": {
     title: "BAPL Tournaments & Leagues",
@@ -89,7 +89,7 @@ const routes: Record<string, RouteEntry> = {
   },
   "/dashboard": {
     title: "My Dashboard",
-    description: "Your ACTICOS player dashboard with matches, teams, tournaments and cricket statistics.",
+    description: "Your ACTICOS dashboard with matches, teams, tournaments and your digital ID card.",
     noIndex: true,
   },
   "/dashboard/profile": {
@@ -106,7 +106,15 @@ const routes: Record<string, RouteEntry> = {
 
 export function RouteSeo() {
   const { pathname } = useLocation();
-  const entry = routes[pathname];
+  const entry =
+    routes[pathname] ??
+    (pathname.startsWith("/verify/")
+      ? {
+          title: "Digital ID Verification",
+          description: "Verify an ACTICOS Sports and Events digital member ID card.",
+          noIndex: true,
+        }
+      : undefined);
 
   useSeo({
     enabled: Boolean(entry),

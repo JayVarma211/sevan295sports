@@ -48,7 +48,7 @@ export function AdminLoginPage() {
     <AuthShell
       eyebrow="Admin access"
       title="Admin login"
-      subtitle="Secure entry point for tournament admins, scorers and operations staff."
+      subtitle="Secure entry point for tournament admins and operations staff."
       footer={
         <div className="space-y-2">
           <p>

@@ -319,7 +319,7 @@ export const processSteps = [
   },
   {
     title: "Execute",
-    description: "Dedicated operations captains run match days smoothly from toss to presentation.",
+    description: "Dedicated operations captains run match days smoothly from check-in to presentation.",
   },
   {
     title: "Deliver",

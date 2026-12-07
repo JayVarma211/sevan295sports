@@ -26,19 +26,19 @@ const SYSTEM_PROMPT = [
 const GENERAL_PROMPT = [
   "You are a helpful assistant embedded on the ACTICOS Sports website.",
   "Answer harmless general questions briefly and accurately.",
-  "ACTICOS is a cricket tournament management and live scoring platform.",
-  "You can help with tournament registration, team join requests, live scores, match centre, YouTube links, scorer access, cricket scoring, profiles, stats, news and events.",
+  "ACTICOS is a cricket tournament management and sports events platform.",
+  "You can help with tournament registration, team join requests, digital ID cards, profiles, news, events and admin workflows.",
   "Never claim ACTICOS sells equipment, products, offers or services outside that list.",
   "Never invent ACTICOS prices, policies, tournament rules or user data.",
   "If the user asks for an ACTICOS-specific detail you do not know, say you do not have the exact answer and recommend the Contact page.",
-  "After a general answer, offer help with ACTICOS tournaments, live scores, scoring or team features.",
+  "After a general answer, offer help with ACTICOS tournaments, teams, registration or digital ID cards.",
   "Use short paragraphs without markdown formatting.",
   "Reply in the same language as the user when possible (English, Hindi or Hinglish).",
 ].join(" ");
 
 function fallbackAnswer(docs: HelpDoc[]): string {
   if (docs.length === 0) {
-    return "I’m here to help with ACTICOS tournaments, live scores, scorer access and cricket scoring. I couldn’t match that to a specific help article. Try asking about one of those, or use the Contact page for direct support.";
+    return "I’m here to help with ACTICOS tournaments, teams, registration and digital ID cards. I couldn’t match that to a specific help article. Try asking about one of those, or use the Contact page for direct support.";
   }
   return docs[0].answer;
 }
@@ -77,9 +77,9 @@ function casualReply(message: string): CasualReply | null {
   if (words.length <= 5 && /^(hi|hii|hiii|hey|heyy|hello|helloo|hlo|namaste|namaskar)\b/.test(normalized)) {
     return {
       answer:
-        "Hey! I’m the ACTICOS help assistant. Ask me about tournaments, live scores, YouTube links, scorer access or cricket scoring. What would you like to know?",
+        "Hey! I’m the ACTICOS help assistant. Ask me about tournaments, team registration, your digital ID card or upcoming events. What would you like to know?",
       links: [
-        { label: "Live scores", href: "/live" },
+        { label: "My dashboard", href: "/dashboard" },
         { label: "Browse tournaments", href: "/tournaments" },
         { label: "Contact support", href: "/contact" },
       ],
@@ -90,9 +90,9 @@ function casualReply(message: string): CasualReply | null {
   if (words.length <= 3 && /^good (morning|afternoon|evening)$/.test(normalized)) {
     return {
       answer:
-        "Hello! I’m here to help with ACTICOS tournaments, live scores, scorer access and cricket scoring. Ask me anything about those.",
+        "Hello! I’m here to help with ACTICOS tournaments, teams, registration and digital ID cards. Ask me anything about those.",
       links: [
-        { label: "Live scores", href: "/live" },
+        { label: "My dashboard", href: "/dashboard" },
         { label: "Browse tournaments", href: "/tournaments" },
       ],
       source: "greeting",
@@ -102,9 +102,9 @@ function casualReply(message: string): CasualReply | null {
   if (words.length <= 4 && /^(bye|byee|goodbye|goodnight|see you|see ya)\b/.test(normalized)) {
     return {
       answer:
-        "Goodbye! If you need help with tournaments, live scores or scoring later, I’m here.",
+        "Goodbye! If you need help with tournaments, teams or your digital ID card later, I’m here.",
       links: [
-        { label: "Live scores", href: "/live" },
+        { label: "My dashboard", href: "/dashboard" },
         { label: "Contact support", href: "/contact" },
       ],
       source: "farewell",
@@ -114,9 +114,9 @@ function casualReply(message: string): CasualReply | null {
   if (words.length <= 4 && /^(thanks|thank|thx|ok|okay|great|cool)\b/.test(normalized)) {
     return {
       answer:
-        "You’re welcome! If you need anything else about matches, scoring or tournaments, just ask.",
+        "You’re welcome! If you need anything else about tournaments, teams or your ID card, just ask.",
       links: [
-        { label: "Live scores", href: "/live" },
+        { label: "My dashboard", href: "/dashboard" },
         { label: "Contact support", href: "/contact" },
       ],
       source: "thanks",

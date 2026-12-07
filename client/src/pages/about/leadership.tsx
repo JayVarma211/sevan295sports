@@ -16,7 +16,7 @@ export function LeadershipPage() {
       <PageHero
         eyebrow="About Us"
         title="Leadership Team"
-        description="Operators, cricket administrators and engineers running every fixture and scorecard with precision."
+        description="Operators, cricket administrators and engineers running every fixture and registration with precision."
         backgroundImage={editorialCricketImage(5)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Leadership Team" }]}
       />
@@ -53,7 +53,7 @@ export function LeadershipPage() {
             <div>
               <h3 className="font-display text-2xl font-bold text-ink">Want to build with us?</h3>
               <p className="mt-1 text-sm text-ink-soft">
-                We are always looking for operators, scorers and engineers who care about the details.
+                We are always looking for operators, analysts and engineers who care about the details.
               </p>
             </div>
             <Link to="/about/careers" className={buttonStyles({ size: "md" })}>

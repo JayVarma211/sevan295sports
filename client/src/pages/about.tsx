@@ -53,11 +53,11 @@ export function AboutPage() {
             <SectionHeading
               eyebrow="Our story"
               title="From local grounds to a national platform"
-              description="ACTICOS Sports and Events started with a simple frustration: great Mumbai cricket was being run on spreadsheets and chat threads. We built the operations and scoring backbone to change that."
+              description="ACTICOS Sports and Events started with a simple frustration: great Mumbai cricket was being run on spreadsheets and chat threads. We built the operations backbone to change that."
             />
             <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
               Today we work with clubs, academies, corporates and communities across 25+ cities — handling fixtures,
-              venues, certified officials, live scoring and the digital experience around every match.
+              venues, certified officials, match-day operations and the digital experience around every match.
             </p>
             <ul className="mt-6 space-y-3">
               {checkpoints.map((point) => (
@@ -121,7 +121,7 @@ export function AboutPage() {
           <SectionHeading
             eyebrow="What drives us"
             title="Values that show up on match day"
-            description="Not posters on a wall — the standards we enforce on every fixture, scorecard and partnership."
+            description="Not posters on a wall — the standards we enforce on every fixture, registration and partnership."
           />
           <StaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {aboutValues.map((value, index) => {
@@ -147,7 +147,7 @@ export function AboutPage() {
           <SectionHeading
             eyebrow="Leadership"
             title="The people behind the platform"
-            description="A cricket-obsessed team running operations, scoring technology and match-day logistics."
+            description="A cricket-obsessed team running operations, technology and match-day logistics."
             action={
               <Link
                 to="/about/leadership"

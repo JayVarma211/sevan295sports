@@ -78,7 +78,7 @@ export function CareersPage() {
               <p className="font-display text-xl font-bold text-ink">No open roles right now</p>
               <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
                 We are not hiring for a specific position at the moment, but we are always glad to meet operators,
-                scorers and engineers who care about live sport.
+                analysts and engineers who care about live sport.
               </p>
               <Link to="/contact" className={buttonStyles({ size: "md", className: "mt-5" })}>
                 Send your profile

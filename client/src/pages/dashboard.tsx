@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  BarChart3,
   CalendarDays,
   LogOut,
   MapPin,
@@ -28,7 +27,6 @@ import {
   type MatchSummary,
   type MyTournament,
   type Player,
-  type PlayerStatsDetail,
   type Team as ApiTeam,
   type Tournament as ApiTournament,
 } from "@/lib/api";
@@ -43,7 +41,6 @@ export function DashboardPage() {
   const [teams, setTeams] = useState<ApiTeam[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [myTournaments, setMyTournaments] = useState<MyTournament[]>([]);
-  const [myStats, setMyStats] = useState<PlayerStatsDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -56,17 +53,15 @@ export function DashboardPage() {
     setError(null);
 
     const myTournamentRequest = token ? api.myTournaments(token).catch(() => []) : Promise.resolve([]);
-    const myStatsRequest = token ? api.myPlayerStats(token).catch(() => null) : Promise.resolve(null);
 
-    Promise.all([api.tournaments(), api.matches(), api.teams(), api.players(), myTournamentRequest, myStatsRequest])
-      .then(([nextTournaments, nextMatches, nextTeams, nextPlayers, nextMyTournaments, nextMyStats]) => {
+    Promise.all([api.tournaments(), api.matches(), api.teams(), api.players(), myTournamentRequest])
+      .then(([nextTournaments, nextMatches, nextTeams, nextPlayers, nextMyTournaments]) => {
         if (!active) return;
         setTournaments(nextTournaments);
         setMatches(nextMatches);
         setTeams(nextTeams);
         setPlayers(nextPlayers);
         setMyTournaments(nextMyTournaments);
-        setMyStats(nextMyStats);
       })
       .catch((caught) => {
         if (active) setError(caught instanceof Error ? caught.message : "Unable to load your dashboard.");
@@ -151,51 +146,6 @@ export function DashboardPage() {
                 );
               })}
             </div>
-
-            {myStats ? (
-              <div className="rounded-2xl border border-line bg-white p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-soft">
-                      <BarChart3 className="h-4 w-4 text-ink" />
-                      My cricket stats
-                    </p>
-                    <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">
-                      {myStats.player.playerName}
-                    </h2>
-                    <p className="mt-1 text-xs text-ink-soft">
-                      {myStats.player.teamName ?? "Free agent"} · {roleLabel(myStats.player.role)}
-                    </p>
-                  </div>
-                  <Link to="/dashboard/profile" className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
-                    My profile
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  {[
-                    ["Matches", myStats.player.matches],
-                    ["Runs", myStats.player.runs],
-                    ["Average", myStats.player.average > 0 ? myStats.player.average.toFixed(2) : "—"],
-                    ["Strike rate", myStats.player.strikeRate > 0 ? myStats.player.strikeRate.toFixed(1) : "—"],
-                    ["Wickets", myStats.player.wickets],
-                  ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-line bg-surface px-3 py-3 text-center">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
-                      <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-ink">{value}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : !loading ? (
-              <div className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-ink-soft">
-                <p className="font-display text-lg font-bold text-ink">Player stats not linked yet</p>
-                <p className="mt-1">Complete your player profile to sync your matches, runs and wickets here.</p>
-                <Link to="/dashboard/profile" className={buttonStyles({ size: "sm", className: "mt-4" })}>
-                  Complete profile
-                </Link>
-              </div>
-            ) : null}
 
             {loading ? (
               <div className="space-y-4">
@@ -463,7 +413,7 @@ export function DashboardPage() {
               </div>
             </div>
 
-            {user.roles.some((role) => ["super_admin", "tournament_admin", "scorer"].includes(role)) ? (
+            {user.roles.some((role) => ["super_admin", "tournament_admin"].includes(role)) ? (
               <Link
                 to="/admin"
                 className="flex items-center gap-3 rounded-2xl border border-line bg-white p-5 transition hover:border-ink"
@@ -473,7 +423,7 @@ export function DashboardPage() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-ink">Admin dashboard</p>
-                  <p className="text-xs text-ink-soft">Manage tournaments and scoring.</p>
+                  <p className="text-xs text-ink-soft">Manage tournaments and schedules.</p>
                 </div>
                 <ArrowRight className="ml-auto h-4 w-4 text-ink-soft" />
               </Link>

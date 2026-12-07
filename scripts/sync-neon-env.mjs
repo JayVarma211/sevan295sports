@@ -41,10 +41,8 @@ const updated = text
   .replace(/^DATABASE_URL_UNPOOLED=.*$/m, `DATABASE_URL_UNPOOLED=${direct}`);
 fs.writeFileSync(envLocalPath, updated);
 
-const realtimeUrl = get("NEON_REALTIME_URL");
-if (realtimeUrl) {
-  const clientEnv = `VITE_API_URL=http://localhost:8790\nVITE_NEON_REALTIME_URL=${realtimeUrl}\n`;
-  fs.writeFileSync(clientEnvPath, clientEnv);
+if (fs.existsSync(path.dirname(clientEnvPath))) {
+  fs.writeFileSync(clientEnvPath, "VITE_API_URL=http://localhost:8790\n");
 }
 
-console.log(`[neon:sync] .env.local now targets ${databaseName}; client/.env updated with the public Realtime URL.`);
+console.log(`[neon:sync] .env.local now targets ${databaseName}; client/.env points at the local API.`);

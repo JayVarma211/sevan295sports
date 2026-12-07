@@ -2,9 +2,9 @@ import { useEffect } from "react";
 
 export const SITE_URL = "https://acticossportsandevents.com";
 export const SITE_NAME = "ACTICOS Sports and Events";
-export const DEFAULT_TITLE = "ACTICOS Sports and Events | Cricket Tournament & Live Scoring";
+export const DEFAULT_TITLE = "ACTICOS Sports and Events | Cricket Tournaments & Sports Events";
 export const DEFAULT_DESCRIPTION =
-  "ACTICOS Sports and Events organizes cricket tournaments and sports events across India, with live ball-by-ball scoring, team management, player statistics and league fixtures.";
+  "ACTICOS Sports and Events organises cricket tournaments and sports events across India, with team registration, fixtures, league tables and player profiles.";
 
 type SeoOptions = {
   title?: string;

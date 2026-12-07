@@ -76,7 +76,7 @@ const whatWeDoCards: {
   },
   {
     title: "Venue & Match-Day Ops",
-    description: "Curated grounds, certified umpires, live scoring, and on-ground captains.",
+    description: "Curated grounds, certified umpires, fixtures, and on-ground captains.",
     icon: MapPin,
     image: EDITORIAL_PHOTOS.venueOperations,
     alt: "Match-ready cricket pitch stumps and leather ball",

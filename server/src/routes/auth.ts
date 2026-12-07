@@ -19,7 +19,7 @@ const authRateLimit = rateLimit({ prefix: "auth", max: 20, windowMs: 15 * 60 * 1
 authRoutes.get("/roles", async (c) => {
   const db = createDb(c.env.DB);
   const rows = await db.select().from(roles).execute();
-  return c.json({ success: true, data: rows });
+  return c.json({ success: true, data: rows.filter((role) => role.key !== "scorer") });
 });
 
 authRoutes.post("/register", authRateLimit, zValidator("json", registerSchema), async (c) => {

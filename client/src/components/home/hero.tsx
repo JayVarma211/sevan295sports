@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -6,6 +7,8 @@ import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EDITORIAL_PHOTOS } from "@/lib/tournament-images";
 import { Counter, EASE_EDITORIAL, MaskedWords, Reveal } from "@/motion";
+
+const HERO_VIDEO = "/videos/hero-bg.mp4";
 
 const heroMetrics = [
   { value: 150, suffix: "+", label: "Events Delivered" },
@@ -16,6 +19,36 @@ const heroMetrics = [
 
 export function Hero() {
   const reduceMotion = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Muted autoplay is allowed by browsers, but some need an explicit play()
+    // call after hydration. If playback is still blocked, start it on the
+    // first interaction so the video never silently stays on the poster.
+    video.muted = true;
+    const tryPlay = () => {
+      void video.play().catch(() => undefined);
+    };
+    const onInteraction = () => {
+      tryPlay();
+      cleanup();
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", onInteraction);
+      window.removeEventListener("touchstart", onInteraction);
+      window.removeEventListener("keydown", onInteraction);
+    };
+
+    tryPlay();
+    window.addEventListener("pointerdown", onInteraction);
+    window.addEventListener("touchstart", onInteraction);
+    window.addEventListener("keydown", onInteraction);
+
+    return cleanup;
+  }, []);
 
   return (
     <section className="relative isolate flex flex-col justify-between overflow-hidden border-b border-white/10 bg-ink text-white">
@@ -27,6 +60,24 @@ export function Hero() {
         transition={{ duration: 1.25, ease: EASE_EDITORIAL }}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
+
+      <video
+        ref={videoRef}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster={EDITORIAL_PHOTOS.heroStadium}
+        aria-hidden="true"
+        tabIndex={-1}
+        disablePictureInPicture
+        onCanPlay={(event) => void event.currentTarget.play().catch(() => undefined)}
+        onLoadedData={(event) => void event.currentTarget.play().catch(() => undefined)}
+      >
+        <source src={HERO_VIDEO} type="video/mp4" />
+      </video>
 
       <div
         aria-hidden

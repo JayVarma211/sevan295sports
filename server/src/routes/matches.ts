@@ -2,14 +2,11 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
-import { z } from "zod";
 
 import { createDb } from "../db/client.js";
-import { matchEvents, matchPeriods, matches, scorecards, teams, venues } from "../db/schema.js";
+import { matches, teams, venues } from "../db/schema.js";
 import { logAudit } from "../lib/audit.js";
-import { broadcastMatchUpdate } from "../lib/realtime.js";
 import { matchCreateSchema, matchUpdateSchema } from "../lib/schemas.js";
-import { nowIso } from "../lib/slug.js";
 import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
 import type { AppEnv } from "../types.js";
 
@@ -17,12 +14,6 @@ export const matchRoutes = new Hono<AppEnv>();
 
 const homeTeams = alias(teams, "home_teams");
 const awayTeams = alias(teams, "away_teams");
-
-const eventSchema = z.object({
-  eventType: z.string().min(1).max(60),
-  periodId: z.string().optional(),
-  payload: z.unknown().optional(),
-});
 
 function matchSelection() {
   return {
@@ -75,17 +66,7 @@ matchRoutes.get("/:id", async (c) => {
     return c.json({ success: false, error: { message: "Match not found" } }, 404);
   }
 
-  const periods = await db.select().from(matchPeriods).where(eq(matchPeriods.matchId, id)).execute();
-  const events = await db
-    .select()
-    .from(matchEvents)
-    .where(eq(matchEvents.matchId, id))
-    .orderBy(desc(matchEvents.createdAt))
-    .limit(100)
-    .execute();
-  const cards = await db.select().from(scorecards).where(eq(scorecards.matchId, id)).execute();
-
-  return c.json({ success: true, data: { ...match, periods, events, scorecards: cards } });
+  return c.json({ success: true, data: match });
 });
 
 matchRoutes.post(
@@ -163,7 +144,6 @@ matchRoutes.patch(
       return c.json({ success: false, error: { message: "Match not found" } }, 404);
     }
 
-    await broadcastMatchUpdate(c.env, id);
     return c.json({ success: true, data: result });
   },
 );
@@ -186,45 +166,3 @@ matchRoutes.delete("/:id", requireAuth, requireRoles(...ADMIN_ROLES), async (c) 
 
   return c.json({ success: true, data: deleted });
 });
-
-matchRoutes.post(
-  "/:id/events",
-  requireAuth,
-  requireRoles(...ADMIN_ROLES),
-  zValidator("json", eventSchema),
-  async (c) => {
-    const id = c.req.param("id");
-    const payload = c.req.valid("json");
-    const db = createDb(c.env.DB);
-    const user = c.get("user");
-
-    const match = await db.select({ id: matches.id }).from(matches).where(eq(matches.id, id)).limit(1).then((rows) => rows[0]);
-    if (!match) {
-      return c.json({ success: false, error: { message: "Match not found" } }, 404);
-    }
-
-    const eventId = crypto.randomUUID();
-    const result = await db.transaction(async (tx) => {
-      const t = tx as unknown as typeof db;
-      const [created] = await t
-        .insert(matchEvents)
-        .values({
-          id: eventId,
-          matchId: id,
-          periodId: payload.periodId ?? null,
-          eventType: payload.eventType,
-          payload: payload.payload === undefined ? null : JSON.stringify(payload.payload),
-          createdBy: user.id,
-        })
-        .returning({ ...getTableColumns(matchEvents), txid: sql<string>`pg_current_xact_id()::text` });
-
-      await t.update(matches).set({ status: "live", startedAt: nowIso() }).where(eq(matches.id, id));
-      await logAudit(t, user.id, "score_event", "match", id, { eventType: payload.eventType });
-      const { txid, ...event } = created;
-      return { ...event, txid };
-    });
-    await broadcastMatchUpdate(c.env, id);
-
-    return c.json({ success: true, data: result }, 201);
-  },
-);

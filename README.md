@@ -1,6 +1,6 @@
 # ACTICOS Sports and Events
 
-Cricket tournament management, live scoring and player/team registration platform.
+Cricket tournament management, sports events and player/team registration platform.
 
 ## Stack
 
@@ -8,7 +8,6 @@ Cricket tournament management, live scoring and player/team registration platfor
 - **Server:** Node.js, Express, TypeScript
 - **Database:** Neon Postgres, accessed with Drizzle ORM and `node-postgres`
 - **Auth:** JWT with role-based access
-- **Realtime:** Neon Realtime live queries, with native WebSocket (`ws`) and polling fallback
 
 ## Features
 
@@ -16,12 +15,10 @@ Cricket tournament management, live scoring and player/team registration platfor
 - Public tournament directory, team directory and player profiles
 - Team join requests with admin approval
 - Tournament registration requests with admin approval
-- Scorer role with tournament/match access assigned by superadmin
-- Ball-by-ball live scoring, full scorecards and points tables
-- Live score updates over Neon Realtime, with WebSocket and polling fallback
-- Dynamic standings, leaderboards and match centre
+- Digital member ID cards with a unique QR code per account and public verification
+- Team points tables for leagues
 - News and events management
-- Player profiles, ID cards and profile edit requests
+- Player profiles and profile edit requests
 - Admin dashboard, users/roles, fees, inquiries and audit logs
 
 ## Project Structure
@@ -30,15 +27,12 @@ Cricket tournament management, live scoring and player/team registration platfor
 
 ```text
 client/   React/Vite public site and admin console
-server/   Express API, Neon Postgres schema and realtime server
+server/   Express API and Neon Postgres schema
 ```
 
-## Scoring Access
+## Digital ID and QR verification
 
-1. Superadmin assigns the **Scorer** role from **Users & Roles**.
-2. Superadmin assigns the scorer to a tournament or a single match from **Scorer Access** (`/admin/scorers`).
-3. The scorer logs in at `/admin/login` and uses **Scoring** (`/admin/scoring`).
-4. Public viewers receive live score updates over Neon Realtime, with native WebSocket and polling fallback.
+Every registered account gets a stable member ID derived from its user ID. Open **Dashboard → My ID Card** to print or save the pass. The QR code is unique per account and opens the public `/verify/<userId>` page, which shows only the member name, member ID, role and active status.
 
 ## Run Everything
 
@@ -111,33 +105,6 @@ npm run db:seed       # seed base data
 
 Use the pooled `DATABASE_URL` for the application and the direct `DATABASE_URL_UNPOOLED` for migrations. `npm run db:push` remains available for disposable local databases only.
 
-## Neon Realtime
-
-Realtime is enabled on the linked branch through `neon.ts`. To provision it and pull the server-only variables:
-
-```bash
-neon deploy --no-env-pull
-neon env pull --service postgres --service realtime
-npm run neon:sync
-```
-
-`npm run neon:sync` keeps `DATABASE_URL`/`DATABASE_URL_UNPOOLED` pointed at the app database (`Sevan295`) and writes the public Realtime URL to `client/.env`. Never place the secret in a `VITE_` variable.
-
-```text
-VITE_NEON_REALTIME_URL=wss://...
-```
-
-The server seals queries under `/api/realtime/*`; the client subscribes with `@neon/realtime/client`. Native WebSocket and polling remain active as fallbacks.
-
-A repeatable end-to-end proof is available:
-
-```bash
-cd client
-node scripts/realtime-proof.mjs
-```
-
-It subscribes to the `realtime_smoke` live query, inserts one row, and exits successfully when the subscriber receives it. The script never prints secrets, sealed capabilities or connection strings.
-
 ## Run The Client
 
 Open a second terminal:
@@ -193,7 +160,6 @@ The API is ready to run as a Vercel Serverless Function on the Node.js runtime.
 3. Add the following Environment Variables for Production and Preview:
    - `DATABASE_URL` — the Neon **pooled** (`-pooler`) connection string. The function uses a small per-instance pool (3 connections by default, override with `DB_POOL_MAX`).
    - `JWT_SECRET` — a random string of at least 32 characters. The function refuses to start in production without it.
-   - `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`, `NEON_REALTIME_DATABASE` — for live-query sealing.
    - `RESEND_API_KEY` / `BREVO_API_KEY` / `EMAIL_WEBHOOK_URL`, `MAIL_FROM`, `CONTACT_NOTIFY_EMAIL` — for outgoing email.
 4. Apply the schema before the first deploy (from your machine, using the direct URL):
 
@@ -209,7 +175,7 @@ Notes:
 
 - `server/public/` contains a minimal landing page so Vercel's static build has an output directory (`outputDirectory: "public"` in `vercel.json`). The API itself is served from `/api/*`.
 - Use the pooled connection string on Vercel. `DATABASE_URL_UNPOOLED` is only needed for local migrations.
-- Vercel does not support the native WebSocket upgrade handled by `server/src/server.ts`. Live scores continue to work through Neon Realtime plus the client polling fallback; the `/api/realtime/*` seal endpoints are deployed.
+- The API is a standard request/response Hono app and runs as a Vercel Node.js function.
 - Keep the explicit `.js` extensions on relative imports in `server/src` and `server/api`. Vercel runs the compiled function as Node ESM, which requires them; omitting them produces `FUNCTION_INVOCATION_FAILED` / `ERR_MODULE_NOT_FOUND`.
 - Vercel limits request bodies to 4.5 MB.
 - Do not rely on `AUTO_SEED` on Vercel; the function never seeds automatically.

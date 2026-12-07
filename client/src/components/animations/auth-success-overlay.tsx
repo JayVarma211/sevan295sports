@@ -99,7 +99,12 @@ export function AuthSuccessOverlay({
 
   const firstName = name.split(" ")[0] || "champion";
   const title = mode === "admin" ? "Welcome to the console" : mode === "register" ? "You're in" : "Welcome back";
-  const subtitle = mode === "admin" ? "Opening the ACTICOS admin console…" : "Taking you to your dashboard…";
+  const subtitle =
+    mode === "admin"
+      ? "Opening the ACTICOS admin console…"
+      : mode === "register"
+        ? "Your digital ID is ready…"
+        : "Taking you to your dashboard…";
 
   return (
     <div ref={scope} className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-ink text-white">

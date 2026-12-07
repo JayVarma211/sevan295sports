@@ -18,9 +18,6 @@ import { AdminMatchesPage } from "@/pages/admin/matches";
 import { AdminNewsPage } from "@/pages/admin/news";
 import { AdminPlayersPage } from "@/pages/admin/players";
 import { AdminRegistrationsPage } from "@/pages/admin/registrations";
-import { AdminScorersPage } from "@/pages/admin/scorers";
-import { AdminScoringPage } from "@/pages/admin/scoring";
-import { AdminScoringMatchPage } from "@/pages/admin/scoring-match";
 import { AdminTeamsPage } from "@/pages/admin/teams";
 import { AdminTournamentsPage } from "@/pages/admin/tournaments";
 import { AdminUsersPage } from "@/pages/admin/users";
@@ -43,6 +40,7 @@ import { ServicesPage } from "@/pages/services";
 import { TeamsPage } from "@/pages/teams";
 import { TournamentDetailPage } from "@/pages/tournament-detail";
 import { TournamentsPage } from "@/pages/tournaments";
+import { VerifyIdPage } from "@/pages/verify-id";
 
 export default function App() {
   return (
@@ -62,10 +60,7 @@ export default function App() {
         <Route path="players" element={<AdminPlayersPage />} />
         <Route path="teams" element={<AdminTeamsPage />} />
         <Route path="matches" element={<AdminMatchesPage />} />
-        <Route path="scoring" element={<AdminScoringPage />} />
-        <Route path="scoring/:matchId" element={<AdminScoringMatchPage />} />
         <Route path="registrations" element={<AdminRegistrationsPage />} />
-        <Route path="scorers" element={<AdminScorersPage />} />
         <Route path="fees" element={<AdminFeesPage />} />
         <Route path="images" element={<AdminImagesPage />} />
         <Route path="news" element={<AdminNewsPage />} />
@@ -99,6 +94,7 @@ export default function App() {
         <Route path="news/:slug" element={<NewsDetailPage />} />
         <Route path="events/:slug" element={<EventDetailPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="verify/:userId" element={<VerifyIdPage />} />
 
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />

@@ -67,7 +67,7 @@ export function AdminAuditPage() {
       <AdminPageHeader
         eyebrow="System"
         title="Audit Logs"
-        description="Review administrative and scoring changes across the platform."
+        description="Review administrative changes across the platform."
         actions={
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
@@ -101,7 +101,7 @@ export function AdminAuditPage() {
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
             <p className="font-display text-2xl font-bold text-ink">No audit entries</p>
-            <p className="mt-2 text-sm text-ink-soft">Admin and scoring actions will appear here.</p>
+            <p className="mt-2 text-sm text-ink-soft">Administrative actions will appear here.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

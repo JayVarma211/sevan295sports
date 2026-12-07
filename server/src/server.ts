@@ -1,14 +1,12 @@
 import { createServer } from "node:http";
 
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from "express";
-import { WebSocketServer } from "ws";
 
 import { serverConfig } from "./config.js";
 import { createPool } from "./db/client.js";
 import { seedDatabase } from "./db/seed.js";
 import { assertSecureConfig, createBindings } from "./env.js";
 import { apiApp } from "./index.js";
-import { registerMatchSocket } from "./lib/realtime.js";
 
 if (!serverConfig.databaseUrl) {
   console.error("[api] DATABASE_URL is not set. Add the Neon connection string to server/.env.");
@@ -98,23 +96,6 @@ app.use(async (req, res) => {
 });
 
 const server = createServer(app);
-const webSocketServer = new WebSocketServer({ noServer: true });
-
-server.on("upgrade", (req, socket, head) => {
-  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? `localhost:${serverConfig.port}`}`);
-  const match = url.pathname.match(/^\/api\/realtime\/matches\/([^/]+)$/);
-  if (!match) {
-    socket.destroy();
-    return;
-  }
-
-  webSocketServer.handleUpgrade(req, socket, head, (ws) => {
-    const matchId = decodeURIComponent(match[1]);
-    registerMatchSocket(matchId, ws);
-    ws.send(JSON.stringify({ type: "connected" }));
-    webSocketServer.emit("connection", ws, req);
-  });
-});
 
 server.listen(serverConfig.port, () => {
   console.log(`[api] Express server running at http://localhost:${serverConfig.port}`);
@@ -123,7 +104,6 @@ server.listen(serverConfig.port, () => {
 
 function shutdown() {
   console.log("\n[api] Shutting down…");
-  webSocketServer.close();
   server.close(() => {
     void pool.end().finally(() => process.exit(0));
   });

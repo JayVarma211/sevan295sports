@@ -2,16 +2,6 @@ import { createRealtime, rawSql } from "@neon/realtime/server";
 
 import { serverConfig } from "../config.js";
 
-export type RealtimeMatchEvent = {
-  id: string;
-  match_id: string;
-  period_id: string | null;
-  event_type: string;
-  payload: string | null;
-  created_by: string | null;
-  created_at: string;
-};
-
 export type RealtimeLiveMatch = {
   id: string;
   status: string;
@@ -63,17 +53,6 @@ function createRealtimeClient() {
 }
 
 export const neonRealtime = createRealtimeClient();
-
-export function matchEventsLiveQuery(matchId: string) {
-  return rawSql<RealtimeMatchEvent>(
-    `SELECT id, match_id, period_id, event_type, payload, created_by, created_at
-     FROM match_events
-     WHERE match_id = $1
-     ORDER BY created_at DESC
-     LIMIT 100`,
-    [matchId],
-  );
-}
 
 export function liveMatchesQuery() {
   return rawSql<RealtimeLiveMatch>(
