@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-navy-200 bg-white pl-10 pr-11 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100";
+  "h-11 w-full rounded-xl border border-line bg-white pl-10 pr-11 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink";
 
 type PublicRole = "player" | "team_manager" | "fan";
 
@@ -88,7 +88,7 @@ export function RegisterPage() {
       footer={
         <p>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-flame-600 hover:text-flame-700">
+          <Link to="/login" className="font-semibold text-ink underline-offset-4 hover:underline">
             Sign in
           </Link>
         </p>
@@ -103,11 +103,11 @@ export function RegisterPage() {
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="fullName" className="mb-1.5 block text-xs font-semibold text-navy-800">
+          <label htmlFor="fullName" className="mb-1.5 block text-xs font-semibold text-ink">
             Full name
           </label>
           <div className="relative">
-            <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               id="fullName"
               required
@@ -123,11 +123,11 @@ export function RegisterPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-navy-800">
+            <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-ink">
               Email
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 id="email"
                 type="email"
@@ -141,11 +141,11 @@ export function RegisterPage() {
             </div>
           </div>
           <div>
-            <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-navy-800">
+            <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-ink">
               Phone
             </label>
             <div className="relative">
-              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 id="phone"
                 type="tel"
@@ -161,11 +161,11 @@ export function RegisterPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-navy-800">
+            <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-ink">
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -181,7 +181,7 @@ export function RegisterPage() {
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-navy-50 hover:text-navy-700"
+                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-soft transition hover:bg-surface hover:text-ink"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -196,25 +196,25 @@ export function RegisterPage() {
                         "h-1 flex-1 rounded-full",
                         index < score
                           ? score >= 3
-                            ? "bg-emerald-500"
+                            ? "bg-ink"
                             : score === 2
-                              ? "bg-amber-400"
+                              ? "bg-accent-dark"
                               : "bg-red-400"
-                          : "bg-navy-100",
+                          : "bg-line",
                       )}
                     />
                   ))}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">{strengthLabels[score]}</p>
+                <p className="mt-1 text-[11px] text-ink-soft">{strengthLabels[score]}</p>
               </div>
             ) : null}
           </div>
           <div>
-            <label htmlFor="confirmPassword" className="mb-1.5 block text-xs font-semibold text-navy-800">
+            <label htmlFor="confirmPassword" className="mb-1.5 block text-xs font-semibold text-ink">
               Confirm password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 id="confirmPassword"
                 type={showPassword ? "text" : "password"}
@@ -231,7 +231,7 @@ export function RegisterPage() {
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold text-navy-800">I am joining as</p>
+          <p className="mb-2 text-xs font-semibold text-ink">I am joining as</p>
           <div className="grid gap-2 sm:grid-cols-3">
             {roles.map((option) => (
               <button
@@ -241,25 +241,32 @@ export function RegisterPage() {
                 className={cn(
                   "rounded-xl border px-3 py-3 text-left transition",
                   role === option.value
-                    ? "border-flame-400 bg-flame-50 ring-1 ring-flame-300"
-                    : "border-navy-200 bg-white hover:border-navy-300",
+                    ? "border-ink bg-ink text-white"
+                    : "border-line bg-white text-ink hover:border-ink/40",
                 )}
               >
-                <span className={cn("block text-sm font-semibold", role === option.value ? "text-flame-800" : "text-navy-900")}>
+                <span className={cn("block text-sm font-semibold", role === option.value ? "text-accent" : "text-ink")}>
                   {option.label}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">{option.description}</span>
+                <span
+                  className={cn(
+                    "mt-0.5 block text-[11px] leading-snug",
+                    role === option.value ? "text-white/75" : "text-ink-soft",
+                  )}
+                >
+                  {option.description}
+                </span>
               </button>
             ))}
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600">
+        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
           <input
             type="checkbox"
             checked={terms}
             onChange={(event) => setTerms(event.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-navy-300 text-flame-500 focus:ring-flame-400"
+            className="mt-0.5 h-4 w-4 rounded border-line accent-ink"
           />
           I agree to the Terms &amp; Conditions and Privacy Policy.
         </label>

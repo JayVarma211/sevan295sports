@@ -23,12 +23,9 @@ const staticRoutes = [
   "/bapl",
   "/bapl/tournaments",
   "/tournaments",
-  "/players",
   "/teams",
-  "/stats",
   "/news",
   "/contact",
-  "/live",
 ];
 
 async function fetchList(path) {
@@ -57,17 +54,15 @@ const today = new Date().toISOString().slice(0, 10);
 
 for (const route of staticRoutes) add(urls, route, today);
 
-const [tournaments, leagues, players, news, events] = await Promise.all([
+const [tournaments, leagues, news, events] = await Promise.all([
   fetchList("/api/tournaments"),
   fetchList("/api/leagues"),
-  fetchList("/api/players"),
   fetchList("/api/news"),
   fetchList("/api/events"),
 ]);
 
 for (const tournament of tournaments) add(urls, tournament?.slug ? `/tournaments/${tournament.slug}` : null, today);
 for (const league of leagues) add(urls, league?.slug ? `/bapl/leagues/${league.slug}` : null, today);
-for (const player of players) add(urls, player?.id ? `/players/${player.id}` : null, today);
 for (const article of news) add(urls, article?.slug ? `/news/${article.slug}` : null, today);
 for (const event of events) add(urls, event?.slug ? `/events/${event.slug}` : null, today);
 

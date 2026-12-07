@@ -1,128 +1,151 @@
-import { ArrowRight, ArrowUpRight, CheckCircle2, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  ClipboardList,
+  Compass,
+  MapPin,
+  Plane,
+  PlayCircle,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
-import { CtaStrip } from "@/components/ui/cta-strip";
-import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { processSteps, services } from "@/lib/site-data";
-import { toneIcon } from "@/lib/tone";
+import { toneIcon, type Tone } from "@/lib/tone";
+import { editorialCricketImage } from "@/lib/tournament-images";
 import { cn } from "@/lib/utils";
+import { StaggerGroup, StaggerItem } from "@/motion";
+
+const serviceMeta: Record<string, { icon: LucideIcon; tone: Tone }> = {
+  "corporate-sports-events": { icon: Building2, tone: "flame" },
+  "community-sports-events": { icon: Users, tone: "emerald" },
+  "international-cricket-tour": { icon: Plane, tone: "sky" },
+  "domestic-cricket-tour": { icon: MapPin, tone: "amber" },
+};
+
+const processStepIcons: LucideIcon[] = [Compass, ClipboardList, PlayCircle, Award];
 
 export function ServicesPage() {
   return (
     <>
       <PageHero
-        eyebrow="What we do"
+        eyebrow="What We Do"
         title="Our Services"
-        description="End-to-end cricket event services — from the first fixture list to the final scorecard."
+        description="End-to-end cricket event operations — from fixture scheduling and ground management to live ball-by-ball scoring."
+        backgroundImage={editorialCricketImage(2)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Our Services" }]}
       >
-        <Link to="/contact" className={buttonStyles({ size: "md" })}>
+        <Link to="/contact" className={buttonStyles({ variant: "accent", size: "md" })}>
           Plan with our team
           <ArrowRight className="h-4 w-4" />
         </Link>
       </PageHero>
 
-      <section className="bg-mist py-14 lg:py-18">
+      <section className="bg-surface py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="Service lines"
             title="Built around how cricket actually runs"
-            description="Choose a single service or let us run the whole tournament, including scoring and the digital experience."
+            description="Choose a single discipline or hand over the entire season — officiating, grounds, live scoring and broadcast."
           />
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <StaggerGroup className="grid gap-6 md:grid-cols-2">
             {services.map((service) => {
-              const Icon = service.icon;
+              const meta = serviceMeta[service.slug] ?? {
+                icon: Building2,
+                tone: "amber" as Tone,
+              };
+              const Icon = meta.icon;
               return (
-                <article
-                  key={service.slug}
-                  className="home-card-light group flex flex-col rounded-2xl p-6 transition hover:-translate-y-1 sm:p-7"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <span className={cn("grid h-12 w-12 place-items-center rounded-xl ring-1", toneIcon[service.tone])}>
-                      <Icon className="h-6 w-6" strokeWidth={1.8} />
-                    </span>
-                    <span className="rounded-full bg-navy-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-navy-500">
-                      Service
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 font-display text-2xl font-bold leading-tight text-navy-900">{service.title}</h3>
-                  <p className="mt-1 text-sm font-medium text-flame-600">{service.tagline}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">{service.description}</p>
-
-                  <ul className="mt-4 space-y-2">
-                    {service.highlights.map((highlight) => (
-                      <li key={highlight} className="flex items-start gap-2 text-sm text-slate-600">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto flex items-center justify-between gap-3 pt-6">
-                    <div className="flex gap-4">
-                      {service.stats.slice(0, 2).map((stat) => (
-                        <div key={stat.label}>
-                          <p className="font-display text-lg font-bold text-navy-900">{stat.value}</p>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-500">{stat.label}</p>
-                        </div>
-                      ))}
+                <StaggerItem key={service.slug}>
+                  <article className="group flex h-full flex-col rounded-2xl border border-line bg-white p-7 transition-colors hover:border-ink/40">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className={cn("grid h-12 w-12 place-items-center rounded-xl", toneIcon[meta.tone])}>
+                        <Icon className="h-6 w-6" strokeWidth={1.8} />
+                      </span>
+                      <span className="font-display text-xs font-bold tracking-[0.12em] text-ink-soft">
+                        Division
+                      </span>
                     </div>
-                    <Link
-                      to={`/services/${service.slug}`}
-                      className="inline-flex items-center gap-1 rounded-full bg-navy-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-navy-700"
-                    >
-                      Details
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </article>
+
+                    <h3 className="mt-5 font-display text-2xl font-bold leading-tight text-ink">{service.title}</h3>
+                    <p className="mt-1 text-sm font-semibold text-ink-soft">{service.tagline}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-ink-soft">{service.description}</p>
+
+                    <ul className="mt-5 space-y-2 border-t border-line pt-4">
+                      {service.highlights.map((highlight) => (
+                        <li key={highlight} className="flex items-start gap-2.5 text-sm text-ink">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
+                          {highlight}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-6 mt-auto flex items-center justify-end border-t border-line pt-5">
+                      <Link to={`/services/${service.slug}`} className={buttonStyles({ size: "sm" })}>
+                        Details
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </article>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         </Container>
       </section>
 
-      <section className="bg-white py-14 lg:py-18">
+      <section className="border-t border-line bg-white py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="How we work"
             title="A simple, reliable process"
-            description="No black boxes. You always know what is happening and what comes next."
+            description="Clear timelines and dedicated match-day captains from initial brief to trophy presentation."
             align="center"
           />
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <div className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
               {processSteps.map((step, index) => {
-                const Icon = step.icon;
+                const Icon = processStepIcons[index % processStepIcons.length];
                 return (
-                  <div key={step.title} className="group flex flex-col justify-between p-6 transition-colors hover:bg-slate-50/70">
+                  <div
+                    key={step.title}
+                    className="group flex flex-col justify-between p-6 transition-colors hover:bg-surface"
+                  >
                     <div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="inline-flex items-center gap-2 rounded-md bg-navy-950 px-2.5 py-1 text-[11px] font-bold tracking-[0.12em] text-flame-400">
+                        <span className="inline-flex items-center gap-2 rounded-md bg-ink px-2.5 py-1 text-[11px] font-bold tracking-[0.12em] text-accent">
                           Step 0{index + 1}
                         </span>
-                        <span className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200/80 bg-slate-50 text-navy-900 transition-colors group-hover:border-brand-200 group-hover:bg-brand-50 group-hover:text-brand-700">
-                          <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
+                        <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-ink">
+                          <Icon className="h-4 w-4" strokeWidth={1.8} />
                         </span>
                       </div>
-                      <h3 className="mt-5 font-display text-lg font-bold tracking-[-0.02em] text-navy-950">{step.title}</h3>
-                      <p className="mt-2 text-xs leading-6 text-slate-600">{step.description}</p>
+                      <h3 className="mt-5 font-display text-lg font-bold tracking-[-0.02em] text-ink">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-xs leading-6 text-ink-soft">{step.description}</p>
                     </div>
-                    <div className="mt-5 h-0.5 w-8 rounded-full bg-slate-200 transition-all duration-200 group-hover:w-14 group-hover:bg-flame-500" />
+                    <div className="mt-5 h-0.5 w-8 rounded-full bg-line transition-all duration-200 group-hover:w-14 group-hover:bg-ink" />
                   </div>
                 );
               })}
             </div>
           </div>
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl bg-navy-50 p-6 sm:flex-row sm:items-center">
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-navy-800">
-              <Sparkles className="h-4 w-4 text-flame-500" />
-              Every package includes live scoring, scorecards and a public match centre.
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
+            <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+              <Sparkles className="h-4 w-4 text-ink" />
+              Every tournament package includes live ball-by-ball scoring, public scorecards and a dedicated match centre.
             </p>
             <Link to="/contact" className={buttonStyles({ size: "md" })}>
               Get a quote
@@ -134,7 +157,7 @@ export function ServicesPage() {
 
       <CtaStrip
         title="Need a custom tournament plan?"
-        description="Mix and match services, add a tour or ask us to run the entire event end to end."
+        description="Mix and match services, plan a tour or ask our operations desk to run your entire season end to end."
         primaryLabel="Contact our team"
         primaryTo="/contact"
         secondaryLabel="See BAPL"

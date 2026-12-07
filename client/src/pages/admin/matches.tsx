@@ -6,7 +6,11 @@ import {
   AdminPageHeader,
   adminCardClass,
   adminFieldClass,
+  adminFilterTabClass,
   adminLabelClass,
+  adminSearchClass,
+  adminSelectPillClass,
+  adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
@@ -84,17 +88,17 @@ function entryLabel(value: string) {
   return entryTypes.find((type) => type.value === value)?.label ?? titleCase(value);
 }
 
-function entryBadge(value: string) {
-  if (value === "practice") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
-  if (value === "other") return "bg-sky-50 text-sky-700 ring-sky-200";
-  return "bg-flame-50 text-flame-700 ring-flame-200";
+function entryTone(value: string) {
+  if (value === "practice") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (value === "other") return "border-sky-200 bg-sky-50 text-sky-700";
+  return "border-ink/15 bg-accent/25 text-ink";
 }
 
-function statusBadge(status: string) {
-  if (status === "live") return "bg-red-50 text-red-600 ring-red-200";
-  if (status === "completed") return "bg-emerald-50 text-emerald-600 ring-emerald-200";
-  if (status === "postponed" || status === "cancelled") return "bg-slate-100 text-slate-500 ring-slate-200";
-  return "bg-flame-50 text-flame-700 ring-flame-200";
+function statusTone(status: string) {
+  if (status === "live") return "border-red-200 bg-red-50 text-red-700";
+  if (status === "completed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (status === "postponed" || status === "cancelled") return "border-line bg-surface text-ink-soft";
+  return "border-ink/15 bg-accent/25 text-ink";
 }
 
 function fixtureTitle(match: MatchSummary) {
@@ -112,7 +116,6 @@ export function AdminMatchesPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState("");
@@ -127,16 +130,12 @@ export function AdminMatchesPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setError(null);
-    Promise.all([api.matches(), api.tournaments(), api.teams()])
+    Promise.all([api.matches().catch(() => []), api.tournaments().catch(() => []), api.teams().catch(() => [])])
       .then(([nextMatches, nextTournaments, nextTeams]) => {
         if (!active) return;
         setMatches(nextMatches);
         setTournaments(nextTournaments);
         setTeams(nextTeams);
-      })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load matches.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -269,13 +268,13 @@ export function AdminMatchesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1500px]">
+    <div className="mx-auto w-full max-w-[1480px]">
       <AdminPageHeader
         title="Matches & Schedule"
         description="Schedule matches, practices and custom entries with teams, venues and timing."
         actions={
           canManage ? (
-            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md", className: "px-5" })}>
+            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
               <Plus className="h-4 w-4" />
               New match / schedule
             </button>
@@ -297,15 +296,10 @@ export function AdminMatchesPage() {
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-semibold transition",
-                statusFilter === status
-                  ? "bg-navy-900 text-white shadow-sm"
-                  : "bg-white text-navy-600 ring-1 ring-navy-100 hover:bg-navy-50",
-              )}
+              className={adminFilterTabClass(statusFilter === status)}
             >
               {status === "all" ? "All" : titleCase(status)}
-              <span className={cn("ml-2 text-[11px]", statusFilter === status ? "text-white/60" : "text-slate-400")}>
+              <span className={cn("ml-2 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
                 {status === "all" ? matches.length : matches.filter((match) => match.status === status).length}
               </span>
             </button>
@@ -315,7 +309,7 @@ export function AdminMatchesPage() {
           <select
             value={tournamentFilter}
             onChange={(event) => setTournamentFilter(event.target.value)}
-            className="h-11 rounded-full border border-navy-200 bg-white px-4 text-sm text-navy-800 outline-none transition focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+            className={adminSelectPillClass}
           >
             <option value="all">All tournaments</option>
             <option value="general">General / No tournament</option>
@@ -324,13 +318,13 @@ export function AdminMatchesPage() {
             ))}
           </select>
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search fixture, team or venue"
-              className="h-11 w-full rounded-full border border-navy-200 bg-white pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+              className={adminSearchClass}
             />
           </div>
         </div>
@@ -338,63 +332,55 @@ export function AdminMatchesPage() {
 
       <div className={cn("mt-6 overflow-hidden", adminCardClass)}>
         {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
             Loading schedule…
-          </div>
-        ) : error ? (
-          <div className="p-6 text-sm text-red-700">
-            <p className="font-semibold">Could not load matches.</p>
-            <p className="mt-1 text-red-600">{error}</p>
-            <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={buttonStyles({ size: "sm", className: "mt-4" })}>
-              Try again
-            </button>
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-display text-2xl font-bold text-navy-900">No fixtures found</p>
-            <p className="mt-2 text-sm text-slate-500">Try a different filter or add a new schedule entry.</p>
+            <p className="font-display text-xl font-bold text-ink">No fixtures found</p>
+            <p className="mt-1.5 text-sm text-ink-soft">Try a different filter or add a new schedule entry.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm md:min-w-[900px]">
-              <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
+              <thead className={adminTableHeadClass}>
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Fixture / entry</th>
-                  <th className="px-3 py-3 font-semibold">Type</th>
-                  <th className="px-3 py-3 font-semibold">Tournament</th>
-                  <th className="px-3 py-3 font-semibold">Schedule</th>
-                  <th className="hidden px-3 py-3 font-semibold xl:table-cell">Location</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  {canManage ? <th className="px-5 py-3 text-right font-semibold">Actions</th> : null}
+                  <th className="px-5 py-3.5">Fixture / entry</th>
+                  <th className="px-3 py-3.5">Type</th>
+                  <th className="px-3 py-3.5">Tournament</th>
+                  <th className="px-3 py-3.5">Schedule</th>
+                  <th className="hidden px-3 py-3.5 xl:table-cell">Location</th>
+                  <th className="px-3 py-3.5">Status</th>
+                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
                 </tr>
               </thead>
-              <tbody>
-                {visible.map((match, index) => {
+              <tbody className="divide-y divide-line">
+                {visible.map((match) => {
                   const teamsLine = match.homeTeamName || match.awayTeamName ? `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}` : null;
                   const subtitle = [match.title?.trim() ? teamsLine : null, match.matchNumber].filter(Boolean).join(" · ") || match.format;
                   return (
-                    <tr key={match.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
+                    <tr key={match.id} className="transition-colors hover:bg-surface/65">
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-navy-900">{fixtureTitle(match)}</p>
-                        <p className="text-xs text-slate-400">{subtitle}</p>
+                        <p className="font-semibold text-ink">{fixtureTitle(match)}</p>
+                        <p className="text-xs text-ink-soft">{subtitle}</p>
                         {match.youtubeLiveUrl ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600 ring-1 ring-red-100">
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
                             <Youtube className="h-3 w-3" />
                             YouTube link
                           </span>
                         ) : null}
                       </td>
                       <td className="px-3 py-3.5">
-                        <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1", entryBadge(match.entryType))}>
+                        <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", entryTone(match.entryType))}>
                           {entryLabel(match.entryType)}
                         </span>
                       </td>
-                      <td className="px-3 py-3.5 text-slate-600">{tournamentName(match.tournamentId)}</td>
-                      <td className="px-3 py-3.5 text-slate-600">{scheduleLabel(match.scheduledAt)}</td>
-                      <td className="hidden px-3 py-3.5 text-slate-600 xl:table-cell">{match.location ?? match.venueName ?? "TBA"}</td>
+                      <td className="px-3 py-3.5 text-ink-soft">{tournamentName(match.tournamentId)}</td>
+                      <td className="tabular-nums px-3 py-3.5 text-ink-soft">{scheduleLabel(match.scheduledAt)}</td>
+                      <td className="hidden px-3 py-3.5 text-ink-soft xl:table-cell">{match.location ?? match.venueName ?? "TBA"}</td>
                       <td className="px-3 py-3.5">
-                        <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1", statusBadge(match.status))}>
+                        <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", statusTone(match.status))}>
                           {titleCase(match.status)}
                         </span>
                       </td>
@@ -405,7 +391,7 @@ export function AdminMatchesPage() {
                               type="button"
                               onClick={() => openEdit(match)}
                               aria-label={`Edit ${fixtureTitle(match)}`}
-                              className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-navy-100 hover:text-navy-900"
+                              className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -453,7 +439,7 @@ export function AdminMatchesPage() {
               placeholder="e.g. League Match / Morning Practice Session…"
               className={adminFieldClass}
             />
-            <p className="mt-1.5 text-xs text-slate-500">If left blank, defaults to “Team A vs Team B” or the entry type.</p>
+            <p className="mt-1.5 text-xs text-ink-soft">If left blank, defaults to “Team A vs Team B” or the entry type.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -504,10 +490,10 @@ export function AdminMatchesPage() {
                   type="button"
                   onClick={() => setForm((current) => ({ ...current, dateTbd: !current.dateTbd, time: current.dateTbd ? current.time : "" }))}
                   className={cn(
-                    "rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition",
+                    "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider transition",
                     form.dateTbd
-                      ? "border-flame-200 bg-flame-50 text-flame-600"
-                      : "border-navy-200 bg-white text-slate-500 hover:border-navy-300",
+                      ? "border-ink bg-accent text-ink"
+                      : "border-line bg-white text-ink-soft hover:border-ink",
                   )}
                 >
                   {form.dateTbd ? "TBD set" : "Set as TBD"}
@@ -519,9 +505,9 @@ export function AdminMatchesPage() {
                 disabled={form.dateTbd}
                 value={form.date}
                 onChange={(event) => update("date", event.target.value)}
-                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed bg-slate-50 text-slate-400")}
+                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed opacity-50")}
               />
-              <p className="mt-1.5 text-xs text-slate-500">Optional. Enter a date, leave blank, or set as TBD to schedule later.</p>
+              <p className="mt-1.5 text-xs text-ink-soft">Optional. Enter a date, leave blank, or set as TBD to schedule later.</p>
             </div>
             <div>
               <label htmlFor="mt-time" className={adminLabelClass}>Time (optional)</label>
@@ -531,7 +517,7 @@ export function AdminMatchesPage() {
                 disabled={form.dateTbd}
                 value={form.time}
                 onChange={(event) => update("time", event.target.value)}
-                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed bg-slate-50 text-slate-400")}
+                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed opacity-50")}
               />
             </div>
           </div>
@@ -546,7 +532,7 @@ export function AdminMatchesPage() {
                 placeholder="e.g. Kandivali Ground, Mumbai (or TBD)"
                 className={adminFieldClass}
               />
-              <p className="mt-1.5 text-xs text-slate-500">Optional. Leave blank or type TBD to set location later.</p>
+              <p className="mt-1.5 text-xs text-ink-soft">Optional. Leave blank or type TBD to set location later.</p>
             </div>
             <div>
               <label htmlFor="mt-format" className={adminLabelClass}>Format</label>
@@ -566,8 +552,8 @@ export function AdminMatchesPage() {
               placeholder="https://www.youtube.com/live/..."
               className={adminFieldClass}
             />
-            <p className="mt-1.5 text-xs text-slate-500">
-              Public match page par “Watch on YouTube” button dikhega. Sirf YouTube live/replay link paste karein.
+            <p className="mt-1.5 text-xs text-ink-soft">
+              Shown as a “Watch on YouTube” link on the match page. Paste a YouTube live or replay URL.
             </p>
           </div>
 
@@ -583,17 +569,17 @@ export function AdminMatchesPage() {
             />
           </div>
 
-          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-navy-100 pt-4 sm:flex-row sm:items-center">
-            <button type="submit" disabled={saving} className={buttonStyles({ size: "md", className: "flex-1 py-3" })}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {editing ? "Save Changes" : "Add to Schedule"}
-            </button>
+          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50 sm:border-0 sm:bg-transparent" })}
+              className={buttonStyles({ variant: "outline", size: "md" })}
             >
               Cancel
+            </button>
+            <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {editing ? "Save Changes" : "Add to Schedule"}
             </button>
           </div>
         </form>

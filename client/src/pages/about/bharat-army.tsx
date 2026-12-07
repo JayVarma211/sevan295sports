@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -19,14 +18,25 @@ import { Link } from "react-router-dom";
 
 import { TeamCrest } from "@/components/home/team-crest";
 import { PageHero } from "@/components/layout/page-hero";
-import { CtaStrip } from "@/components/ui/cta-strip";
-import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
-import { clubStats, events } from "@/lib/site-data";
-import { toneGradient } from "@/lib/tone";
+import { Container } from "@/components/ui/container";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { cn } from "@/lib/utils";
+import { StaggerGroup, StaggerItem } from "@/motion";
+
+const clubStats = [
+  { value: "105+", label: "Active Members" },
+  { value: "2019", label: "Founded" },
+  { value: "40+", label: "Season Matches" },
+  { value: "Mumbai", label: "Home Turf" },
+];
+
+const clubEvents = [
+  { title: "Weekend Leather-Ball Rounds", city: "Mumbai Maidans", date: "Every Saturday & Sunday" },
+  { title: "Indoor & Outdoor Net Sessions", city: "Andheri & Bandra", date: "Weekly Practice" },
+  { title: "Outstation Club Tours", city: "Lonavala & Gujarat", date: "Seasonal Bilateral Series" },
+];
 
 const membershipBenefits = [
   {
@@ -87,41 +97,38 @@ export function BharatArmyPage() {
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Bharat Army Cricket Club" }]}
       >
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-[#071a3e]/80 px-4 py-3 backdrop-blur">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3">
             <TeamCrest name="Bharat Army" short="BA" tone="gold" className="h-12 w-10" />
             <div>
               <p className="text-sm font-bold text-white">Mumbai Leather-Ball Club</p>
-              <p className="text-xs text-slate-300">Est. 2019 · 105+ active members</p>
+              <p className="text-xs text-white/65">Est. 2019 · 105+ active members</p>
             </div>
           </div>
-          <Link to="/contact" className={buttonStyles({ size: "md" })}>
+          <Link to="/contact" className={buttonStyles({ variant: "accent", size: "md" })}>
             Enquire for Membership
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </PageHero>
 
-      <section className="bg-mist py-10">
+      <section className="bg-surface py-12">
         <Container>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {clubStats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.35, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                className="home-card-light rounded-2xl p-5 text-center"
-              >
-                <p className="font-display text-3xl font-extrabold tabular-nums text-navy-950">{stat.value}</p>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{stat.label}</p>
-              </motion.div>
+          <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {clubStats.map((stat) => (
+              <StaggerItem key={stat.label}>
+                <div className="rounded-2xl border border-line bg-white p-5 text-center transition-colors hover:border-ink/35">
+                  <p className="tabular-nums font-display text-3xl font-extrabold text-ink">{stat.value}</p>
+                  <p className="mt-1 text-xs font-semibold text-ink-soft">
+                    {stat.label}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         </Container>
       </section>
 
-      <section className="bg-white py-14 lg:py-18">
+      <section className="border-t border-line bg-white py-14 lg:py-20">
         <Container className="grid items-start gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
           <div>
             <SectionHeading
@@ -129,21 +136,21 @@ export function BharatArmyPage() {
               title="Competitive leather-ball cricket, built for working players"
               description="Founded in 2019 by Mr. Ankit, Mr. Viral, and Mr. Bhavesh in Mumbai."
             />
-            <div className="space-y-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
               <p>
                 Bharat Army Cricket Club is a passionate community of amateur cricketers based in Mumbai. The club was
                 established with a vision to create a platform where cricket enthusiasts could come together and
                 continue playing competitive leather-ball cricket, regardless of their professional commitments.
               </p>
 
-              <blockquote className="rounded-2xl border-l-4 border-flame-500 bg-navy-950 p-5 text-white shadow-sm">
+              <blockquote className="rounded-2xl border-l-4 border-accent bg-ink p-5 text-white">
                 <div className="flex items-start gap-3">
-                  <Quote className="mt-0.5 h-5 w-5 shrink-0 text-flame-400" />
+                  <Quote className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
                   <div>
                     <p className="font-display text-base font-bold italic leading-relaxed sm:text-lg">
-                      “I have the skill, I have the passion, but where do I go to play? I don't have a team.”
+                      “I have the skill, I have the passion, but where do I go to play? I don&apos;t have a team.”
                     </p>
-                    <footer className="mt-2 text-xs font-medium text-slate-300">
+                    <footer className="mt-2 text-xs font-medium text-white/60">
                       — A shared thought among aspiring cricketers in 2018–2019
                     </footer>
                   </div>
@@ -163,41 +170,36 @@ export function BharatArmyPage() {
               </p>
               <p>
                 Our club is driven by a robust management team and a well-structured platform that welcomes players of
-                all skill levels who share a love for the game. Whether you are looking to reignite your passion for
-                cricket, stay active, build friendships, or simply enjoy competitive cricket on weekends, Bharat Army
-                Cricket Club is the place for you.
+                all skill levels who share a love for the game.
               </p>
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-3xl border border-navy-900 bg-[#07183a] p-7 text-white shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-ink p-7 text-white">
             <img
               src={editorialCricketImage(2)}
               alt="Bharat Army Cricket Club match action"
               loading="lazy"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
             />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04122e] via-[#07183a]/90 to-[#07183a]/80"
-            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-ink/90 via-ink/82 to-ink/70" aria-hidden />
             <div className="relative">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <TeamCrest name="Bharat Army" short="BA" tone="gold" className="h-14 w-12" />
                   <div>
                     <p className="font-display text-xl font-bold leading-none">Join the Bharat Army Family</p>
-                    <p className="mt-1 text-xs text-slate-300">Annual Membership · Mumbai</p>
+                    <p className="mt-1 text-xs text-white/65">Annual Membership · Mumbai</p>
                   </div>
                 </div>
-                <span className="rounded-md bg-flame-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-flame-300 ring-1 ring-flame-400/30">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                  <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
                   Open
                 </span>
               </div>
 
-              <p className="mt-5 text-sm leading-relaxed text-slate-300">
-                Become a member today and bring the thrill of competitive leather-ball cricket back into your life.
-                Enquire now and our team will get in touch with you to complete the registration process.
+              <p className="mt-5 text-sm leading-relaxed text-white/75">
+                Become a member today and bring competitive leather-ball cricket back into your weekend routine.
               </p>
 
               <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5">
@@ -207,22 +209,19 @@ export function BharatArmyPage() {
                   "Indoor & outdoor net sessions + off-season fitness",
                   "Official membership ID card & customized club kit",
                 ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-slate-200">
-                    <Award className="mt-0.5 h-4 w-4 shrink-0 text-flame-400" />
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-white/85">
+                    <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                     {item}
                   </li>
                 ))}
               </ul>
 
               <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                <Link to="/contact" className={buttonStyles({ size: "md", className: "flex-1 justify-center" })}>
+                <Link to="/contact" className={buttonStyles({ variant: "accent", size: "md", className: "flex-1 justify-center" })}>
                   Enquire for Membership
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link
-                  to="/register"
-                  className={buttonStyles({ variant: "outline", size: "md", className: "justify-center" })}
-                >
+                <Link to="/register" className={buttonStyles({ variant: "outline-dark", size: "md", className: "justify-center" })}>
                   Create Account
                 </Link>
               </div>
@@ -231,67 +230,59 @@ export function BharatArmyPage() {
         </Container>
       </section>
 
-      <section className="bg-mist py-14 lg:py-18">
+      <section className="border-t border-line bg-surface py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="Membership benefits"
             title="Everything included in your season"
             description="Designed so working professionals and passionate cricketers can focus purely on playing."
           />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {membershipBenefits.map((benefit, index) => {
               const Icon = benefit.icon;
               return (
-                <motion.div
-                  key={benefit.title}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -3 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2), ease: [0.22, 1, 0.36, 1] }}
-                  className="home-card-light flex flex-col rounded-2xl p-6"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-navy-950 text-flame-400">
-                      <Icon className="h-5 w-5" strokeWidth={1.8} />
-                    </span>
-                    <span className="text-[11px] font-bold tabular-nums text-slate-400">
-                      0{index + 1}
-                    </span>
+                <StaggerItem key={benefit.title}>
+                  <div className="flex h-full flex-col rounded-2xl border border-line bg-white p-6 transition-colors hover:border-ink/40">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-accent">
+                        <Icon className="h-5 w-5" strokeWidth={1.8} />
+                      </span>
+                      <span className="tabular-nums text-[11px] font-bold text-ink-soft">0{index + 1}</span>
+                    </div>
+                    <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-ink">
+                      {benefit.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-6 text-ink-soft">{benefit.description}</p>
                   </div>
-                  <h3 className="mt-4 font-display text-lg font-bold tracking-[-0.02em] text-navy-950">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-6 text-slate-600">{benefit.description}</p>
-                </motion.div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         </Container>
       </section>
 
-      <section className="bg-white py-14 lg:py-18">
+      <section className="border-t border-line bg-white py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="Club calendar"
             title="Where to find us next"
             description="Matches, outstation tours and community sessions coming up."
             action={
-              <Link to="/news" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 transition hover:text-brand-800">
-                News & Events
+              <Link to="/news" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:underline">
+                News &amp; Events
                 <ArrowRight className="h-4 w-4" />
               </Link>
             }
           />
           <div className="grid gap-4 md:grid-cols-3">
-            {events.map((event) => (
-              <div key={event.title} className="home-card-light flex gap-4 rounded-2xl p-5">
-                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-white", toneGradient.amber)}>
+            {clubEvents.map((event) => (
+              <div key={event.title} className="flex gap-4 rounded-2xl border border-line bg-surface p-5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-ink text-accent">
                   <CalendarDays className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display text-lg font-bold leading-tight text-navy-950">{event.title}</p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  <p className="font-display text-lg font-bold leading-tight text-ink">{event.title}</p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-ink-soft">
                     <MapPin className="h-3.5 w-3.5" />
                     {event.city} · {event.date}
                   </p>

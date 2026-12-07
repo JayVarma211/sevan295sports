@@ -6,25 +6,22 @@ import {
   CheckCircle2,
   CreditCard,
   Eye,
-  Flag,
   Loader2,
   Lock,
-  Medal,
   MessageSquare,
   Save,
   Send,
-  Target,
   Trash2,
-  Trophy,
   X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PROFILE_UPDATED_EVENT } from "@/components/dashboard/profile-completion-banner";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { PROFILE_UPDATED_EVENT } from "@/components/dashboard/profile-completion-banner";
 import { PageHero } from "@/components/layout/page-hero";
-import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { SkeletonBlock } from "@/components/ui/states";
 import { api, type ProfileEditRequest, type ProfileInput, type ProfileResponse, type ProfileStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateTime, initials, roleLabel } from "@/lib/format";
@@ -50,7 +47,7 @@ type ProfileForm = {
 };
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-navy-200 bg-white px-3.5 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100 aria-invalid:border-red-400 aria-invalid:bg-red-50 aria-invalid:focus:border-red-500 aria-invalid:focus:ring-red-100";
+  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink aria-invalid:border-red-400 aria-invalid:bg-red-50";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const playingStyles = ["Batsman", "Bowler", "All-rounder", "Wicketkeeper"];
@@ -60,7 +57,7 @@ const trackPantSizes = ["S (30)", "M (32)", "L (34)", "XL (36)", "XXL (38)"];
 
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-navy-800">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-ink">
       {children}
       <span className="ml-0.5 text-red-500" aria-hidden>*</span>
     </label>
@@ -69,9 +66,9 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNod
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-navy-50 py-2 last:border-0">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="max-w-[65%] break-words text-right text-xs font-semibold text-navy-900">{value || "—"}</dd>
+    <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 last:border-0">
+      <dt className="text-xs text-ink-soft">{label}</dt>
+      <dd className="max-w-[65%] break-words text-right text-xs font-semibold text-ink">{value || "—"}</dd>
     </div>
   );
 }
@@ -368,50 +365,55 @@ export function DashboardProfilePage() {
   const displayName = form.name || user?.name || "Your name";
   const displayInitials = form.playerInitials || initials(displayName);
   const requestStatusLabel =
-    editRequest?.status === "approved" ? "Approved" : editRequest?.status === "rejected" ? "Rejected" : editRequest?.status === "pending" ? "Pending" : "No request";
+    editRequest?.status === "approved"
+      ? "Approved"
+      : editRequest?.status === "rejected"
+        ? "Rejected"
+        : editRequest?.status === "pending"
+          ? "Pending"
+          : "No request";
   const requestStatusClass =
     editRequest?.status === "approved"
-      ? "bg-emerald-50 text-emerald-700"
+      ? "bg-accent text-ink"
       : editRequest?.status === "rejected"
-        ? "bg-red-50 text-red-600"
-        : "bg-amber-50 text-amber-700";
+        ? "bg-red-50 text-red-700"
+        : "bg-surface-strong text-ink";
 
   return (
     <>
       <PageHero
         eyebrow="User dashboard"
         title="My Profile"
-        description="Update your personal details, contact information, and kit preferences."
+        description="Update your personal details, emergency contact and jersey kit specifications."
         breadcrumb={[{ label: "Home", to: "/" }, { label: "My Dashboard", to: "/dashboard" }, { label: "My Profile" }]}
       />
       <DashboardNav />
 
-      <section className="bg-mist py-10 lg:py-14">
+      <section className="bg-surface py-12 lg:py-16">
         <Container className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
           {loading ? (
-            <div className="flex items-center justify-center rounded-2xl bg-white p-16 text-sm text-slate-500 ring-1 ring-navy-950/5">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
-              Loading your profile…
+            <div className="space-y-4">
+              <SkeletonBlock className="h-96" />
             </div>
           ) : locked ? (
-            <section className="space-y-5 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-7">
+            <section className="space-y-5 rounded-2xl border border-line bg-white p-6 sm:p-8">
               <div className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-flame-50 text-flame-600">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink text-accent">
                   <Lock className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-flame-600">Profile submitted</p>
-                  <h2 className="mt-1 font-display text-3xl font-bold leading-none text-navy-900">Your profile is locked</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    You can edit your profile only once. For another change, send a request to Super Admin from here.
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">Profile submitted</p>
+                  <h2 className="mt-1 font-display text-3xl font-bold leading-none text-ink">Your profile is locked</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    You can edit your profile only once. For another change, send an unlock request to Super Admin.
                   </p>
                 </div>
               </div>
 
               {editRequest?.status === "pending" ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <div className="rounded-xl border border-ink/20 bg-accent/25 p-4 text-sm text-ink">
                   <p className="font-semibold">Edit request pending</p>
-                  <p className="mt-1 text-xs">Your request has been sent. Please wait for Super Admin approval.</p>
+                  <p className="mt-1 text-xs text-ink-soft">Your request has been sent. Please wait for Super Admin approval.</p>
                 </div>
               ) : null}
 
@@ -423,18 +425,14 @@ export function DashboardProfilePage() {
               ) : null}
 
               {success ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                <div className="flex items-start gap-2.5 rounded-xl border border-ink/20 bg-accent/25 p-3 text-sm font-medium text-ink">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   {success}
                 </div>
               ) : null}
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setViewOpen(true)}
-                  className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}
-                >
+                <button type="button" onClick={() => setViewOpen(true)} className={buttonStyles({ variant: "outline", size: "md" })}>
                   <Eye className="h-4 w-4" />
                   View Profile
                 </button>
@@ -447,10 +445,7 @@ export function DashboardProfilePage() {
                   <Send className="h-4 w-4" />
                   {editRequest?.status === "pending" ? "Request pending" : "Request another edit"}
                 </button>
-                <Link
-                  to="/contact"
-                  className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}
-                >
+                <Link to="/contact" className={buttonStyles({ variant: "outline", size: "md" })}>
                   <MessageSquare className="h-4 w-4" />
                   Contact Super Admin
                 </Link>
@@ -458,34 +453,33 @@ export function DashboardProfilePage() {
             </section>
           ) : (
             <form className="space-y-6" noValidate onSubmit={handleSubmit}>
-              <section className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-7">
+              <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-flame-600">Profile settings</p>
-                  <h2 className="mt-1 font-display text-3xl font-bold leading-none text-navy-900">Edit Profile</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    Update your personal details, contact information, and kit preferences.
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">Profile settings</p>
+                  <h2 className="mt-1 font-display text-3xl font-bold leading-none text-ink">Edit Profile</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    Update your personal details, emergency contacts and kit preferences.
                   </p>
-                  <p className="mt-3 rounded-xl border border-flame-200 bg-flame-50 px-3 py-2 text-xs font-semibold text-flame-700">
+                  <p className="mt-4 rounded-xl border border-ink/15 bg-accent/25 px-3.5 py-2.5 text-xs font-semibold text-ink">
                     All fields except profile photo are mandatory. Your profile can be edited only once after completion.
                   </p>
-                {error ? (
-                  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    {error}
-                  </div>
-                ) : null}
-
+                  {error ? (
+                    <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      {error}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-navy-50 p-4 sm:flex-row sm:items-center">
+                <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center">
                   {form.avatarUrl ? (
                     <img
                       src={form.avatarUrl}
                       alt={displayName}
-                      className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-navy-200"
+                      className="h-20 w-20 shrink-0 rounded-xl border border-line object-cover"
                     />
                   ) : (
-                    <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-flame-500 font-display text-2xl font-bold text-navy-950">
+                    <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-ink font-display text-2xl font-bold text-accent">
                       {initials(displayName)}
                     </span>
                   )}
@@ -494,7 +488,7 @@ export function DashboardProfilePage() {
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
                     >
                       <Camera className="h-4 w-4" />
                       Upload New Photo
@@ -503,98 +497,225 @@ export function DashboardProfilePage() {
                       <button
                         type="button"
                         onClick={() => update("avatarUrl", "")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Remove photo
                       </button>
                     ) : null}
                   </div>
-                  <p className="text-[11px] leading-relaxed text-slate-400 sm:ml-auto">Optional for now - JPG or PNG, max 5 MB, auto-resized</p>
+                  <p className="text-[11px] leading-relaxed text-ink-soft sm:ml-auto">
+                    Optional — JPG or PNG, max 5 MB
+                  </p>
                 </div>
 
-                <div className="mt-7">
-                  <h3 className="font-display text-xl font-bold text-navy-900">Personal Information</h3>
+                <div className="mt-8">
+                  <h3 className="font-display text-xl font-bold text-ink">Personal Information</h3>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <div className="sm:col-span-2">
                       <FieldLabel htmlFor="profile-name">Full Name</FieldLabel>
-                      <input id="profile-name" aria-invalid={invalidFields.has("name")} required value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Your full name" className={fieldClass} />
+                      <input
+                        id="profile-name"
+                        aria-invalid={invalidFields.has("name")}
+                        required
+                        value={form.name}
+                        onChange={(event) => update("name", event.target.value)}
+                        placeholder="Your full name"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-initials">Player Initials</FieldLabel>
-                      <input id="profile-initials" aria-invalid={invalidFields.has("playerInitials")} value={form.playerInitials} onChange={(event) => update("playerInitials", event.target.value.toUpperCase())} placeholder="e.g. AS77" className={fieldClass} />
+                      <input
+                        id="profile-initials"
+                        aria-invalid={invalidFields.has("playerInitials")}
+                        value={form.playerInitials}
+                        onChange={(event) => update("playerInitials", event.target.value.toUpperCase())}
+                        placeholder="e.g. RD18"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-phone">Contact No. (CricHeroes Regis. No.)</FieldLabel>
-                      <input id="profile-phone" aria-invalid={invalidFields.has("phone")} type="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} placeholder="+91 98765 43210" className={fieldClass} />
+                      <input
+                        id="profile-phone"
+                        aria-invalid={invalidFields.has("phone")}
+                        type="tel"
+                        value={form.phone}
+                        onChange={(event) => update("phone", event.target.value)}
+                        placeholder="+91 98765 43210"
+                        className={fieldClass}
+                      />
                     </div>
                     <div className="sm:col-span-2">
                       <FieldLabel htmlFor="profile-email">Email</FieldLabel>
-                      <input id="profile-email" aria-invalid={invalidFields.has("email")} type="email" required value={form.email} onChange={(event) => update("email", event.target.value)} placeholder="you@example.com" className={fieldClass} />
+                      <input
+                        id="profile-email"
+                        aria-invalid={invalidFields.has("email")}
+                        type="email"
+                        required
+                        value={form.email}
+                        onChange={(event) => update("email", event.target.value)}
+                        placeholder="you@example.com"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-dob">Date of Birth</FieldLabel>
-                      <input id="profile-dob" aria-invalid={invalidFields.has("dateOfBirth")} type="date" value={form.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} className={fieldClass} />
+                      <input
+                        id="profile-dob"
+                        aria-invalid={invalidFields.has("dateOfBirth")}
+                        type="date"
+                        value={form.dateOfBirth}
+                        onChange={(event) => update("dateOfBirth", event.target.value)}
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-blood">Blood Group</FieldLabel>
-                      <select id="profile-blood" aria-invalid={invalidFields.has("bloodGroup")} value={form.bloodGroup} onChange={(event) => update("bloodGroup", event.target.value)} className={fieldClass}>
+                      <select
+                        id="profile-blood"
+                        aria-invalid={invalidFields.has("bloodGroup")}
+                        value={form.bloodGroup}
+                        onChange={(event) => update("bloodGroup", event.target.value)}
+                        className={fieldClass}
+                      >
                         <option value="">Select blood group</option>
-                        {bloodGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                        {bloodGroups.map((group) => (
+                          <option key={group} value={group}>
+                            {group}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div className="sm:col-span-2">
                       <FieldLabel htmlFor="profile-instagram">Instagram ID</FieldLabel>
-                      <input id="profile-instagram" aria-invalid={invalidFields.has("instagram")} value={form.instagram} onChange={(event) => update("instagram", event.target.value)} placeholder="@username" className={fieldClass} />
+                      <input
+                        id="profile-instagram"
+                        aria-invalid={invalidFields.has("instagram")}
+                        value={form.instagram}
+                        onChange={(event) => update("instagram", event.target.value)}
+                        placeholder="@username"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-emergency-name">Emergency Contact Name</FieldLabel>
-                      <input id="profile-emergency-name" aria-invalid={invalidFields.has("emergencyContactName")} value={form.emergencyContactName} onChange={(event) => update("emergencyContactName", event.target.value)} placeholder="Contact name" className={fieldClass} />
+                      <input
+                        id="profile-emergency-name"
+                        aria-invalid={invalidFields.has("emergencyContactName")}
+                        value={form.emergencyContactName}
+                        onChange={(event) => update("emergencyContactName", event.target.value)}
+                        placeholder="Contact name"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-emergency-number">Emergency Contact Number</FieldLabel>
-                      <input id="profile-emergency-number" aria-invalid={invalidFields.has("emergencyContactNumber")} type="tel" value={form.emergencyContactNumber} onChange={(event) => update("emergencyContactNumber", event.target.value)} placeholder="+91 98765 43210" className={fieldClass} />
+                      <input
+                        id="profile-emergency-number"
+                        aria-invalid={invalidFields.has("emergencyContactNumber")}
+                        type="tel"
+                        value={form.emergencyContactNumber}
+                        onChange={(event) => update("emergencyContactNumber", event.target.value)}
+                        placeholder="+91 98765 43210"
+                        className={fieldClass}
+                      />
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-7">
-                  <h3 className="font-display text-xl font-bold text-navy-900">Cricket &amp; Kit Details</h3>
+                <div className="mt-8">
+                  <h3 className="font-display text-xl font-bold text-ink">Cricket &amp; Kit Details</h3>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>
                       <FieldLabel htmlFor="profile-style">Playing Style</FieldLabel>
-                      <select id="profile-style" aria-invalid={invalidFields.has("playingStyle")} value={form.playingStyle} onChange={(event) => update("playingStyle", event.target.value)} className={fieldClass}>
+                      <select
+                        id="profile-style"
+                        aria-invalid={invalidFields.has("playingStyle")}
+                        value={form.playingStyle}
+                        onChange={(event) => update("playingStyle", event.target.value)}
+                        className={fieldClass}
+                      >
                         <option value="">Select playing style</option>
-                        {playingStyles.map((style) => <option key={style} value={style}>{style}</option>)}
+                        {playingStyles.map((style) => (
+                          <option key={style} value={style}>
+                            {style}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-jersey">Jersey Number</FieldLabel>
-                      <input id="profile-jersey" aria-invalid={invalidFields.has("jerseyNumber")} value={form.jerseyNumber} onChange={(event) => update("jerseyNumber", event.target.value)} placeholder="45" className={fieldClass} />
+                      <input
+                        id="profile-jersey"
+                        aria-invalid={invalidFields.has("jerseyNumber")}
+                        value={form.jerseyNumber}
+                        onChange={(event) => update("jerseyNumber", event.target.value)}
+                        placeholder="45"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-jersey-name">Name on Jersey</FieldLabel>
-                      <input id="profile-jersey-name" aria-invalid={invalidFields.has("jerseyName")} value={form.jerseyName} onChange={(event) => update("jerseyName", event.target.value)} placeholder="Name on jersey" className={fieldClass} />
+                      <input
+                        id="profile-jersey-name"
+                        aria-invalid={invalidFields.has("jerseyName")}
+                        value={form.jerseyName}
+                        onChange={(event) => update("jerseyName", event.target.value)}
+                        placeholder="Name on jersey"
+                        className={fieldClass}
+                      />
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-sleeve">Sleeve Type</FieldLabel>
-                      <select id="profile-sleeve" aria-invalid={invalidFields.has("sleeveType")} value={form.sleeveType} onChange={(event) => update("sleeveType", event.target.value)} className={fieldClass}>
+                      <select
+                        id="profile-sleeve"
+                        aria-invalid={invalidFields.has("sleeveType")}
+                        value={form.sleeveType}
+                        onChange={(event) => update("sleeveType", event.target.value)}
+                        className={fieldClass}
+                      >
                         <option value="">Select sleeve type</option>
-                        {sleeveTypes.map((sleeve) => <option key={sleeve} value={sleeve}>{sleeve}</option>)}
+                        {sleeveTypes.map((sleeve) => (
+                          <option key={sleeve} value={sleeve}>
+                            {sleeve}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-tshirt">T-Shirt Size</FieldLabel>
-                      <select id="profile-tshirt" aria-invalid={invalidFields.has("tshirtSize")} value={form.tshirtSize} onChange={(event) => update("tshirtSize", event.target.value)} className={fieldClass}>
+                      <select
+                        id="profile-tshirt"
+                        aria-invalid={invalidFields.has("tshirtSize")}
+                        value={form.tshirtSize}
+                        onChange={(event) => update("tshirtSize", event.target.value)}
+                        className={fieldClass}
+                      >
                         <option value="">Select t-shirt size</option>
-                        {tshirtSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                        {tshirtSizes.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <FieldLabel htmlFor="profile-track">Track Pant Size</FieldLabel>
-                      <select id="profile-track" aria-invalid={invalidFields.has("trackPantSize")} value={form.trackPantSize} onChange={(event) => update("trackPantSize", event.target.value)} className={fieldClass}>
+                      <select
+                        id="profile-track"
+                        aria-invalid={invalidFields.has("trackPantSize")}
+                        value={form.trackPantSize}
+                        onChange={(event) => update("trackPantSize", event.target.value)}
+                        className={fieldClass}
+                      >
                         <option value="">Select track pant size</option>
-                        {trackPantSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                        {trackPantSizes.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
                         {form.trackPantSize && !trackPantSizes.includes(form.trackPantSize) ? (
                           <option value={form.trackPantSize}>{form.trackPantSize}</option>
                         ) : null}
@@ -603,15 +724,15 @@ export function DashboardProfilePage() {
                   </div>
                 </div>
 
-                                {success ? (
-                  <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                {success ? (
+                  <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-ink/20 bg-accent/25 p-3 text-sm font-medium text-ink">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     {success}
                   </div>
                 ) : null}
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 pt-5">
-                  <p className="text-xs text-slate-400">Your details are visible on your player ID card.</p>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+                  <p className="text-xs text-ink-soft">Your verified details appear on your player ID card.</p>
                   <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                     {saving ? "Saving…" : "Save Settings"}
@@ -622,65 +743,74 @@ export function DashboardProfilePage() {
           )}
 
           <aside className="space-y-5 lg:sticky lg:top-24">
-            <div className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6">
+            <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold text-navy-900">Preview</h2>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">Live</span>
+                <h2 className="font-display text-xl font-bold text-ink">Preview</h2>
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">
+                  Live
+                </span>
               </div>
-              <div className="mt-4 overflow-hidden rounded-2xl bg-navy-950 p-5 text-white">
+              <div className="mt-4 overflow-hidden rounded-2xl bg-ink p-5 text-white">
                 <div className="flex items-center gap-4">
                   {form.avatarUrl ? (
-                    <img src={form.avatarUrl} alt={displayName} className="h-16 w-16 rounded-2xl object-cover ring-2 ring-white/15" />
+                    <img
+                      src={form.avatarUrl}
+                      alt={displayName}
+                      className="h-16 w-16 rounded-xl border border-white/15 object-cover"
+                    />
                   ) : (
-                    <span className="grid h-16 w-16 place-items-center rounded-2xl bg-flame-500 font-display text-xl font-bold text-navy-950 shadow-lg">
+                    <span className="grid h-16 w-16 place-items-center rounded-xl bg-accent font-display text-xl font-bold text-ink">
                       {initials(displayName)}
                     </span>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate font-display text-2xl font-bold leading-none">{displayName}</p>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-flame-300">{displayInitials}</p>
-                    <p className="mt-1 truncate text-xs text-white/50">
+                    <p className="truncate font-display text-2xl font-bold leading-none text-white">{displayName}</p>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wider text-accent">{displayInitials}</p>
+                    <p className="mt-1 truncate text-xs text-white/60">
                       {form.playingStyle || "Player"} {form.jerseyNumber ? `· #${form.jerseyNumber}` : ""}
                     </p>
                   </div>
                 </div>
                 <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-white/40">Role</dt>
-                    <dd className="text-right text-white/80">{user ? user.roles.map(roleLabel).join(", ") : "Player"}</dd>
+                    <dt className="text-white/45">Role</dt>
+                    <dd className="text-right text-white/85">{user ? user.roles.map(roleLabel).join(", ") : "Player"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-white/40">Email</dt>
-                    <dd className="truncate text-right text-white/80">{form.email || "Not added"}</dd>
+                    <dt className="text-white/45">Email</dt>
+                    <dd className="truncate text-right text-white/85">{form.email || "Not added"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-white/40">Phone</dt>
-                    <dd className="text-right text-white/80">{form.phone || "Not added"}</dd>
+                    <dt className="text-white/45">Phone</dt>
+                    <dd className="text-right text-white/85">{form.phone || "Not added"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-white/40">Blood group</dt>
-                    <dd className="text-right text-white/80">{form.bloodGroup || "Not added"}</dd>
+                    <dt className="text-white/45">Blood group</dt>
+                    <dd className="text-right text-white/85">{form.bloodGroup || "Not added"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-white/40">Team</dt>
-                    <dd className="truncate text-right text-white/80">{joinedTeam ?? "Not assigned"}</dd>
+                    <dt className="text-white/45">Team</dt>
+                    <dd className="truncate text-right text-white/85">{joinedTeam ?? "Not assigned"}</dd>
                   </div>
                 </dl>
               </div>
-              <Link to="/dashboard/id-card" className={buttonStyles({ variant: "ghost", size: "sm", className: "mt-4 w-full justify-center border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+              <Link
+                to="/dashboard/id-card"
+                className={buttonStyles({ variant: "outline", size: "sm", className: "mt-4 w-full justify-center" })}
+              >
                 <CreditCard className="h-4 w-4" />
                 View my ID card
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6">
-              <h3 className="font-display text-xl font-bold text-navy-900">Profile tips</h3>
-              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-500">
-                <li>Use a clear headshot for your ID card.</li>
-                <li>Player initials + jersey number make it easy to spot you on the field.</li>
-                <li>Keep your emergency contact up to date.</li>
-                <li>Kit sizes help your team order the right gear.</li>
+            <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+              <h3 className="font-display text-xl font-bold text-ink">Profile tips</h3>
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink-soft">
+                <li>Use a clear headshot for your match-day ID card.</li>
+                <li>Player initials + jersey number make it easy to spot you on scorecards.</li>
+                <li>Keep your emergency contact current for venue safety checks.</li>
+                <li>Accurate kit sizes ensure your league uniform fits properly.</li>
               </ul>
             </div>
           </aside>
@@ -688,49 +818,48 @@ export function DashboardProfilePage() {
       </section>
 
       {viewOpen ? (
-        <div className="fixed inset-0 z-[96] flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-navy-950/10 sm:p-7">
-            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden>
-              <Trophy className="absolute -right-4 top-16 h-28 w-28 animate-float text-flame-100" />
-              <Target className="absolute left-6 top-44 h-16 w-16 text-navy-100" />
-              <Medal className="absolute bottom-28 right-10 h-20 w-20 text-flame-50" />
-              <Flag className="absolute bottom-12 left-10 h-14 w-14 text-navy-100" />
-            </div>
-            <div className="relative flex items-start justify-between gap-4">
+        <div className="fixed inset-0 z-[96] flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-flame-600">Submitted profile</p>
-                <h2 className="mt-1 font-display text-3xl font-bold leading-none text-navy-900">Your Profile</h2>
-                <p className="mt-1.5 text-xs text-slate-500">This is the profile saved for tournament participation.</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">Submitted profile</p>
+                <h2 className="mt-1 font-display text-3xl font-bold leading-none text-ink">Your Profile</h2>
+                <p className="mt-1.5 text-xs text-ink-soft">Official details locked for tournament participation.</p>
               </div>
-              <button type="button" onClick={() => setViewOpen(false)} aria-label="Close profile view" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-navy-50 hover:text-navy-700">
+              <button
+                type="button"
+                onClick={() => setViewOpen(false)}
+                aria-label="Close profile view"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-ink-soft transition hover:bg-surface hover:text-ink"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-5 flex items-center gap-4 rounded-2xl bg-navy-50 p-4">
+            <div className="mt-5 flex items-center gap-4 rounded-2xl bg-ink p-4 text-white">
               {form.avatarUrl ? (
-                <img src={form.avatarUrl} alt={displayName} className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-navy-200" />
+                <img src={form.avatarUrl} alt={displayName} className="h-20 w-20 shrink-0 rounded-xl border border-white/15 object-cover" />
               ) : (
-                <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-flame-500 to-flame-700 font-display text-2xl font-bold text-white">
+                <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-accent font-display text-2xl font-bold text-ink">
                   {initials(displayName)}
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate font-display text-2xl font-bold text-navy-900">{displayName}</p>
-                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-flame-600">{displayInitials}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="truncate font-display text-2xl font-bold text-white">{displayName}</p>
+                <p className="mt-0.5 text-xs font-bold uppercase tracking-wider text-accent">{displayInitials}</p>
+                <p className="mt-1 text-xs text-white/65">
                   {[form.playingStyle || "Player", form.jerseyNumber ? `Jersey #${form.jerseyNumber}` : ""].filter(Boolean).join(" · ")}
                 </p>
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                  <Lock className="h-3 w-3" />
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                  <Lock className="h-3 w-3 text-accent" />
                   Locked
                 </span>
               </div>
             </div>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              <section className="rounded-2xl border border-navy-100 p-4">
-                <h3 className="font-display text-lg font-bold text-navy-900">Personal information</h3>
+              <section className="rounded-2xl border border-line p-4">
+                <h3 className="font-display text-lg font-bold text-ink">Personal information</h3>
                 <dl className="mt-2">
                   <InfoRow label="Full name" value={form.name} />
                   <InfoRow label="Email" value={form.email} />
@@ -743,8 +872,8 @@ export function DashboardProfilePage() {
                 </dl>
               </section>
 
-              <section className="rounded-2xl border border-navy-100 p-4">
-                <h3 className="font-display text-lg font-bold text-navy-900">Cricket &amp; kit details</h3>
+              <section className="rounded-2xl border border-line p-4">
+                <h3 className="font-display text-lg font-bold text-ink">Cricket &amp; kit details</h3>
                 <dl className="mt-2">
                   <InfoRow label="Joined team" value={joinedTeam} />
                   <InfoRow label="Playing style" value={form.playingStyle} />
@@ -757,21 +886,25 @@ export function DashboardProfilePage() {
               </section>
             </div>
 
-            <section className="relative mt-5 rounded-2xl border border-navy-100 p-4">
+            <section className="mt-5 rounded-2xl border border-line p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-bold text-navy-900">Profile edit request</h3>
+                <h3 className="font-display text-lg font-bold text-ink">Profile edit request</h3>
                 <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider", requestStatusClass)}>
                   {requestStatusLabel}
                 </span>
               </div>
               {editRequest ? (
                 <>
-                  <p className="mt-2 text-xs text-slate-500">Requested {formatDateTime(editRequest.requestedAt)}</p>
-                  <p className="mt-2 rounded-xl bg-navy-50 px-3 py-2 text-xs text-slate-700">{editRequest.message || "No reason provided."}</p>
-                  {editRequest.adminNote ? <p className="mt-2 text-xs text-slate-500">Super Admin note: {editRequest.adminNote}</p> : null}
+                  <p className="mt-2 text-xs text-ink-soft">Requested {formatDateTime(editRequest.requestedAt)}</p>
+                  <p className="mt-2 rounded-xl bg-surface px-3 py-2 text-xs text-ink">
+                    {editRequest.message || "No reason provided."}
+                  </p>
+                  {editRequest.adminNote ? (
+                    <p className="mt-2 text-xs text-ink-soft">Super Admin note: {editRequest.adminNote}</p>
+                  ) : null}
                 </>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">No edit request sent yet.</p>
+                <p className="mt-2 text-xs text-ink-soft">No edit request sent yet.</p>
               )}
             </section>
           </div>
@@ -779,14 +912,14 @@ export function DashboardProfilePage() {
       ) : null}
 
       {savedOpen ? (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl ring-1 ring-navy-950/10 sm:p-8">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-flame-500 text-navy-950 shadow-lg shadow-flame-500/25">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-ink text-accent">
               <Lock className="h-6 w-6" />
             </span>
-            <h2 className="mt-4 font-display text-3xl font-bold leading-none text-navy-900">Profile saved</h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Your profile is complete and has been submitted. You can edit it only once. For any further change, contact Super Admin.
+            <h2 className="mt-4 font-display text-3xl font-bold leading-none text-ink">Profile saved</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+              Your profile is complete and has been submitted. You can edit it only once. For any further change, request an unlock from Super Admin.
             </p>
             <button type="button" onClick={() => setSavedOpen(false)} className={buttonStyles({ size: "md", className: "mt-6 w-full justify-center" })}>
               <CheckCircle2 className="h-4 w-4" />
@@ -797,9 +930,9 @@ export function DashboardProfilePage() {
       ) : null}
 
       {requestOpen ? (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
           <form
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-navy-950/10"
+            className="w-full max-w-md rounded-2xl border border-line bg-white p-6"
             onSubmit={(event) => {
               event.preventDefault();
               void sendEditRequest();
@@ -807,22 +940,27 @@ export function DashboardProfilePage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-flame-600">Super Admin request</p>
-                <h2 className="mt-1 font-display text-2xl font-bold text-navy-900">Request another edit</h2>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">Super Admin request</p>
+                <h2 className="mt-1 font-display text-2xl font-bold text-ink">Request another edit</h2>
               </div>
-              <button type="button" onClick={() => setRequestOpen(false)} aria-label="Close request" className="grid h-9 w-9 place-items-center rounded-full text-slate-400 hover:bg-navy-50 hover:text-navy-700">
+              <button
+                type="button"
+                onClick={() => setRequestOpen(false)}
+                aria-label="Close request"
+                className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-soft hover:bg-surface hover:text-ink"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Explain what you need to change. Super Admin will review your request.
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Explain what you need to update. Super Admin will review and unlock your profile.
             </p>
             <textarea
               value={requestMessage}
               onChange={(event) => setRequestMessage(event.target.value)}
               rows={4}
               placeholder="Reason for another profile edit..."
-              className="mt-4 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-3 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+              className="mt-4 w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink focus:bg-white"
             />
             {requestError ? (
               <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
@@ -831,7 +969,7 @@ export function DashboardProfilePage() {
               </div>
             ) : null}
             <div className="mt-5 flex items-center justify-end gap-3">
-              <button type="button" onClick={() => setRequestOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+              <button type="button" onClick={() => setRequestOpen(false)} className={buttonStyles({ variant: "outline", size: "md" })}>
                 <X className="h-4 w-4" />
                 Cancel
               </button>

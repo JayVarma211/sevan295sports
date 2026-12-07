@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, ChevronDown, Loader2, Search, Trophy } from "lucide-react";
+import { Building2, ChevronDown, Search, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
 import { TournamentCard } from "@/components/shared/tournament-card";
-import { CtaStrip } from "@/components/ui/cta-strip";
 import { Container } from "@/components/ui/container";
-import { buttonStyles } from "@/components/ui/button";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { EmptyState, SkeletonBlock } from "@/components/ui/states";
 import { api, type Tournament } from "@/lib/api";
 import { toTournamentCard } from "@/lib/mappers";
+import { editorialCricketImage } from "@/lib/tournament-images";
 import { cn } from "@/lib/utils";
 
 type GroupKey = "open" | "corporate";
@@ -44,8 +45,6 @@ export function BaplTournamentsPage() {
     corporate: categoryFilter !== "open",
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setOpenGroups({
@@ -57,14 +56,13 @@ export function BaplTournamentsPage() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setError(null);
     api
       .tournaments()
       .then((data) => {
         if (alive) setItems(data);
       })
-      .catch((caught) => {
-        if (alive) setError(caught instanceof Error ? caught.message : "Unable to load tournaments.");
+      .catch(() => {
+        if (alive) setItems([]);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -72,7 +70,7 @@ export function BaplTournamentsPage() {
     return () => {
       alive = false;
     };
-  }, [reloadKey]);
+  }, []);
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -109,7 +107,8 @@ export function BaplTournamentsPage() {
       <PageHero
         eyebrow="BAPL"
         title={pageTitle}
-        description="Browse all BAPL tournaments by category — Open and Corporate leagues, each with its own page and fixtures."
+        description="Browse all BAPL tournaments by division — Open and Corporate leagues with complete fixtures and standings."
+        backgroundImage={editorialCricketImage(4)}
         breadcrumb={[
           { label: "Home", to: "/" },
           { label: "BAPL", to: "/bapl" },
@@ -118,42 +117,27 @@ export function BaplTournamentsPage() {
         ]}
       />
 
-      <section className="bg-mist py-12 lg:py-16">
+      <section className="bg-surface py-12 lg:py-16">
         <Container>
           <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-sm text-slate-500">
-              <span className="font-semibold text-navy-950">{visible.length}</span> tournaments across{" "}
-              <span className="font-semibold text-navy-950">{categoryFilter ? "1 category" : "2 categories"}</span>
+            <p className="text-sm text-ink-soft">
+              <span className="font-bold text-ink tabular-nums">{visible.length}</span> tournaments across{" "}
+              <span className="font-bold text-ink">{categoryFilter ? "1 category" : "2 categories"}</span>
             </p>
             <div className="relative w-full lg:w-80">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search tournament, category or city"
-                className="h-11 w-full rounded-full border border-navy-200 bg-white pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                className="h-11 w-full rounded-full border border-line bg-white pl-10 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-ink"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="home-card-light flex items-center justify-center rounded-2xl p-16 text-sm text-slate-500">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-brand-500" />
-              Loading tournaments…
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-              <p className="font-semibold">Could not load tournaments.</p>
-              <p className="mt-1">{error}</p>
-              <button
-                type="button"
-                onClick={() => setReloadKey((key) => key + 1)}
-                className={buttonStyles({ size: "sm", className: "mt-4" })}
-              >
-                Try again
-              </button>
-            </div>
+            <SkeletonBlock className="h-80 rounded-2xl" />
           ) : visible.length > 0 ? (
             <div className="space-y-5">
               {visibleGroups.map((group) => {
@@ -161,53 +145,47 @@ export function BaplTournamentsPage() {
                 const Icon = meta.icon;
                 const open = openGroups[group.key];
                 return (
-                  <section key={group.key} aria-labelledby={`bapl-${group.key}-heading`}>
+                  <section key={group.key} aria-labelledby={`bapl-${group.key}-heading`} className="overflow-hidden rounded-2xl border border-line bg-white">
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.key)}
                       aria-expanded={open}
                       aria-controls={`bapl-${group.key}-panel`}
-                      className={cn(
-                        "home-card-light flex w-full items-center gap-4 rounded-2xl p-5 text-left transition",
-                        open && "rounded-b-none",
-                      )}
+                      className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-surface"
                     >
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-700">
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink">
                         <Icon className="h-5 w-5" strokeWidth={1.8} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span
                           id={`bapl-${group.key}-heading`}
-                          className="block font-display text-xl font-bold tracking-[-0.03em] text-navy-950"
+                          className="block font-display text-xl font-bold tracking-[-0.03em] text-ink"
                         >
                           {meta.label}
                         </span>
-                        <span className="mt-1 block text-xs leading-5 text-slate-500">{meta.description}</span>
+                        <span className="mt-1 block text-xs leading-5 text-ink-soft">{meta.description}</span>
                       </span>
-                      <span className="rounded-full bg-navy-50 px-2.5 py-1 text-[11px] font-bold text-navy-600">
+                      <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-ink tabular-nums">
                         {group.items.length}
                       </span>
                       <ChevronDown
                         className={cn(
-                          "h-5 w-5 shrink-0 text-navy-400 transition duration-200",
+                          "h-5 w-5 shrink-0 text-ink-soft transition duration-200",
                           open && "rotate-180",
                         )}
                       />
                     </button>
 
                     {open ? (
-                      <div id={`bapl-${group.key}-panel`} className="border-t border-navy-100/70 p-4 sm:p-5">
+                      <div id={`bapl-${group.key}-panel`} className="border-t border-line bg-surface p-4 sm:p-6">
                         {group.items.length > 0 ? (
-                          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                          <div className="space-y-4">
                             {group.items.map((tournament, index) => (
-                              <TournamentCard
-                                key={tournament.id}
-                                tournament={toTournamentCard(tournament, index)}
-                              />
+                              <TournamentCard key={tournament.id} tournament={toTournamentCard(tournament, index)} />
                             ))}
                           </div>
                         ) : (
-                          <div className="rounded-xl border border-dashed border-navy-200 bg-white/60 p-8 text-center text-sm text-slate-500">
+                          <div className="py-8 text-center text-sm text-ink-soft">
                             No {meta.label.toLowerCase()} match this search.
                           </div>
                         )}
@@ -218,17 +196,17 @@ export function BaplTournamentsPage() {
               })}
             </div>
           ) : (
-            <div className="home-card-light rounded-2xl border-dashed p-12 text-center">
-              <p className="font-display text-2xl font-bold text-navy-950">No tournaments here yet</p>
-              <p className="mt-2 text-sm text-slate-500">Try another search or check back soon.</p>
-            </div>
+            <EmptyState
+              title="No tournaments match your search"
+              description="Try another search query or check back soon."
+            />
           )}
         </Container>
       </section>
 
       <CtaStrip
         title="Can't find the right tournament?"
-        description="Tell us your format, city and team level — we will point you to the best fit or create a custom event."
+        description="Tell us your format, city and squad level — we will connect you with the right division."
         primaryLabel="Contact us"
         primaryTo="/contact"
         secondaryLabel="Back to BAPL"

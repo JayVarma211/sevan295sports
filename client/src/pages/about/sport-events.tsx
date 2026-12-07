@@ -1,190 +1,309 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, MapPin, Trophy } from "lucide-react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  MapPin,
+  Sparkles,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
-import { TournamentCard } from "@/components/shared/tournament-card";
-import { CtaStrip } from "@/components/ui/cta-strip";
-import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type EventItem, type Tournament } from "@/lib/api";
-import { formatDateRange } from "@/lib/format";
-import { toTournamentCard } from "@/lib/mappers";
+import { Container } from "@/components/ui/container";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { processSteps, services } from "@/lib/site-data";
+import { EDITORIAL_PHOTOS } from "@/lib/tournament-images";
+import { cn } from "@/lib/utils";
+import { EASE_EDITORIAL, Reveal, StaggerGroup, StaggerItem } from "@/motion";
+
+const showcaseFrames = [
+  {
+    id: "stadium",
+    label: "Floodlit Championships",
+    caption: "Evening knockouts and corporate finals staged on premier floodlit grounds.",
+    image: EDITORIAL_PHOTOS.heroStadium,
+    alt: "Floodlit cricket stadium prepared for tournament night action",
+  },
+  {
+    id: "planning",
+    label: "Turf League Play",
+    caption: "Structured group stages, weekend fixtures, and balanced competitive tiers.",
+    image: EDITORIAL_PHOTOS.tournamentPlanning,
+    alt: "Cricket teams competing on curated green turf field",
+  },
+  {
+    id: "corporate",
+    label: "Corporate Team Spirit",
+    caption: "Turnkey employee sports festivals built for collaboration and workplace energy.",
+    image: EDITORIAL_PHOTOS.corporateCricket,
+    alt: "Corporate cricket team huddled together in matching jerseys",
+  },
+  {
+    id: "ceremony",
+    label: "Awards & Presentation",
+    caption: "Custom trophies, team merchandise, and post-match presentation ceremonies.",
+    image: EDITORIAL_PHOTOS.awardsCeremony,
+    alt: "Championship cricket trophy illuminated on dark plinth",
+  },
+];
+
+const whatWeDoCards: {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  image: string;
+  alt: string;
+}[] = [
+  {
+    title: "Tournament Planning",
+    description: "League formats, fixtures, points tables, and smooth weekend scheduling.",
+    icon: Trophy,
+    image: EDITORIAL_PHOTOS.tournamentPlanning,
+    alt: "Daytime turf tournament match action",
+  },
+  {
+    title: "Corporate Sporting Events",
+    description: "Turnkey workplace tournaments designed for engagement, hospitality, and team camaraderie.",
+    icon: Building2,
+    image: EDITORIAL_PHOTOS.corporateCricket,
+    alt: "Corporate cricket players in team huddle",
+  },
+  {
+    title: "Venue & Match-Day Ops",
+    description: "Curated grounds, certified umpires, live scoring, and on-ground captains.",
+    icon: MapPin,
+    image: EDITORIAL_PHOTOS.venueOperations,
+    alt: "Match-ready cricket pitch stumps and leather ball",
+  },
+  {
+    title: "Branding & Awards",
+    description: "Participant kits, custom jerseys, stage branding, and presentation ceremonies.",
+    icon: Award,
+    image: EDITORIAL_PHOTOS.awardsCeremony,
+    alt: "Championship trophy presentation",
+  },
+];
 
 export function SportEventsPage() {
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([api.events(), api.tournaments()])
-      .then(([nextEvents, nextTournaments]) => {
-        if (!active) return;
-        setEvents(nextEvents);
-        setTournaments(nextTournaments);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const featured = events[0] ?? null;
-  const tournamentPreview = tournaments.filter((tournament) => tournament.status !== "completed").slice(0, 3);
+  const [activeFrame, setActiveFrame] = useState(0);
+  const currentFrame = showcaseFrames[activeFrame] ?? showcaseFrames[0];
 
   return (
     <>
       <PageHero
         eyebrow="About Us"
-        title="Sport & Events"
-        description="A calendar built around cricket — flagship tournaments, corporate nights, community cups and tours."
-        breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Sport & Events" }]}
-      />
+        title="Sports & Events"
+        description="ACTICOS Sports and Events designs, organises, and delivers structured tournaments, corporate championships, and curated sporting experiences across India."
+        backgroundImage={EDITORIAL_PHOTOS.heroStadium}
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Sports & Events" }]}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/services" className={buttonStyles({ variant: "accent", size: "md" })}>
+            Explore Services
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link to="/contact" className={buttonStyles({ variant: "outline-dark", size: "md" })}>
+            Plan an Event
+          </Link>
+        </div>
+      </PageHero>
 
-      <section className="bg-mist py-14 lg:py-18">
+      <section className="border-b border-line bg-surface py-16 lg:py-22">
+        <Container className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          <Reveal className="lg:col-span-6">
+            <SectionHeading
+              eyebrow="Who We Are"
+              title="What is ACTICOS Sports and Events"
+              description="Built in Mumbai to give corporate sides, community leagues, and amateur clubs one dependable operations partner."
+              className="mb-6"
+            />
+            <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
+              <p>
+                ACTICOS Sports and Events plans and executes end-to-end sporting events—combining competitive formats,
+                vetted turf venues, certified officiating, hospitality, and brand storytelling under one roof.
+              </p>
+              <p>
+                Instead of coordinating separate vendors for grounds, umpires, kits, catering, and presentation stages,
+                organisations get a single operations desk accountable from kickoff brief to closing trophy.
+              </p>
+            </div>
+
+            <div className="mt-7 grid grid-cols-2 gap-2.5">
+              {showcaseFrames.map((frame, index) => {
+                const selected = index === activeFrame;
+                return (
+                  <button
+                    key={frame.id}
+                    type="button"
+                    onClick={() => setActiveFrame(index)}
+                    onMouseEnter={() => setActiveFrame(index)}
+                    className={cn(
+                      "rounded-xl border px-3.5 py-3 text-left transition-all",
+                      selected
+                        ? "border-ink bg-ink text-white shadow-sm"
+                        : "border-line bg-white text-ink hover:border-ink/40",
+                    )}
+                  >
+                    <p className={cn("text-xs font-semibold", selected ? "text-accent" : "text-ink-soft")}>
+                      0{index + 1}
+                    </p>
+                    <p className="mt-0.5 font-display text-sm font-bold leading-snug">{frame.label}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </Reveal>
+
+          <div className="lg:col-span-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentFrame.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                className="overflow-hidden rounded-2xl border border-line bg-ink shadow-[0_24px_60px_-34px_rgba(10,10,10,0.3)]"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                  <img
+                    src={currentFrame.image}
+                    alt={currentFrame.alt}
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-transparent"
+                  />
+                  <div className="absolute bottom-5 left-5 right-5 text-white">
+                    <p className="text-xs font-semibold text-accent">{currentFrame.label}</p>
+                    <p className="mt-1 text-sm text-white/85">{currentFrame.caption}</p>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-line bg-bg py-16 lg:py-22">
         <Container>
           <SectionHeading
-            eyebrow="Featured event"
-            title={featured?.title ?? "Our events calendar"}
-            description={featured?.description ?? "Published events from the ACTICOS platform will appear here."}
-            action={
-              <Link to="/news" className={buttonStyles({ size: "md" })}>
-                View events
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            }
+            eyebrow="What We Do"
+            title="Precision Planning. Memorable Execution."
+            description="Every stage of a tournament or sporting day engineered for players, sponsors, and spectators."
           />
 
-          {featured ? (
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-ink via-deep-teal to-teal p-7 text-white shadow-[0_30px_70px_-40px_rgba(8,18,42,0.8)] sm:p-10">
-              <div className="pointer-events-none absolute inset-0" aria-hidden>
-                <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-flame-500/25 blur-3xl" />
-                <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0.6px,transparent_1px)] [background-size:18px_18px]" />
-              </div>
-              <div className="relative grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-flame-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-flame-300 ring-1 ring-flame-500/25">
-                    <Trophy className="h-3.5 w-3.5" />
-                    {featured.category}
-                  </span>
-                  <h2 className="mt-4 font-display text-4xl font-bold leading-none sm:text-5xl">{featured.title}</h2>
-                  <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 sm:text-base">{featured.description ?? "Event details coming soon."}</p>
-                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/75">
-                    <span className="inline-flex items-center gap-2">
-                      <CalendarDays className="h-4 w-4 text-flame-400" />
-                      {featured.startDate ? formatDateRange(featured.startDate, featured.endDate ?? featured.startDate) : "Date TBA"}
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-flame-400" />
-                      {featured.city ?? featured.venue ?? "Venue TBA"}
-                    </span>
-                  </div>
-                  <Link to={`/events/${featured.slug}`} className={buttonStyles({ size: "md", className: "mt-6" })}>
-                    Event details
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { value: String(events.length), label: "Events" },
-                    { value: featured.category, label: "Category" },
-                    { value: featured.city ?? "TBA", label: "City" },
-                    { value: featured.published ? "Open" : "Draft", label: "Status" },
-                  ].map((item) => (
-                    <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-4 backdrop-blur">
-                      <p className="truncate font-display text-2xl font-bold">{item.value}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">{item.label}</p>
+          <StaggerGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {whatWeDoCards.map((card, index) => {
+              const Icon = card.icon;
+              return (
+                <StaggerItem key={card.title}>
+                  <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-ink/35 hover:bg-white hover:shadow-[0_18px_40px_-24px_rgba(10,10,10,0.2)]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink">
+                      <img
+                        src={card.image}
+                        alt={card.alt}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/65 via-transparent to-transparent"
+                      />
+                      <span className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-xl bg-ink/90 text-accent backdrop-blur-sm">
+                        <Icon className="h-5 w-5" strokeWidth={1.8} />
+                      </span>
+                      <span className="absolute bottom-3 right-4 font-display text-xs font-bold text-white/90 tabular-nums">
+                        0{index + 1}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : loading ? (
-            <div className="rounded-2xl bg-white p-12 text-center text-sm text-slate-500">Loading events…</div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-10 text-center text-sm text-slate-500">
-              No events published yet.
-            </div>
-          )}
+                    <div className="flex flex-1 flex-col p-6">
+                      <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">{card.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-ink-soft">{card.description}</p>
+                    </div>
+                  </article>
+                </StaggerItem>
+              );
+            })}
+          </StaggerGroup>
         </Container>
       </section>
 
-      <section className="bg-white py-14 lg:py-18">
+      <section className="border-b border-white/10 bg-ink py-16 text-white lg:py-22">
         <Container>
           <SectionHeading
-            eyebrow="Upcoming calendar"
-            title="Events to look forward to"
-            description="Tournaments, corporate nights and community meets across our host cities."
-          />
-          {events.length > 0 ? (
-            <div className="grid gap-5 md:grid-cols-3">
-              {events.slice(0, 6).map((event) => (
-                <Link key={event.id} to={`/events/${event.slug}`} className="rounded-2xl border border-navy-100 bg-[#f9fbff] p-6 transition hover:-translate-y-1 hover:border-flame-200 hover:shadow-lg">
-                  <span className="inline-flex rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-flame-600 ring-1 ring-flame-200">
-                    {event.category}
-                  </span>
-                  <h3 className="mt-4 font-display text-xl font-bold leading-tight text-navy-900">{event.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{event.description ?? "Details coming soon."}</p>
-                  <div className="mt-4 space-y-1.5 text-xs text-slate-500">
-                    <p className="flex items-center gap-2">
-                      <CalendarDays className="h-3.5 w-3.5 text-navy-400" />
-                      {event.startDate ? formatDateRange(event.startDate, event.endDate ?? event.startDate) : "Date TBA"}
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 text-navy-400" />
-                      {event.city ?? event.venue ?? "Venue TBA"}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-10 text-center text-sm text-slate-500">
-              No upcoming events yet.
-            </div>
-          )}
-        </Container>
-      </section>
-
-      <section className="bg-mist py-14 lg:py-18">
-        <Container>
-          <SectionHeading
-            eyebrow="Tournament spotlight"
-            title="Open for registration"
-            description="A few of the tournaments currently accepting entries."
+            dark
+            eyebrow="What We Deliver"
+            title="Turnkey formats built around your goals"
+            description="Choose the format that fits your workplace, residential community, or touring club squad."
             action={
-              <Link to="/bapl/tournaments" className="inline-flex items-center gap-1 text-sm font-semibold text-navy-600 transition hover:text-flame-600">
-                All tournaments
+              <Link to="/services" className={buttonStyles({ variant: "outline-dark", size: "md" })}>
+                All Services
                 <ArrowRight className="h-4 w-4" />
               </Link>
             }
           />
-          {tournamentPreview.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {tournamentPreview.map((tournament, index) => (
-                <TournamentCard key={tournament.id} tournament={toTournamentCard(tournament, index)} />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-10 text-center text-sm text-slate-500">
-              No tournaments are open for registration right now.
-            </div>
-          )}
+
+          <StaggerGroup className="grid gap-5 md:grid-cols-2">
+            {services.map((service, index) => (
+              <StaggerItem key={service.slug}>
+                <Link
+                  to={`/services/${service.slug}`}
+                  className="group flex h-full flex-col justify-between rounded-2xl border border-white/12 bg-white/[0.03] p-6 transition-colors hover:border-accent/50 hover:bg-white/[0.05] sm:p-7"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-display text-xs font-bold text-accent tabular-nums">0{index + 1}</span>
+                      <Sparkles className="h-4 w-4 text-white/40 transition-colors group-hover:text-accent" />
+                    </div>
+                    <h3 className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-white group-hover:text-accent">
+                      {service.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-white/70">{service.tagline}</p>
+                    <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
+                      {service.highlights.slice(0, 3).map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 text-sm text-white/85">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                    Explore {service.title}
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+
+          <div className="mt-10 grid divide-y divide-white/10 rounded-2xl border border-white/12 bg-white/[0.02] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            {processSteps.map((step, index) => (
+              <div key={step.title} className="p-6">
+                <p className="font-display text-xs font-bold text-accent tabular-nums">Step 0{index + 1}</p>
+                <h3 className="mt-2 font-display text-lg font-bold text-white">{step.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/65">{step.description}</p>
+              </div>
+            ))}
+          </div>
         </Container>
       </section>
 
       <CtaStrip
-        title="Have an event in mind?"
-        description="Tell us the sport, city and scale — we will handle the rest."
-        primaryLabel="Plan your event"
+        title="Ready to host your next sporting event?"
+        description="Share your format, squad size, and preferred dates — our operations team will put together a complete plan."
+        primaryLabel="Plan Your Event"
         primaryTo="/contact"
-        secondaryLabel="View services"
-        secondaryTo="/services"
+        secondaryLabel="Bharat Army Club"
+        secondaryTo="/about/bharat-army"
       />
     </>
   );

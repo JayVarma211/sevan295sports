@@ -1,28 +1,28 @@
 export type Tone = "flame" | "amber" | "sky" | "emerald" | "violet" | "navy";
 
 export const toneIcon: Record<Tone, string> = {
-  flame: "bg-flame-500/10 text-flame-700 ring-flame-500/25",
-  amber: "bg-aqua/10 text-cyan-700 ring-aqua/25",
-  sky: "bg-brand-400/10 text-brand-700 ring-brand-400/25",
-  emerald: "bg-cyan-100 text-cyan-700 ring-cyan-200",
-  violet: "bg-brand-500/10 text-brand-700 ring-brand-400/25",
-  navy: "bg-navy-50 text-navy-600 ring-navy-200",
+  flame: "bg-accent/20 text-ink ring-ink/10",
+  amber: "bg-surface text-ink ring-line",
+  sky: "bg-surface text-ink ring-line",
+  emerald: "bg-accent/20 text-ink ring-ink/10",
+  violet: "bg-surface text-ink ring-line",
+  navy: "bg-ink text-white ring-ink/10",
 };
 
 export const toneGradient: Record<Tone, string> = {
-  flame: "from-flame-400 to-flame-600",
-  amber: "from-aqua to-brand-600",
-  sky: "from-brand-400 to-brand-700",
-  emerald: "from-aqua to-brand-600",
-  violet: "from-brand-500 to-navy-800",
-  navy: "from-navy-500 to-navy-800",
+  flame: "from-ink to-[#262624]",
+  amber: "from-ink to-[#262624]",
+  sky: "from-[#1A1A18] to-ink",
+  emerald: "from-ink to-[#262624]",
+  violet: "from-ink to-[#262624]",
+  navy: "from-ink to-black",
 };
 
 export const toneDot: Record<Tone, string> = {
-  flame: "bg-flame-500",
-  amber: "bg-amber-400",
-  sky: "bg-sky-400",
-  emerald: "bg-emerald-400",
-  violet: "bg-violet-400",
-  navy: "bg-navy-500",
+  flame: "bg-accent",
+  amber: "bg-ink",
+  sky: "bg-ink-soft",
+  emerald: "bg-accent",
+  violet: "bg-ink",
+  navy: "bg-ink",
 };

@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AdminLayout } from "@/components/admin/admin-layout";
-import { AppSplash } from "@/components/animations/app-splash";
 import { RequireAuth, RequireStaff } from "@/components/auth/require-auth";
 import { SiteLayout } from "@/components/layout/site-layout";
 import { AboutPage } from "@/pages/about";
@@ -34,66 +33,54 @@ import { DashboardProfilePage } from "@/pages/dashboard-profile";
 import { EventDetailPage } from "@/pages/event-detail";
 import { HomePage } from "@/pages/home";
 import { LeagueDetailPage } from "@/pages/league-detail";
-import { LivePage } from "@/pages/live";
 import { LoginPage } from "@/pages/login";
-import { MatchCentrePage } from "@/pages/match-centre";
 import { NewsPage } from "@/pages/news";
 import { NewsDetailPage } from "@/pages/news-detail";
 import { NotFoundPage } from "@/pages/not-found";
-import { PlayerDetailPage } from "@/pages/player-detail";
-import { PlayersPage } from "@/pages/players";
 import { RegisterPage } from "@/pages/register";
 import { ServiceDetailPage } from "@/pages/services/service-detail";
 import { ServicesPage } from "@/pages/services";
-import { StatsPage } from "@/pages/stats";
 import { TeamsPage } from "@/pages/teams";
 import { TournamentDetailPage } from "@/pages/tournament-detail";
 import { TournamentsPage } from "@/pages/tournaments";
 
 export default function App() {
   return (
-    <>
-      <AppSplash />
-      <Routes>
-        <Route path="admin/login" element={<AdminLoginPage />} />
+    <Routes>
+      <Route path="admin/login" element={<AdminLoginPage />} />
 
-        <Route
-          path="admin"
-          element={
-            <RequireStaff>
-              <AdminLayout />
-            </RequireStaff>
-          }
-        >
-          <Route index element={<AdminDashboardPage />} />
-          <Route path="tournaments" element={<AdminTournamentsPage />} />
-          <Route path="players" element={<AdminPlayersPage />} />
-          <Route path="teams" element={<AdminTeamsPage />} />
-          <Route path="matches" element={<AdminMatchesPage />} />
-          <Route path="scoring" element={<AdminScoringPage />} />
-          <Route path="scoring/:matchId" element={<AdminScoringMatchPage />} />
-          <Route path="registrations" element={<AdminRegistrationsPage />} />
-          <Route path="scorers" element={<AdminScorersPage />} />
-          <Route path="fees" element={<AdminFeesPage />} />
-          <Route path="images" element={<AdminImagesPage />} />
-          <Route path="news" element={<AdminNewsPage />} />
-          <Route path="inquiries" element={<AdminInquiriesPage />} />
-          <Route path="users" element={<AdminUsersPage />} />
-          <Route path="audit" element={<AdminAuditPage />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
-        </Route>
+      <Route
+        path="admin"
+        element={
+          <RequireStaff>
+            <AdminLayout />
+          </RequireStaff>
+        }
+      >
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="tournaments" element={<AdminTournamentsPage />} />
+        <Route path="players" element={<AdminPlayersPage />} />
+        <Route path="teams" element={<AdminTeamsPage />} />
+        <Route path="matches" element={<AdminMatchesPage />} />
+        <Route path="scoring" element={<AdminScoringPage />} />
+        <Route path="scoring/:matchId" element={<AdminScoringMatchPage />} />
+        <Route path="registrations" element={<AdminRegistrationsPage />} />
+        <Route path="scorers" element={<AdminScorersPage />} />
+        <Route path="fees" element={<AdminFeesPage />} />
+        <Route path="images" element={<AdminImagesPage />} />
+        <Route path="news" element={<AdminNewsPage />} />
+        <Route path="inquiries" element={<AdminInquiriesPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="audit" element={<AdminAuditPage />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
 
       <Route element={<SiteLayout />}>
         <Route index element={<HomePage />} />
 
         <Route path="tournaments" element={<TournamentsPage />} />
         <Route path="tournaments/:slug" element={<TournamentDetailPage />} />
-        <Route path="live" element={<LivePage />} />
-        <Route path="matches/:matchId" element={<MatchCentrePage />} />
         <Route path="teams" element={<TeamsPage />} />
-        <Route path="players" element={<PlayersPage />} />
-        <Route path="players/:playerId" element={<PlayerDetailPage />} />
-        <Route path="stats" element={<StatsPage />} />
 
         <Route path="about" element={<AboutPage />} />
         <Route path="about/sport-events" element={<SportEventsPage />} />
@@ -139,9 +126,8 @@ export default function App() {
             </RequireAuth>
           }
         />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

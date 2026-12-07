@@ -12,9 +12,9 @@ const items = [
 
 export function DashboardNav() {
   return (
-    <div className="border-b border-navy-100 bg-white">
+    <div className="border-b border-line bg-white">
       <Container>
-        <nav aria-label="Dashboard sections" className="flex gap-1 overflow-x-auto py-2">
+        <nav aria-label="Dashboard sections" className="flex gap-1.5 overflow-x-auto py-2.5">
           {items.map((item) => {
             const Icon = item.icon;
             return (
@@ -26,8 +26,8 @@ export function DashboardNav() {
                   cn(
                     "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition",
                     isActive
-                      ? "bg-navy-900 text-white shadow-sm"
-                      : "text-navy-600 hover:bg-navy-50 hover:text-navy-900",
+                      ? "bg-ink text-white"
+                      : "text-ink-soft hover:bg-surface hover:text-ink",
                   )
                 }
               >

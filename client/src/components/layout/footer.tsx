@@ -1,4 +1,4 @@
-import { ArrowUpRight, Facebook, Instagram, Mail, MapPin, Phone, X, Youtube } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Logo } from "@/components/brand/logo";
@@ -9,10 +9,9 @@ const footerColumns = [
     title: "Explore",
     links: [
       { label: "Tournaments", to: "/tournaments" },
-      { label: "Live Scores", to: "/live" },
-      { label: "Players", to: "/players" },
-      { label: "Statistics", to: "/stats" },
+      { label: "BAPL", to: "/bapl" },
       { label: "Teams", to: "/teams" },
+      { label: "News & Events", to: "/news" },
     ],
   },
   {
@@ -20,8 +19,7 @@ const footerColumns = [
     links: [
       { label: "About Us", to: "/about" },
       { label: "Our Services", to: "/services" },
-      { label: "BAPL", to: "/bapl" },
-      { label: "News & Events", to: "/news" },
+      { label: "Leadership", to: "/about/leadership" },
       { label: "Careers", to: "/about/careers" },
     ],
   },
@@ -29,85 +27,72 @@ const footerColumns = [
     title: "Support",
     links: [
       { label: "Contact Us", to: "/contact" },
-      { label: "Need Help?", to: "/contact" },
-      { label: "Ground Management", to: "/admin/venues" },
+      { label: "Bharat Army Club", to: "/about/bharat-army" },
+      { label: "User Login", to: "/login" },
       { label: "Admin Login", to: "/admin/login" },
     ],
   },
 ];
 
 const socials = [
-  { label: "YouTube", icon: Youtube, href: "https://youtube.com" },
-  { label: "Instagram", icon: Instagram, href: "https://instagram.com" },
-  { label: "Facebook", icon: Facebook, href: "https://facebook.com" },
-  { label: "X", icon: X, href: "https://x.com" },
+  { label: "YouTube", href: "https://youtube.com" },
+  { label: "Instagram", href: "https://instagram.com" },
+  { label: "Facebook", href: "https://facebook.com" },
+  { label: "X", href: "https://x.com" },
 ];
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-[#03102a] text-slate-300">
-      <div className="pointer-events-none absolute inset-0" aria-hidden>
-        <div className="absolute inset-0 hero-grid opacity-25" />
-      </div>
-
-      <Container className="relative py-14">
-        <div className="grid gap-10 lg:grid-cols-[1.25fr_2fr]">
+    <footer className="relative overflow-hidden border-t border-white/10 bg-ink text-white/75">
+      <Container className="py-16 lg:py-20">
+        <div className="grid gap-12 lg:grid-cols-[1.25fr_2fr]">
           <div className="max-w-sm">
             <Link to="/" aria-label="ACTICOS Sports and Events home" className="inline-flex">
-              <Logo full />
+              <Logo full variant="light" />
             </Link>
-            <p className="mt-5 text-sm leading-7 text-slate-400">
-              Together for a Passionate Cricket Community. Premium tournament management, live scoring and cricket
-              experiences built for players, organisers and fans.
+            <p className="mt-5 text-sm leading-relaxed text-white/70">
+              Sports &amp; Events Organised to Perfection. From competitive club leagues to corporate tournaments — we
+              bring organised sport closer to you across India.
             </p>
 
-            <div className="mt-6 space-y-2.5 text-sm text-slate-400">
-              <a href="mailto:hello@seven295sports.com" className="flex items-center gap-2.5 transition hover:text-white">
-                <Mail className="h-4 w-4 text-aqua" />
+            <div className="mt-6 space-y-2 text-sm text-white/75">
+              <a href="mailto:hello@seven295sports.com" className="block transition hover:text-accent">
                 hello@seven295sports.com
               </a>
-              <a href="tel:+919876543210" className="flex items-center gap-2.5 transition hover:text-white">
-                <Phone className="h-4 w-4 text-aqua" />
+              <a href="tel:+919876543210" className="block transition hover:text-accent">
                 +91 98765 43210
               </a>
-              <p className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 text-aqua" />
-                India · Cricket Beyond Limits
-              </p>
+              <p className="text-white/60">Andheri East, Mumbai 400069</p>
             </div>
 
-            <div className="mt-6 flex items-center gap-2.5">
-              {socials.map((social) => {
-                const Icon = social.icon;
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    aria-label={social.label}
-                    className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.05] text-white/70 transition hover:-translate-y-0.5 hover:border-aqua/40 hover:bg-aqua/10 hover:text-white"
-                  >
-                    <Icon className="h-4 w-4" />
-                  </a>
-                );
-              })}
+            <div className="mt-6 flex flex-wrap items-center gap-5 text-xs font-semibold text-white/60">
+              {socials.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="transition hover:text-accent"
+                >
+                  {social.label}
+                </a>
+              ))}
             </div>
           </div>
 
           <div className="grid gap-8 sm:grid-cols-3">
             {footerColumns.map((column) => (
               <nav key={column.title} aria-label={column.title}>
-                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/85">{column.title}</h3>
+                <h3 className="font-display text-sm font-semibold text-white">{column.title}</h3>
                 <ul className="mt-4 space-y-2.5">
                   {column.links.map((link) => (
                     <li key={link.label}>
                       <Link
                         to={link.to}
-                        className="group inline-flex items-center gap-1.5 text-sm text-slate-400 transition hover:text-white"
+                        className="group inline-flex items-center gap-1.5 text-sm text-white/65 transition hover:text-accent"
                       >
                         {link.label}
-                        <ArrowUpRight className="h-3 w-3 opacity-0 transition group-hover:opacity-100" />
+                        <ArrowUpRight className="h-3 w-3 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                       </Link>
                     </li>
                   ))}
@@ -118,19 +103,17 @@ export function Footer() {
         </div>
       </Container>
 
-      <div className="relative border-t border-white/10">
-        <Container className="flex flex-col items-center justify-between gap-2 py-5 text-xs text-slate-500 sm:flex-row">
+      <div className="border-t border-white/10">
+        <Container className="flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
           <p>© {new Date().getFullYear()} ACTICOS Sports and Events. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <Link to="/about" className="transition hover:text-slate-300">
+            <Link to="/about" className="transition hover:text-white">
               Privacy Policy
             </Link>
-            <span className="h-1 w-1 rounded-full bg-slate-600" aria-hidden />
-            <Link to="/about" className="transition hover:text-slate-300">
-              Terms & Conditions
+            <span aria-hidden>·</span>
+            <Link to="/about" className="transition hover:text-white">
+              Terms &amp; Conditions
             </Link>
-            <span className="h-1 w-1 rounded-full bg-slate-600" aria-hidden />
-            <span>Cricket Beyond Limits</span>
           </div>
         </Container>
       </div>

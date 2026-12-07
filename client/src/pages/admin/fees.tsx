@@ -6,7 +6,9 @@ import {
   AdminPageHeader,
   adminCardClass,
   adminFieldClass,
+  adminFilterTabClass,
   adminLabelClass,
+  adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
@@ -31,10 +33,10 @@ type FeeForm = {
 
 const emptyForm: FeeForm = { tournamentId: "", teamId: "", amount: "", status: "pending", dueDate: "", notes: "" };
 
-function statusBadge(status: string) {
-  if (status === "paid") return "bg-emerald-50 text-emerald-600 ring-emerald-200";
-  if (status === "waived") return "bg-slate-100 text-slate-500 ring-slate-200";
-  return "bg-amber-50 text-amber-700 ring-amber-200";
+function statusTone(status: string) {
+  if (status === "paid") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (status === "waived") return "border-line bg-surface text-ink-soft";
+  return "border-amber-200 bg-amber-50 text-amber-800";
 }
 
 export function AdminFeesPage() {
@@ -44,7 +46,6 @@ export function AdminFeesPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -58,16 +59,12 @@ export function AdminFeesPage() {
     let active = true;
     if (!token) return;
     setLoading(true);
-    setError(null);
-    Promise.all([api.fees(token), api.tournaments(), api.teams()])
+    Promise.all([api.fees(token).catch(() => []), api.tournaments().catch(() => []), api.teams().catch(() => [])])
       .then(([nextFees, nextTournaments, nextTeams]) => {
         if (!active) return;
         setFees(nextFees);
         setTournaments(nextTournaments);
         setTeams(nextTeams);
-      })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load fees.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -156,13 +153,13 @@ export function AdminFeesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1500px]">
+    <div className="mx-auto w-full max-w-[1480px]">
       <AdminPageHeader
         title="Tournament Fees"
         description="Track entry fees, payment status and pending collections."
         actions={
           canManage ? (
-            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md", className: "px-5" })}>
+            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
               <Plus className="h-4 w-4" />
               Add fee record
             </button>
@@ -179,16 +176,16 @@ export function AdminFeesPage() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {[
-          { label: "Total billed", value: totals.total, tone: "bg-flame-50 text-flame-600 ring-flame-200" },
-          { label: "Collected", value: totals.paid, tone: "bg-emerald-50 text-emerald-600 ring-emerald-200" },
-          { label: "Pending", value: totals.pending, tone: "bg-amber-50 text-amber-600 ring-amber-200" },
+          { label: "Total billed", value: totals.total, iconClass: "bg-ink text-accent" },
+          { label: "Collected", value: totals.paid, iconClass: "bg-emerald-600 text-white" },
+          { label: "Pending", value: totals.pending, iconClass: "bg-amber-500 text-white" },
         ].map((item) => (
           <div key={item.label} className={cn(adminCardClass, "p-5")}>
-            <span className={cn("grid h-10 w-10 place-items-center rounded-xl ring-1", item.tone)}>
+            <span className={cn("grid h-10 w-10 place-items-center rounded-xl", item.iconClass)}>
               <Wallet className="h-5 w-5" />
             </span>
-            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{item.label}</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-navy-900">{money(item.value)}</p>
+            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">{item.label}</p>
+            <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-ink">{money(item.value)}</p>
           </div>
         ))}
       </div>
@@ -199,15 +196,10 @@ export function AdminFeesPage() {
             key={status}
             type="button"
             onClick={() => setStatusFilter(status)}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-semibold transition",
-              statusFilter === status
-                ? "bg-navy-900 text-white shadow-sm"
-                : "bg-white text-navy-600 ring-1 ring-navy-100 hover:bg-navy-50",
-            )}
+            className={adminFilterTabClass(statusFilter === status)}
           >
             {status === "all" ? "All" : titleCase(status)}
-            <span className={cn("ml-2 text-[11px]", statusFilter === status ? "text-white/60" : "text-slate-400")}>
+            <span className={cn("ml-2 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
               {status === "all" ? fees.length : fees.filter((fee) => fee.status === status).length}
             </span>
           </button>
@@ -216,49 +208,44 @@ export function AdminFeesPage() {
 
       <div className={cn("mt-5 overflow-hidden", adminCardClass)}>
         {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
             Loading fees…
-          </div>
-        ) : error ? (
-          <div className="p-6 text-sm text-red-700">
-            <p className="font-semibold">Could not load fees.</p>
-            <p className="mt-1 text-red-600">{error}</p>
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-display text-2xl font-bold text-navy-900">No fee records</p>
-            <p className="mt-2 text-sm text-slate-500">Add a fee record to start tracking collections.</p>
+            <p className="font-display text-xl font-bold text-ink">No fee records</p>
+            <p className="mt-1.5 text-sm text-ink-soft">Add a fee record to start tracking collections.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm md:min-w-[760px]">
-              <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
+              <thead className={adminTableHeadClass}>
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Tournament</th>
-                  <th className="px-3 py-3 font-semibold">Team</th>
-                  <th className="px-3 py-3 font-semibold">Amount</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  <th className="hidden px-3 py-3 font-semibold md:table-cell">Due</th>
-                  {canManage ? <th className="px-5 py-3 text-right font-semibold">Actions</th> : null}
+                  <th className="px-5 py-3.5">Tournament</th>
+                  <th className="px-3 py-3.5">Team</th>
+                  <th className="px-3 py-3.5">Amount</th>
+                  <th className="px-3 py-3.5">Status</th>
+                  <th className="hidden px-3 py-3.5 md:table-cell">Due</th>
+                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
                 </tr>
               </thead>
-              <tbody>
-                {visible.map((fee, index) => (
-                  <tr key={fee.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
-                    <td className="px-5 py-3.5 font-semibold text-navy-900">{tournamentName(fee.tournamentId)}</td>
-                    <td className="px-3 py-3.5 text-slate-600">{teamName(fee.teamId)}</td>
-                    <td className="px-3 py-3.5 font-semibold text-navy-900">{money(fee.amount)}</td>
+              <tbody className="divide-y divide-line">
+                {visible.map((fee) => (
+                  <tr key={fee.id} className="transition-colors hover:bg-surface/65">
+                    <td className="px-5 py-3.5 font-semibold text-ink">{tournamentName(fee.tournamentId)}</td>
+                    <td className="px-3 py-3.5 text-ink-soft">{teamName(fee.teamId)}</td>
+                    <td className="tabular-nums px-3 py-3.5 font-semibold text-ink">{money(fee.amount)}</td>
                     <td className="px-3 py-3.5">
-                      <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1", statusBadge(fee.status))}>
+                      <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", statusTone(fee.status))}>
                         {titleCase(fee.status)}
                       </span>
                     </td>
-                    <td className="hidden px-3 py-3.5 text-slate-600 md:table-cell">{fee.dueDate ?? "—"}</td>
+                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft md:table-cell">{fee.dueDate ?? "—"}</td>
                     {canManage ? (
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1">
-                          <button type="button" onClick={() => openEdit(fee)} aria-label="Edit fee" className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-navy-100 hover:text-navy-900">
+                          <button type="button" onClick={() => openEdit(fee)} aria-label="Edit fee" className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink">
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button type="button" onClick={() => void handleDelete(fee)} aria-label="Delete fee" className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
@@ -329,8 +316,8 @@ export function AdminFeesPage() {
             <textarea id="fee-notes" rows={2} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Payment reference / notes" className={adminTextareaClass} />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-navy-100 pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "outline", size: "md" })}>
               Cancel
             </button>
             <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>

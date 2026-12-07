@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Loader2, Play, Search, Target } from "lucide-react";
+import { Loader2, Play, Search, Target } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { AdminPageHeader, adminCardClass, adminFieldClass } from "@/components/admin/admin-ui";
+import {
+  AdminPageHeader,
+  adminCardClass,
+  adminFilterTabClass,
+  adminSearchClass,
+} from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type MatchSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +18,6 @@ export function AdminScoringPage() {
   const { token, user } = useAuth();
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
   const scorerOnly =
@@ -24,14 +28,13 @@ export function AdminScoringPage() {
     let active = true;
     if (!token) return;
     setLoading(true);
-    setError(null);
     api
       .scoringMatches(token)
       .then((rows) => {
         if (active) setMatches(rows);
       })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load matches.");
+      .catch(() => {
+        if (active) setMatches([]);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -46,7 +49,9 @@ export function AdminScoringPage() {
     return matches.filter((match) => {
       const matchesStatus =
         statusFilter === "all" ||
-        (statusFilter === "active" ? match.status === "live" || match.status === "upcoming" : match.status === statusFilter);
+        (statusFilter === "active"
+          ? match.status === "live" || match.status === "upcoming"
+          : match.status === statusFilter);
       const matchesQuery =
         !term ||
         (match.title ?? "").toLowerCase().includes(term) ||
@@ -60,6 +65,7 @@ export function AdminScoringPage() {
   return (
     <div className="mx-auto w-full max-w-[1500px]">
       <AdminPageHeader
+        eyebrow="Management"
         title="Scoring Console"
         description="Open a match, set the toss and record every ball live."
         actions={
@@ -81,62 +87,64 @@ export function AdminScoringPage() {
               key={value}
               type="button"
               onClick={() => setStatusFilter(value)}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-semibold transition",
-                statusFilter === value ? "bg-navy-900 text-white shadow-sm" : "bg-white text-navy-600 ring-1 ring-navy-100 hover:bg-navy-50",
-              )}
+              className={adminFilterTabClass(statusFilter === value)}
             >
               {label}
             </button>
           ))}
         </div>
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search match or team" className={adminFieldClass.replace("h-11", "h-11 pl-10 pr-4")} />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search match or team"
+            className={adminSearchClass}
+          />
         </div>
       </div>
 
-      {error ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
-        </div>
-      ) : null}
-
       <div className={cn("mt-5 overflow-hidden", adminCardClass)}>
         {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
             Loading matches…
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-display text-2xl font-bold text-navy-900">No matches found</p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="font-display text-2xl font-bold text-ink">No matches found</p>
+            <p className="mt-2 text-sm text-ink-soft">
               {scorerOnly
                 ? "No matches are assigned to you yet. Ask the superadmin to assign a tournament or match."
                 : "Schedule a match with both teams assigned before scoring."}
             </p>
             {scorerOnly ? null : (
-              <Link to="/admin/matches" className={buttonStyles({ size: "sm", className: "mt-4" })}>Open match schedule</Link>
+              <Link to="/admin/matches" className={buttonStyles({ size: "sm", className: "mt-4" })}>
+                Open match schedule
+              </Link>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-navy-50">
+          <div className="divide-y divide-line">
             {visible.map((match) => (
-              <div key={match.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                key={match.id}
+                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="min-w-0">
-                  <p className="font-semibold text-navy-900">
+                  <p className="font-semibold text-ink">
                     {match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-ink-soft">
                     {[match.homeTeamName, match.awayTeamName].filter(Boolean).join(" vs ")}
                     {match.venueName ? ` · ${match.venueName}` : ""} · {formatDateTime(match.scheduledAt)}
                   </p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-soft">
                     {match.currentRuns !== undefined || match.currentOvers ? (
-                      <span className="font-semibold text-navy-800 tabular-nums">
-                        {match.currentRuns ?? 0}/{match.currentWickets ?? 0} {match.currentOvers ? `(${match.currentOvers} ov)` : ""}
+                      <span className="font-semibold text-ink tabular-nums">
+                        {match.currentRuns ?? 0}/{match.currentWickets ?? 0}{" "}
+                        {match.currentOvers ? `(${match.currentOvers} ov)` : ""}
                       </span>
                     ) : null}
                     <span>Scorer: {match.primaryScorerName ?? "Unassigned"}</span>
@@ -150,14 +158,21 @@ export function AdminScoringPage() {
                         ? "bg-red-50 text-red-700 ring-red-200"
                         : match.status === "completed"
                           ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                          : "bg-flame-50 text-flame-800 ring-flame-200",
+                          : "bg-accent/25 text-ink ring-accent/50",
                     )}
                   >
                     {titleCase(match.status)}
                   </span>
-                  <Link to={`/admin/scoring/${match.id}`} className={buttonStyles({ size: "sm", className: "px-4" })}>
+                  <Link
+                    to={`/admin/scoring/${match.id}`}
+                    className={buttonStyles({ size: "sm", className: "px-4" })}
+                  >
                     <Play className="h-3.5 w-3.5" />
-                    {match.status === "live" ? "Resume scoring" : match.status === "completed" ? "View scorecard" : "Start scoring"}
+                    {match.status === "live"
+                      ? "Resume scoring"
+                      : match.status === "completed"
+                        ? "View scorecard"
+                        : "Start scoring"}
                   </Link>
                 </div>
               </div>

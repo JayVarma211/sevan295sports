@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BarChart3,
   CalendarDays,
-  Loader2,
   LogOut,
   MapPin,
   Radio,
@@ -19,10 +18,11 @@ import { TeamCrest } from "@/components/home/team-crest";
 import { PageHero } from "@/components/layout/page-hero";
 import { JoinTournamentModal } from "@/components/shared/join-tournament-modal";
 import { TournamentCard } from "@/components/shared/tournament-card";
+import { StatusBadge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { buttonStyles } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
+import { SkeletonBlock } from "@/components/ui/states";
 import {
   api,
   type MatchSummary,
@@ -32,9 +32,9 @@ import {
   type Team as ApiTeam,
   type Tournament as ApiTournament,
 } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { formatDateTime, profileCompletion, roleLabel } from "@/lib/format";
 import { toTournamentCard } from "@/lib/mappers";
-import { cn } from "@/lib/utils";
 
 export function DashboardPage() {
   const { user, logout, token } = useAuth();
@@ -104,11 +104,11 @@ export function DashboardPage() {
   const completion = profileCompletion(user);
 
   const stats = [
-    { label: "Active tournaments", value: String(activeTournaments.length), icon: Trophy, tone: "bg-flame-50 text-flame-600" },
-    { label: "My tournaments", value: String(myTournaments.length), icon: Trophy, tone: "bg-amber-50 text-amber-600" },
-    { label: "My teams", value: String(myTeams.length), icon: Users, tone: "bg-sky-50 text-sky-600" },
-    { label: myTeam ? "My matches" : "Upcoming matches", value: String(myTeam ? myMatches.length : upcoming.length), icon: CalendarDays, tone: "bg-emerald-50 text-emerald-600" },
-    { label: "Profile complete", value: `${completion}%`, icon: UserRound, tone: "bg-violet-50 text-violet-600" },
+    { label: "Active tournaments", value: String(activeTournaments.length), icon: Trophy },
+    { label: "My tournaments", value: String(myTournaments.length), icon: Trophy },
+    { label: "My teams", value: String(myTeams.length), icon: Users },
+    { label: myTeam ? "My matches" : "Upcoming matches", value: String(myTeam ? myMatches.length : upcoming.length), icon: CalendarDays },
+    { label: "Profile complete", value: `${completion}%`, icon: UserRound },
   ];
 
   const quickActions = [
@@ -116,8 +116,8 @@ export function DashboardPage() {
     { label: "My ID card", to: "/dashboard/id-card", description: "View, print or save your player ID." },
     { label: "Browse tournaments", to: "/bapl/tournaments", description: "Find an open competition near you." },
     { label: "Browse teams", to: "/teams", description: "Find a team and request to join." },
-    { label: "View live scores", to: "/live", description: "Follow matches in progress right now." },
-    { label: "Player directory", to: "/players", description: "Explore squads and player profiles." },
+    { label: "News & events", to: "/news", description: "Read match stories and upcoming events." },
+    { label: "Contact support", to: "/contact", description: "Reach our tournament operations desk." },
   ];
 
   return (
@@ -130,41 +130,45 @@ export function DashboardPage() {
       />
       <DashboardNav />
 
-      <section className="bg-mist py-12 lg:py-16">
+      <section className="bg-surface py-12 lg:py-16">
         <Container className="grid gap-6 lg:grid-cols-[1.65fr_1fr] lg:items-start">
           <div className="min-w-0 space-y-6">
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
               {stats.map((stat) => {
                 const Icon = stat.icon;
                 return (
-                  <div key={stat.label} className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5">
-                    <span className={cn("grid h-10 w-10 place-items-center rounded-xl", stat.tone)}>
+                  <div key={stat.label} className="rounded-2xl border border-line bg-white p-5">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-accent">
                       <Icon className="h-5 w-5" strokeWidth={1.9} />
                     </span>
-                    <p className="mt-3 font-display text-3xl font-extrabold leading-none text-navy-900">{stat.value}</p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{stat.label}</p>
+                    <p className="tabular-nums mt-3 font-display text-3xl font-extrabold leading-none text-ink">
+                      {stat.value}
+                    </p>
+                    <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                      {stat.label}
+                    </p>
                   </div>
                 );
               })}
             </div>
 
             {myStats ? (
-              <div className="home-card-light rounded-2xl p-6">
+              <div className="rounded-2xl border border-line bg-white p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">
-                      <BarChart3 className="h-4 w-4" />
+                    <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-soft">
+                      <BarChart3 className="h-4 w-4 text-ink" />
                       My cricket stats
                     </p>
-                    <h2 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-navy-950">
+                    <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">
                       {myStats.player.playerName}
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-ink-soft">
                       {myStats.player.teamName ?? "Free agent"} · {roleLabel(myStats.player.role)}
                     </p>
                   </div>
-                  <Link to={`/players/${myStats.player.playerId}`} className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
-                    Full profile
+                  <Link to="/dashboard/profile" className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
+                    My profile
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -176,17 +180,17 @@ export function DashboardPage() {
                     ["Strike rate", myStats.player.strikeRate > 0 ? myStats.player.strikeRate.toFixed(1) : "—"],
                     ["Wickets", myStats.player.wickets],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl bg-navy-50 px-3 py-3 text-center">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-                      <p className="mt-1 font-display text-xl font-extrabold text-navy-950">{value}</p>
+                    <div key={label} className="rounded-xl border border-line bg-surface px-3 py-3 text-center">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
+                      <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-ink">{value}</p>
                     </div>
                   ))}
                 </div>
               </div>
             ) : !loading ? (
-              <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-6 text-sm text-slate-500">
-                <p className="font-display text-lg font-bold text-navy-950">Player stats not linked yet</p>
-                <p className="mt-1">Complete your player profile to see your matches, runs and wickets here.</p>
+              <div className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-ink-soft">
+                <p className="font-display text-lg font-bold text-ink">Player stats not linked yet</p>
+                <p className="mt-1">Complete your player profile to sync your matches, runs and wickets here.</p>
                 <Link to="/dashboard/profile" className={buttonStyles({ size: "sm", className: "mt-4" })}>
                   Complete profile
                 </Link>
@@ -194,9 +198,9 @@ export function DashboardPage() {
             ) : null}
 
             {loading ? (
-              <div className="flex items-center justify-center rounded-2xl bg-white p-12 text-sm text-slate-500 ring-1 ring-navy-950/5">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
-                Loading your cricket data…
+              <div className="space-y-4">
+                <SkeletonBlock className="h-44" />
+                <SkeletonBlock className="h-44" />
               </div>
             ) : error ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
@@ -210,7 +214,7 @@ export function DashboardPage() {
               <>
                 <div>
                   {joinNotice ? (
-                    <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                    <div className="mb-4 rounded-xl border border-ink/20 bg-accent/30 px-4 py-3 text-sm font-semibold text-ink">
                       {joinNotice}
                     </div>
                   ) : null}
@@ -223,12 +227,12 @@ export function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => setJoinModalOpen(true)}
-                          className={buttonStyles({ size: "sm", className: "px-3.5" })}
+                          className={buttonStyles({ variant: "accent", size: "sm", className: "px-3.5" })}
                         >
                           <Trophy className="h-3.5 w-3.5" />
                           Join Tournament
                         </button>
-                        <Link to="/tournaments" className="inline-flex items-center gap-1 text-sm font-semibold text-navy-600 transition hover:text-flame-600">
+                        <Link to="/tournaments" className="inline-flex items-center gap-1 text-sm font-semibold text-ink transition hover:underline">
                           Find more
                           <ArrowRight className="h-4 w-4" />
                         </Link>
@@ -242,17 +246,15 @@ export function DashboardPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-8 text-center">
-                      <p className="font-display text-xl font-bold text-navy-900">No tournament registrations yet</p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {myTeam ? "Register your team for an open tournament." : "Join a tournament as a Captain (create a team) or as a Player (select a team)."}
+                    <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+                      <p className="font-display text-xl font-bold text-ink">No tournament registrations yet</p>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        {myTeam
+                          ? "Register your team for an open tournament."
+                          : "Join a tournament as a Captain (create a team) or as a Player (select a team)."}
                       </p>
                       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setJoinModalOpen(true)}
-                          className={buttonStyles({ size: "sm" })}
-                        >
+                        <button type="button" onClick={() => setJoinModalOpen(true)} className={buttonStyles({ size: "sm" })}>
                           <Trophy className="h-4 w-4" />
                           Join Tournament
                         </button>
@@ -269,31 +271,34 @@ export function DashboardPage() {
                   {scheduleMatches.length > 0 ? (
                     <div className="space-y-3">
                       {scheduleMatches.slice(0, 3).map((match) => (
-                        <div key={match.id} className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:flex-row sm:items-center sm:justify-between">
+                        <div
+                          key={match.id}
+                          className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
+                        >
                           <div>
-                            <p className="font-display text-lg font-bold text-navy-900">
+                            <p className="font-display text-lg font-bold text-ink">
                               {match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}
                             </p>
-                            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
                               <span className="inline-flex items-center gap-1.5">
-                                <CalendarDays className="h-3.5 w-3.5 text-navy-400" />
+                                <CalendarDays className="h-3.5 w-3.5" />
                                 {formatDateTime(match.scheduledAt)}
                               </span>
                               <span className="inline-flex items-center gap-1.5">
-                                <MapPin className="h-3.5 w-3.5 text-navy-400" />
+                                <MapPin className="h-3.5 w-3.5" />
                                 {match.location ?? match.venueName ?? "Venue TBA"}
                               </span>
                             </div>
                           </div>
-                          <Link to={`/matches/${match.id}`} className={buttonStyles({ size: "sm", className: "shrink-0 px-4" })}>
-                            Match centre
+                          <Link to="/tournaments" className={buttonStyles({ variant: "outline", size: "sm", className: "shrink-0 px-4" })}>
+                            View tournaments
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-2xl bg-white p-6 text-sm text-slate-500 ring-1 ring-navy-950/5">
+                    <div className="rounded-2xl border border-line bg-white p-6 text-sm text-ink-soft">
                       {myTeam ? "No matches are scheduled for your team right now." : "No upcoming matches are scheduled right now."}
                     </div>
                   )}
@@ -307,7 +312,7 @@ export function DashboardPage() {
                         <Link
                           key={team.id}
                           to="/teams"
-                          className="group flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 transition hover:-translate-y-0.5 hover:shadow-lg"
+                          className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink"
                         >
                           <TeamCrest
                             name={team.name}
@@ -316,10 +321,13 @@ export function DashboardPage() {
                             className="h-14 w-12"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-display text-xl font-bold text-navy-900">{team.name}</p>
-                            <p className="text-xs text-slate-500">{team.captainName && team.captainName.toLowerCase() === user.name.toLowerCase() ? "Captain" : "Player"} · {team.city}</p>
+                            <p className="truncate font-display text-xl font-bold text-ink">{team.name}</p>
+                            <p className="text-xs text-ink-soft">
+                              {team.captainName && team.captainName.toLowerCase() === user.name.toLowerCase() ? "Captain" : "Player"} ·{" "}
+                              {team.city}
+                            </p>
                           </div>
-                          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-flame-600" />
+                          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-ink" />
                         </Link>
                       ))}
                     </div>
@@ -327,9 +335,9 @@ export function DashboardPage() {
                 ) : (
                   <div>
                     <SectionHeading eyebrow="Your squads" title="Your teams" className="mb-5" />
-                    <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-8 text-center">
-                      <p className="font-display text-xl font-bold text-navy-900">You have not joined a team yet</p>
-                      <p className="mt-1 text-sm text-slate-500">Browse the team directory and send a join request.</p>
+                    <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+                      <p className="font-display text-xl font-bold text-ink">You have not joined a team yet</p>
+                      <p className="mt-1 text-sm text-ink-soft">Browse the team directory and send a join request.</p>
                       <Link to="/teams" className={buttonStyles({ size: "sm", className: "mt-4" })}>
                         Browse teams
                       </Link>
@@ -340,17 +348,17 @@ export function DashboardPage() {
             )}
           </div>
 
-          <aside className="space-y-5">
-            <div className="overflow-hidden rounded-2xl bg-navy-950 p-6 text-white">
+          <aside className="space-y-5 lg:sticky lg:top-24">
+            <div className="overflow-hidden rounded-2xl bg-ink p-6 text-white">
               <div className="flex items-center gap-4">
                 {user.avatarUrl ? (
                   <img
                     src={user.avatarUrl}
                     alt={user.name}
-                    className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/15"
+                    className="h-14 w-14 rounded-xl border border-white/15 object-cover"
                   />
                 ) : (
-                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-flame-500 font-display text-xl font-bold text-navy-950 shadow-lg">
+                  <span className="grid h-14 w-14 place-items-center rounded-xl bg-accent font-display text-xl font-extrabold text-ink">
                     {user.name
                       .split(" ")
                       .map((part) => part[0])
@@ -360,46 +368,43 @@ export function DashboardPage() {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate font-display text-xl font-bold leading-none">{user.name}</p>
+                  <p className="truncate font-display text-xl font-bold leading-none text-white">{user.name}</p>
                   <p className="mt-1 truncate text-xs text-white/55">{user.email}</p>
                 </div>
               </div>
 
               <div className="mt-5 space-y-2.5 text-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/45">Role</span>
-                  <span className="text-right text-white/85">{user.roles.map(roleLabel).join(", ")}</span>
+                  <span className="text-white/50">Role</span>
+                  <span className="text-right text-white/90">{user.roles.map(roleLabel).join(", ")}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/45">Phone</span>
-                  <span className="text-right text-white/85">{user.phone || "Not added"}</span>
+                  <span className="text-white/50">Phone</span>
+                  <span className="text-right text-white/90">{user.phone || "Not added"}</span>
                 </div>
               </div>
 
               <div className="mt-5 border-t border-white/10 pt-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-white/45">Profile completion</span>
-                  <span className="font-semibold text-white">{completion}%</span>
+                  <span className="text-white/50">Profile completion</span>
+                  <span className="tabular-nums font-bold text-accent">{completion}%</span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-flame-500" style={{ width: `${completion}%` }} />
+                  <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${completion}%` }} />
                 </div>
               </div>
 
               <div className="mt-5 space-y-2">
-                <Link to="/dashboard/profile" className={buttonStyles({ variant: "white", size: "sm", className: "w-full justify-center" })}>
+                <Link to="/dashboard/profile" className={buttonStyles({ variant: "accent", size: "sm", className: "w-full justify-center" })}>
                   Edit my profile
                 </Link>
-                <Link
-                  to="/dashboard/id-card"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
-                >
+                <Link to="/dashboard/id-card" className={buttonStyles({ variant: "outline-dark", size: "sm", className: "w-full justify-center" })}>
                   View my ID card
                 </Link>
                 <button
                   type="button"
                   onClick={logout}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/70 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign out
@@ -407,51 +412,52 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6">
-              <h3 className="inline-flex items-center gap-2 font-display text-xl font-bold text-navy-900">
-                <Radio className="h-5 w-5 text-red-500" />
+            <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+              <h3 className="inline-flex items-center gap-2 font-display text-xl font-bold text-ink">
+                <Radio className="h-5 w-5 text-ink" />
                 Live now
               </h3>
               {live.length > 0 ? (
                 <div className="mt-4 space-y-2.5">
                   {live.slice(0, 2).map((match) => (
-                    <Link key={match.id} to={`/matches/${match.id}`} className="block rounded-xl bg-navy-50 px-4 py-3 transition hover:bg-navy-50">
+                    <Link
+                      key={match.id}
+                      to="/tournaments"
+                      className="block rounded-xl border border-line bg-surface px-4 py-3 transition hover:border-ink"
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-navy-900">
+                        <p className="truncate text-sm font-semibold text-ink">
                           {match.homeTeamName ?? "TBC"} vs {match.awayTeamName ?? "TBC"}
                         </p>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-red-500">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
-                          Live
-                        </span>
+                        <StatusBadge status="live" />
                       </div>
-                      <p className="mt-1 truncate text-xs text-slate-500">{match.venueName ?? "Venue TBA"}</p>
+                      <p className="mt-1 truncate text-xs text-ink-soft">{match.venueName ?? "Venue TBA"}</p>
                     </Link>
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-slate-500">No live matches right now. Check the schedule for what's next.</p>
+                <p className="mt-3 text-sm text-ink-soft">No live matches right now. Check the schedule for what&apos;s next.</p>
               )}
-              <Link to="/live" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-navy-600 transition hover:text-flame-600">
-                Live centre
+              <Link to="/tournaments" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-ink hover:underline">
+                Browse tournaments
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6">
-              <h3 className="font-display text-xl font-bold text-navy-900">Quick actions</h3>
+            <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+              <h3 className="font-display text-xl font-bold text-ink">Quick actions</h3>
               <div className="mt-4 space-y-2">
                 {quickActions.map((action) => (
                   <Link
                     key={action.label}
                     to={action.to}
-                    className="group flex items-center justify-between gap-3 rounded-xl bg-navy-50 px-4 py-3 transition hover:bg-navy-50"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 transition hover:border-ink hover:bg-white"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-navy-900">{action.label}</p>
-                      <p className="text-xs text-slate-500">{action.description}</p>
+                      <p className="text-sm font-semibold text-ink">{action.label}</p>
+                      <p className="text-xs text-ink-soft">{action.description}</p>
                     </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-flame-600" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-ink" />
                   </Link>
                 ))}
               </div>
@@ -460,16 +466,16 @@ export function DashboardPage() {
             {user.roles.some((role) => ["super_admin", "tournament_admin", "scorer"].includes(role)) ? (
               <Link
                 to="/admin"
-                className="flex items-center gap-3 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 transition hover:shadow-lg"
+                className="flex items-center gap-3 rounded-2xl border border-line bg-white p-5 transition hover:border-ink"
               >
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-accent">
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-navy-900">Admin dashboard</p>
-                  <p className="text-xs text-slate-500">Manage tournaments and scoring.</p>
+                  <p className="text-sm font-semibold text-ink">Admin dashboard</p>
+                  <p className="text-xs text-ink-soft">Manage tournaments and scoring.</p>
                 </div>
-                <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
+                <ArrowRight className="ml-auto h-4 w-4 text-ink-soft" />
               </Link>
             ) : null}
           </aside>

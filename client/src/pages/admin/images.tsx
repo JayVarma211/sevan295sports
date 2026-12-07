@@ -35,8 +35,8 @@ export function AdminImagesPage() {
     try {
       const rows = await api.media();
       setImages(rows);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load images.");
+    } catch {
+      setImages([]);
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,11 @@ export function AdminImagesPage() {
     setSaving(true);
     setFormError(null);
     try {
-      await api.createMedia(token, { name: name.trim() || "Untitled image", url, category: category.trim() || "general" });
+      await api.createMedia(token, {
+        name: name.trim() || "Untitled image",
+        url,
+        category: category.trim() || "general",
+      });
       setModalOpen(false);
       await load();
     } catch (caught) {
@@ -102,6 +106,7 @@ export function AdminImagesPage() {
   return (
     <div className="mx-auto w-full max-w-[1500px]">
       <AdminPageHeader
+        eyebrow="Management"
         title="Images"
         description="Manage logos, player photos and tournament media."
         actions={
@@ -122,15 +127,15 @@ export function AdminImagesPage() {
       ) : null}
 
       {loading ? (
-        <div className="mt-8 flex items-center justify-center rounded-2xl bg-white p-14 text-sm text-slate-500 ring-1 ring-navy-100">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+        <div className={cn("mt-8 flex items-center justify-center p-14 text-sm text-ink-soft", adminCardClass)}>
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
           Loading media…
         </div>
       ) : images.length === 0 ? (
         <div className={cn("mt-8 p-12 text-center", adminCardClass)}>
-          <ImagePlus className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-3 font-display text-2xl font-bold text-navy-900">No images yet</p>
-          <p className="mt-1 text-sm text-slate-500">Upload a logo, player photo or tournament artwork.</p>
+          <ImagePlus className="mx-auto h-10 w-10 text-ink-soft/40" />
+          <p className="mt-3 font-display text-2xl font-bold text-ink">No images yet</p>
+          <p className="mt-1 text-sm text-ink-soft">Upload a logo, player photo or tournament artwork.</p>
           {canManage ? (
             <button type="button" onClick={openCreate} className={buttonStyles({ size: "sm", className: "mt-4" })}>
               Add the first image
@@ -141,24 +146,24 @@ export function AdminImagesPage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {images.map((image) => (
             <figure key={image.id} className={cn("group overflow-hidden", adminCardClass)}>
-              <div className="relative h-44 bg-navy-100">
+              <div className="relative h-44 bg-surface">
                 <img src={image.url} alt={image.name} className="h-full w-full object-cover" />
                 {canManage ? (
                   <button
                     type="button"
                     onClick={() => void handleDelete(image)}
                     aria-label={`Delete ${image.name}`}
-                    className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg bg-white/90 text-red-500 opacity-0 shadow transition group-hover:opacity-100 hover:bg-white"
+                    className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg bg-white/95 text-red-500 opacity-0 shadow transition group-hover:opacity-100 hover:bg-white"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 ) : null}
               </div>
               <figcaption className="p-4">
-                <p className="truncate text-sm font-semibold text-navy-900">{image.name}</p>
-                <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500">
+                <p className="truncate text-sm font-semibold text-ink">{image.name}</p>
+                <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-soft">
                   <span className="capitalize">{image.category}</span>
-                  <span>{formatDateTime(image.createdAt)}</span>
+                  <span className="tabular-nums">{formatDateTime(image.createdAt)}</span>
                 </div>
               </figcaption>
             </figure>
@@ -166,8 +171,8 @@ export function AdminImagesPage() {
         </div>
       )}
 
-      <p className="mt-4 text-[11px] text-slate-400">
-        Images are stored as compressed uploads for now. Cloudflare R2 uploads can replace this later.
+      <p className="mt-4 text-[11px] text-ink-soft">
+        Images are stored as compressed uploads. External CDN or R2 links are also supported.
       </p>
 
       <AdminModal
@@ -185,12 +190,27 @@ export function AdminImagesPage() {
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="img-name" className={adminLabelClass}>Image name</label>
-            <input id="img-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Team logo / tournament banner" className={adminFieldClass} />
+            <label htmlFor="img-name" className={adminLabelClass}>
+              Image name
+            </label>
+            <input
+              id="img-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Team logo / tournament banner"
+              className={adminFieldClass}
+            />
           </div>
           <div>
-            <label htmlFor="img-category" className={adminLabelClass}>Category</label>
-            <select id="img-category" value={category} onChange={(event) => setCategory(event.target.value)} className={adminFieldClass}>
+            <label htmlFor="img-category" className={adminLabelClass}>
+              Category
+            </label>
+            <select
+              id="img-category"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className={adminFieldClass}
+            >
               <option value="general">General</option>
               <option value="logos">Logos</option>
               <option value="players">Players</option>
@@ -200,24 +220,40 @@ export function AdminImagesPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="img-url" className={adminLabelClass}>Image URL</label>
-            <input id="img-url" value={url.startsWith("data:") ? "" : url} onChange={(event) => setUrl(event.target.value)} placeholder="https://… or upload below" className={adminFieldClass} />
+            <label htmlFor="img-url" className={adminLabelClass}>
+              Image URL
+            </label>
+            <input
+              id="img-url"
+              value={url.startsWith("data:") ? "" : url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://… or upload below"
+              className={adminFieldClass}
+            />
             <div className="mt-2 flex items-center gap-2">
               <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} className="hidden" />
-              <button type="button" onClick={() => fileRef.current?.click()} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className={buttonStyles({ variant: "outline", size: "sm" })}
+              >
                 <Upload className="h-3.5 w-3.5" />
                 Upload image
               </button>
-              {url ? <span className="text-[11px] text-emerald-600">Image ready</span> : null}
+              {url ? <span className="text-[11px] font-medium text-emerald-600">Image ready</span> : null}
             </div>
           </div>
           {url ? (
-            <div className="overflow-hidden rounded-xl border border-navy-100">
+            <div className="overflow-hidden rounded-xl border border-line">
               <img src={url} alt="Preview" className="h-40 w-full object-cover" />
             </div>
           ) : null}
-          <div className="flex items-center justify-end gap-3 border-t border-navy-100 pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={buttonStyles({ variant: "outline", size: "md" })}
+            >
               Cancel
             </button>
             <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>

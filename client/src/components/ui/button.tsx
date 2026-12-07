@@ -2,20 +2,19 @@ import type { ButtonHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "primary" | "outline" | "white" | "ghost";
+type ButtonVariant = "primary" | "accent" | "outline" | "outline-dark" | "white" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "group/button relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flame-400 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 disabled:pointer-events-none disabled:opacity-60";
+  "group/button relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-55 active:scale-[0.98]";
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-flame-400 text-navy-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_2px_rgba(4,18,46,0.12)] hover:bg-flame-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_-4px_rgba(183,242,77,0.5)] active:scale-[0.97]",
-  outline:
-    "border border-white/20 bg-white/[0.06] text-white backdrop-blur-sm hover:border-white/35 hover:bg-white/[0.12] active:scale-[0.97]",
-  white:
-    "bg-white text-navy-950 shadow-[0_1px_3px_rgba(4,18,46,0.08)] ring-1 ring-navy-950/5 hover:bg-slate-50 active:scale-[0.97]",
-  ghost: "text-white/80 hover:bg-white/10 hover:text-white active:scale-[0.98]",
+  primary: "bg-ink text-white hover:bg-accent hover:text-ink",
+  accent: "bg-accent text-ink hover:bg-accent-dark",
+  outline: "border border-line bg-white text-ink hover:border-ink/35 hover:bg-surface",
+  "outline-dark": "border border-white/20 bg-white/[0.05] text-white hover:border-white/40 hover:bg-white/[0.12]",
+  white: "bg-white text-ink hover:bg-accent hover:text-ink",
+  ghost: "text-ink hover:bg-surface",
 };
 
 const sizes: Record<ButtonSize, string> = {

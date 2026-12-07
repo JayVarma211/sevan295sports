@@ -6,7 +6,10 @@ import {
   AdminPageHeader,
   adminCardClass,
   adminFieldClass,
+  adminFilterTabClass,
   adminLabelClass,
+  adminSearchClass,
+  adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
@@ -66,11 +69,11 @@ const emptyForm: TournamentForm = {
   description: "",
 };
 
-function statusBadge(status: string) {
-  if (status === "live") return "bg-red-50 text-red-600 ring-red-200";
-  if (status === "completed") return "bg-emerald-50 text-emerald-600 ring-emerald-200";
-  if (status === "archived") return "bg-slate-100 text-slate-500 ring-slate-200";
-  return "bg-flame-50 text-flame-700 ring-flame-200";
+function statusTone(status: string) {
+  if (status === "live") return "border-red-200 bg-red-50 text-red-700";
+  if (status === "completed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (status === "archived") return "border-line bg-surface text-ink-soft";
+  return "border-ink/15 bg-accent/25 text-ink";
 }
 
 export function AdminTournamentsPage() {
@@ -79,7 +82,6 @@ export function AdminTournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState("");
@@ -93,15 +95,11 @@ export function AdminTournamentsPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setError(null);
-    Promise.all([api.tournaments(), api.venues()])
+    Promise.all([api.tournaments().catch(() => []), api.venues().catch(() => [])])
       .then(([nextTournaments, nextVenues]) => {
         if (!active) return;
         setTournaments(nextTournaments);
         setVenues(nextVenues);
-      })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load tournaments.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -246,13 +244,13 @@ export function AdminTournamentsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1500px]">
+    <div className="mx-auto w-full max-w-[1480px]">
       <AdminPageHeader
         title="Tournament Management"
-        description={`Scheduled/Seeded Tournaments: ${tournaments.length}`}
+        description={`Scheduled competitions: ${tournaments.length}`}
         actions={
           canManage ? (
-            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md", className: "px-5" })}>
+            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
               <Plus className="h-4 w-4" />
               Schedule Tournament
             </button>
@@ -274,78 +272,65 @@ export function AdminTournamentsPage() {
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-semibold transition",
-                statusFilter === status
-                  ? "bg-navy-900 text-white shadow-sm"
-                  : "bg-white text-navy-600 ring-1 ring-navy-100 hover:bg-navy-50",
-              )}
+              className={adminFilterTabClass(statusFilter === status)}
             >
               {status === "all" ? "All" : titleCase(status)}
-              <span className={cn("ml-2 text-[11px]", statusFilter === status ? "text-white/60" : "text-slate-400")}>
+              <span className={cn("ml-2 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
                 {status === "all" ? tournaments.length : tournaments.filter((item) => item.status === status).length}
               </span>
             </button>
           ))}
         </div>
         <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search tournament or city"
-            className="h-11 w-full rounded-full border border-navy-200 bg-white pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+            className={adminSearchClass}
           />
         </div>
       </div>
 
       <div className={cn("mt-6 overflow-hidden", adminCardClass)}>
         {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
             Loading tournaments…
-          </div>
-        ) : error ? (
-          <div className="p-6 text-sm text-red-700">
-            <p className="font-semibold">Could not load tournaments.</p>
-            <p className="mt-1 text-red-600">{error}</p>
-            <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={buttonStyles({ size: "sm", className: "mt-4" })}>
-              Try again
-            </button>
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-display text-2xl font-bold text-navy-900">No tournaments found</p>
-            <p className="mt-2 text-sm text-slate-500">Try a different filter or create a new tournament.</p>
+            <p className="font-display text-xl font-bold text-ink">No tournaments found</p>
+            <p className="mt-1.5 text-sm text-ink-soft">Try a different filter or create a new tournament.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm md:min-w-[760px]">
-              <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
+              <thead className={adminTableHeadClass}>
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Tournament</th>
-                  <th className="px-3 py-3 font-semibold">Category</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  <th className="hidden px-3 py-3 font-semibold md:table-cell">Teams</th>
-                  <th className="hidden px-3 py-3 font-semibold md:table-cell">Venue</th>
-                  <th className="hidden px-3 py-3 font-semibold lg:table-cell">Prize</th>
-                  {canManage ? <th className="px-5 py-3 text-right font-semibold">Actions</th> : null}
+                  <th className="px-5 py-3.5">Tournament</th>
+                  <th className="px-3 py-3.5">Category</th>
+                  <th className="px-3 py-3.5">Status</th>
+                  <th className="hidden px-3 py-3.5 md:table-cell">Teams</th>
+                  <th className="hidden px-3 py-3.5 md:table-cell">Venue</th>
+                  <th className="hidden px-3 py-3.5 lg:table-cell">Prize</th>
+                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
                 </tr>
               </thead>
-              <tbody>
-                {visible.map((tournament, index) => (
-                  <tr key={tournament.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
+              <tbody className="divide-y divide-line">
+                {visible.map((tournament) => (
+                  <tr key={tournament.id} className="transition-colors hover:bg-surface/65">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <img
                           src={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
                           alt={tournament.name}
-                          className="h-10 w-14 shrink-0 rounded-lg object-cover ring-1 ring-navy-100"
+                          className="h-10 w-14 shrink-0 rounded-lg border border-line object-cover"
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-navy-900">{tournament.name}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="font-semibold text-ink">{tournament.name}</p>
+                          <p className="text-xs text-ink-soft">
                             {tournament.tournamentType ? `${tournament.tournamentType} · ` : ""}
                             {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)} · {tournament.format}
                           </p>
@@ -355,26 +340,26 @@ export function AdminTournamentsPage() {
                     <td className="px-3 py-3.5">
                       <span
                         className={cn(
-                          "rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1",
+                          "rounded-md border px-2.5 py-1 text-[11px] font-semibold",
                           tournament.category === "corporate"
-                            ? "bg-amber-50 text-amber-700 ring-amber-200"
-                            : "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700",
                         )}
                       >
                         {titleCase(tournament.category ?? "open")}
                       </span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1", statusBadge(tournament.status))}>
+                      <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", statusTone(tournament.status))}>
                         {titleCase(tournament.status)}
                       </span>
                     </td>
-                    <td className="hidden px-3 py-3.5 text-slate-600 md:table-cell">{tournament.maxTeams ?? "—"}</td>
-                    <td className="hidden px-3 py-3.5 text-slate-600 md:table-cell">
+                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft md:table-cell">{tournament.maxTeams ?? "—"}</td>
+                    <td className="hidden px-3 py-3.5 text-ink-soft md:table-cell">
                       {tournament.venueName ?? "TBA"}
-                      {tournament.venueCity ? <span className="block text-xs text-slate-400">{tournament.venueCity}</span> : null}
+                      {tournament.venueCity ? <span className="block text-xs text-ink-soft/75">{tournament.venueCity}</span> : null}
                     </td>
-                    <td className="hidden px-3 py-3.5 text-slate-600 lg:table-cell">{tournament.prizePool ?? "—"}</td>
+                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft lg:table-cell">{tournament.prizePool ?? "—"}</td>
                     {canManage ? (
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1">
@@ -382,7 +367,7 @@ export function AdminTournamentsPage() {
                             type="button"
                             onClick={() => openEdit(tournament)}
                             aria-label={`Edit ${tournament.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-navy-100 hover:text-navy-900"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -437,18 +422,18 @@ export function AdminTournamentsPage() {
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-slate-400">Only Open and Corporate categories are shown.</p>
+              <p className="mt-1 text-[11px] text-ink-soft">Only Open and Corporate categories are shown.</p>
             </div>
           </div>
 
           <div>
             <label className={adminLabelClass}>Tournament image</label>
-            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-navy-200 bg-navy-50/50 p-3 sm:flex-row sm:items-center">
-              <div className="relative h-24 w-full overflow-hidden rounded-lg bg-navy-100 sm:w-40">
+            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-line bg-surface p-3 sm:flex-row sm:items-center">
+              <div className="relative h-24 w-full overflow-hidden rounded-lg bg-surface-strong sm:w-40">
                 {form.imageUrl ? (
                   <img src={form.imageUrl} alt="Tournament preview" className="h-full w-full object-cover" />
                 ) : (
-                  <span className="grid h-full w-full place-items-center text-navy-300">
+                  <span className="grid h-full w-full place-items-center text-ink-soft/60">
                     <ImagePlus className="h-7 w-7" />
                   </span>
                 )}
@@ -460,12 +445,12 @@ export function AdminTournamentsPage() {
                   {form.imageUrl ? "Change image" : "Upload image"}
                 </button>
                 {form.imageUrl ? (
-                  <button type="button" onClick={() => update("imageUrl", "")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
+                  <button type="button" onClick={() => update("imageUrl", "")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
                     <X className="h-3.5 w-3.5" />
                     Remove
                   </button>
                 ) : null}
-                <p className="w-full text-[11px] text-slate-400 sm:w-auto">JPG or PNG. Shown on public tournament cards.</p>
+                <p className="w-full text-[11px] text-ink-soft sm:w-auto">JPG or PNG. Shown on public tournament cards.</p>
               </div>
             </div>
           </div>
@@ -474,7 +459,7 @@ export function AdminTournamentsPage() {
             <div>
               <label htmlFor="tn-duration" className={adminLabelClass}>Duration date range</label>
               <input id="tn-duration" value={form.durationLabel} onChange={(event) => update("durationLabel", event.target.value)} placeholder="e.g. November 2026 – May 2027" className={adminFieldClass} />
-              <p className="mt-1 text-[11px] text-slate-400">Shown on public tournament cards.</p>
+              <p className="mt-1 text-[11px] text-ink-soft">Shown on public tournament cards.</p>
             </div>
             <div>
               <label htmlFor="tn-teams" className={adminLabelClass}>Expected team count</label>
@@ -527,7 +512,7 @@ export function AdminTournamentsPage() {
             <div>
               <label htmlFor="tn-max-matches" className={adminLabelClass}>Max matches per team</label>
               <input id="tn-max-matches" type="number" min={0} max={100} value={form.maxMatchesPerTeam} onChange={(event) => update("maxMatchesPerTeam", event.target.value)} placeholder="0" className={adminFieldClass} />
-              <p className="mt-1 text-[11px] text-slate-400">0 = unlimited</p>
+              <p className="mt-1 text-[11px] text-ink-soft">0 = unlimited</p>
             </div>
             <div>
               <label htmlFor="tn-prize" className={adminLabelClass}>Prize pool</label>
@@ -548,16 +533,16 @@ export function AdminTournamentsPage() {
             </select>
           </div>
 
-          <label className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-navy-50 p-3.5 text-sm text-slate-700">
+          <label className="flex items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 text-sm text-ink">
             <input
               type="checkbox"
               checked={form.allowRepeatedOpponents}
               onChange={(event) => update("allowRepeatedOpponents", event.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-navy-300 text-flame-500 focus:ring-flame-400"
+              className="mt-0.5 h-4 w-4 rounded border-line accent-ink"
             />
             <span>
-              <span className="block font-semibold text-navy-900">Allow repeated opponents</span>
-              <span className="mt-0.5 block text-[11px] text-slate-500">Same two teams can be scheduled to play each other more than once.</span>
+              <span className="block font-semibold text-ink">Allow repeated opponents</span>
+              <span className="mt-0.5 block text-[11px] text-ink-soft">Same two teams can be scheduled to play each other more than once.</span>
             </span>
           </label>
 
@@ -566,8 +551,8 @@ export function AdminTournamentsPage() {
             <textarea id="tn-description" rows={3} value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="Short description for the tournament page…" className={adminTextareaClass} />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-navy-100 pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "outline", size: "md" })}>
               Cancel
             </button>
             <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>

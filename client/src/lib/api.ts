@@ -47,7 +47,7 @@ async function ensureApiReachable(): Promise<boolean> {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const isHealthCheck = path === "/api/health";
   if (!isHealthCheck && !(await ensureApiReachable())) {
-    throw new ApiError("API server is offline. Start the server and retry.", 0);
+    throw new ApiError("Service temporarily unavailable.", 0);
   }
 
   const headers: Record<string, string> = {};
@@ -64,7 +64,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (isHealthCheck) apiReachableUntil = Date.now() + API_RECHECK_MS;
   } catch {
     apiReachableUntil = 0;
-    throw new ApiError("Network error. Please check your internet connection.", 0);
+    throw new ApiError("Unable to complete request right now.", 0);
   }
 
   let payload: { success?: boolean; data?: T; error?: { message?: string } } | null = null;

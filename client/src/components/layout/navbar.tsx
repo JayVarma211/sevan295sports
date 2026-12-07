@@ -1,42 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Briefcase,
-  CalendarDays,
-  ChevronDown,
-  Flag,
-  Globe2,
-  LayoutDashboard,
-  LogIn,
-  LogOut,
-  Menu,
-  Search,
-  ShieldCheck,
-  Trophy,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/brand/logo";
-import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
 import { api, type League, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { tournamentImage } from "@/lib/tournament-images";
 import { initials, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { EASE_EDITORIAL } from "@/motion";
 
-type NavItem = { label: string; to: string; logo?: string; description?: string };
-
-type NavTone = "flame" | "amber" | "sky" | "emerald";
+type NavItem = { label: string; to: string; description?: string };
 
 type NavChild = {
   label: string;
   to: string;
-  icon: LucideIcon;
-  tone: NavTone;
   children?: NavItem[];
 };
 
@@ -46,90 +26,71 @@ type NavGroup = {
   items: NavChild[];
 };
 
-const leagueCategoryMeta: Record<string, { label: string; icon: LucideIcon; tone: NavTone }> = {
-  corporate: { label: "Corporate Leagues", icon: Briefcase, tone: "amber" },
-  open: { label: "Open Leagues", icon: Trophy, tone: "emerald" },
-};
-
-function leagueCategoryPresentation(category: string) {
-  const known = leagueCategoryMeta[category];
-  if (known) return known;
+function leagueCategoryLabel(category: string) {
+  if (category === "corporate") return "Corporate Leagues";
+  if (category === "open") return "Open Leagues";
   const label = category
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
-  return {
-    label: label.endsWith("Leagues") ? label : `${label} Leagues`,
-    icon: Trophy,
-    tone: "emerald" as NavTone,
-  };
+  return label.endsWith("Leagues") ? label : `${label} Leagues`;
 }
 
 const baseNavGroups: NavGroup[] = [
   {
-    label: "About Us",
+    label: "About",
     to: "/about",
     items: [
-      { label: "Sport & Events", to: "/about/sport-events", icon: CalendarDays, tone: "flame" },
-      { label: "Leadership Team", to: "/about/leadership", icon: Users, tone: "sky" },
-      { label: "Bharat Army Cricket Club", to: "/about/bharat-army", icon: ShieldCheck, tone: "amber" },
-      { label: "Careers", to: "/about/careers", icon: Briefcase, tone: "emerald" },
+      { label: "Sports & Events", to: "/about/sport-events" },
+      { label: "Leadership Team", to: "/about/leadership" },
+      { label: "Bharat Army Cricket Club", to: "/about/bharat-army" },
+      { label: "Careers", to: "/about/careers" },
     ],
   },
   {
-    label: "Our Services",
+    label: "Services",
     to: "/services",
     items: [
-      { label: "Corporate Sports Events", to: "/services/corporate-sports-events", icon: Briefcase, tone: "flame" },
-      { label: "Community Sports Events", to: "/services/community-sports-events", icon: Users, tone: "amber" },
-      { label: "International Cricket Tour", to: "/services/international-cricket-tour", icon: Globe2, tone: "sky" },
-      { label: "Domestic Cricket Tour", to: "/services/domestic-cricket-tour", icon: Flag, tone: "emerald" },
+      { label: "Corporate Sports Events", to: "/services/corporate-sports-events" },
+      { label: "Community Sports Events", to: "/services/community-sports-events" },
+      { label: "International Cricket Tour", to: "/services/international-cricket-tour" },
+      { label: "Domestic Cricket Tour", to: "/services/domestic-cricket-tour" },
     ],
   },
 ];
 
 const tailLinks: NavItem[] = [
-  { label: "News & Events", to: "/news" },
-  { label: "Contact Us", to: "/contact" },
+  { label: "News", to: "/news" },
+  { label: "Contact", to: "/contact" },
 ];
-
-const toneClasses: Record<NavTone, string> = {
-  flame: "bg-flame-500/15 text-flame-300 ring-flame-500/25",
-  amber: "bg-aqua/15 text-aqua ring-aqua/25",
-  sky: "bg-soft-blue/15 text-soft-blue ring-soft-blue/25",
-  emerald: "bg-brand-500/15 text-brand-300 ring-brand-500/25",
-};
-
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    "relative rounded-full px-4 py-2 text-[14px] font-medium tracking-[-0.01em] transition-[background-color,color] duration-200",
-    isActive
-      ? "bg-white/10 text-white ring-1 ring-white/15"
-      : "text-white/75 hover:bg-white/[0.07] hover:text-white",
-  );
-
-const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    "flex w-full items-center rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors",
-    isActive ? "bg-brand-600 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
-  );
 
 function DesktopNavGroup({ group }: { group: NavGroup }) {
   const [expandedChild, setExpandedChild] = useState<string | null>(null);
+  const location = useLocation();
+  const isActive = location.pathname === group.to || location.pathname.startsWith(`${group.to}/`);
 
   return (
     <div className="group relative">
       <NavLink
         to={group.to}
-        className={(props) => cn(navLinkClass(props), "inline-flex items-center gap-1")}
+        className={cn(
+          "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+          isActive ? "text-ink" : "text-ink-soft hover:text-ink",
+        )}
       >
-        {group.label}
-        <ChevronDown className="h-3.5 w-3.5 transition duration-200 group-hover:rotate-180" />
+        {isActive ? (
+          <motion.span
+            layoutId="navbar-active-underline"
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="absolute bottom-1 left-3 right-3 h-0.5 bg-ink"
+          />
+        ) : null}
+        <span>{group.label}</span>
+        <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
       </NavLink>
 
-      <div className="invisible absolute left-1/2 top-full z-50 w-[330px] -translate-x-1/2 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <div className="rounded-2xl border border-aqua/15 bg-ink/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <div className="invisible absolute left-0 top-full z-50 w-72 translate-y-1 pt-2 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+        <div className="divide-y divide-line rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-24px_rgba(10,10,10,0.2)]">
           {group.items.map((item) => {
-            const Icon = item.icon;
             const hasChildren = Boolean(item.children?.length);
             const isExpanded = expandedChild === item.label;
 
@@ -138,17 +99,10 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                 <Link
                   key={item.label}
                   to={item.to}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                  className="flex items-center justify-between rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-ink transition hover:bg-surface"
                 >
-                  <span
-                    className={cn(
-                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1",
-                      toneClasses[item.tone],
-                    )}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={1.9} />
-                  </span>
-                  {item.label}
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-ink-soft/60 opacity-0 transition group-hover:opacity-100" />
                 </Link>
               );
             }
@@ -164,51 +118,32 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                   to={item.to}
                   aria-expanded={isExpanded}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium transition",
-                    isExpanded ? "bg-white/10 text-white" : "text-white/80 hover:bg-white/10 hover:text-white",
+                    "flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-left text-[13px] font-medium transition",
+                    isExpanded ? "bg-surface text-ink" : "text-ink hover:bg-surface",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1",
-                      toneClasses[item.tone],
-                    )}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={1.9} />
-                  </span>
                   <span className="min-w-0 flex-1">{item.label}</span>
-                  <ChevronDown className={cn("h-4 w-4 shrink-0 -rotate-90 text-white/45 transition", isExpanded && "text-white")} />
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 -rotate-90 text-ink-soft" />
                 </Link>
 
                 {isExpanded ? (
-                  <div className="absolute left-full top-0 z-50 pl-2">
-                    <div className="w-72 rounded-2xl border border-white/10 bg-[#07183a]/95 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl">
-                      <div className="space-y-0.5">
-                        {item.children?.map((child) => (
-                          <Link
-                            key={child.label}
-                            to={child.to}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-white/75 transition hover:bg-white/10 hover:text-white"
-                          >
-                            {child.logo ? (
-                              <img
-                                src={child.logo}
-                                alt=""
-                                loading="lazy"
-                                className="h-7 w-7 shrink-0 rounded-md bg-black/30 object-cover"
-                              />
-                            ) : (
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-flame-400" />
-                            )}
-                            <span className="min-w-0">
-                              <span className="block text-[13px] font-semibold text-white">{child.label}</span>
-                              {child.description ? (
-                                <span className="block truncate text-[11px] text-white/50">{child.description}</span>
-                              ) : null}
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
+                  <div className="absolute left-full top-0 z-50 pl-1.5">
+                    <div className="w-72 divide-y divide-line rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-24px_rgba(10,10,10,0.22)]">
+                      {item.children?.map((child) => (
+                        <Link
+                          key={child.label}
+                          to={child.to}
+                          className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-[13px] text-ink transition hover:bg-surface"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13px] font-semibold text-ink">{child.label}</span>
+                            {child.description ? (
+                              <span className="block truncate text-[11px] text-ink-soft">{child.description}</span>
+                            ) : null}
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
+                        </Link>
+                      ))}
                     </div>
                   </div>
                 ) : null}
@@ -222,10 +157,12 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
 }
 
 function MobileNavGroup({
+  index,
   group,
   open,
   onToggle,
 }: {
+  index: string;
   group: NavGroup;
   open: boolean;
   onToggle: () => void;
@@ -233,9 +170,18 @@ function MobileNavGroup({
   const [expandedChild, setExpandedChild] = useState<string | null>(null);
 
   return (
-    <div>
-      <div className="flex items-center gap-1">
-        <NavLink to={group.to} className={(props) => cn(mobileLinkClass(props), "flex-1")}>
+    <div className="rounded-xl border border-line/70 bg-white transition-colors">
+      <div className="flex items-center gap-2 px-4 py-3">
+        <span className="font-display text-xs font-bold text-ink-soft tabular-nums">{index}</span>
+        <NavLink
+          to={group.to}
+          className={({ isActive }) =>
+            cn(
+              "flex-1 font-display text-base font-bold tracking-[-0.02em] transition-colors",
+              isActive ? "text-ink underline decoration-accent decoration-2 underline-offset-4" : "text-ink",
+            )
+          }
+        >
           {group.label}
         </NavLink>
         <button
@@ -243,123 +189,104 @@ function MobileNavGroup({
           aria-label={open ? `Hide ${group.label} links` : `Show ${group.label} links`}
           aria-expanded={open}
           onClick={onToggle}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
+          className={cn(
+            "grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink transition",
+            open && "bg-ink text-accent border-ink",
+          )}
         >
-          <ChevronDown className={cn("h-4 w-4 transition duration-200", open && "rotate-180")} />
+          <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", open && "rotate-180")} />
         </button>
       </div>
 
-      {open ? (
-        <div className="mb-1 ml-3 mt-1 flex flex-col gap-0.5 border-l border-white/10 pl-3">
-          {group.items.map((item) => {
-            const Icon = item.icon;
-            const hasChildren = Boolean(item.children?.length);
-            const isExpanded = expandedChild === item.label;
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+            className="overflow-hidden border-t border-line/70 bg-surface/60"
+          >
+            <div className="space-y-1 p-3">
+              {group.items.map((item) => {
+                const hasChildren = Boolean(item.children?.length);
+                const isExpanded = expandedChild === item.label;
 
-            if (!hasChildren) {
-              return (
-                <NavLink
-                  key={item.label}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] transition",
-                      isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
-                    )
-                  }
-                >
-                  <span
-                    className={cn(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-md ring-1",
-                      toneClasses[item.tone],
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                  </span>
-                  {item.label}
-                </NavLink>
-              );
-            }
-
-            return (
-              <div key={item.label}>
-                <div className="flex items-center gap-1">
-                  <NavLink
-                    to={item.to}
-                    className={({ isActive }) =>
-                      cn(
-                        "flex flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] transition",
-                        isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
-                      )
-                    }
-                  >
-                    <span
-                      className={cn(
-                        "grid h-7 w-7 shrink-0 place-items-center rounded-md ring-1",
-                        toneClasses[item.tone],
-                      )}
+                if (!hasChildren) {
+                  return (
+                    <NavLink
+                      key={item.label}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        cn(
+                          "flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
+                          isActive
+                            ? "bg-white font-semibold text-ink"
+                            : "text-ink-soft hover:bg-white hover:text-ink",
+                        )
+                      }
                     >
-                      <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                    </span>
-                    {item.label}
-                  </NavLink>
-                  <button
-                    type="button"
-                    aria-label={isExpanded ? `Hide ${item.label}` : `Show ${item.label}`}
-                    aria-expanded={isExpanded}
-                    onClick={() =>
-                      setExpandedChild((current) => (current === item.label ? null : item.label))
-                    }
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/45 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <ChevronDown className={cn("h-4 w-4 transition", isExpanded && "rotate-180")} />
-                  </button>
-                </div>
+                      <span>{item.label}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-50" />
+                    </NavLink>
+                  );
+                }
 
-                {isExpanded ? (
-                  <div className="mb-1 ml-7 mt-1 space-y-0.5 border-l border-white/10 pl-3">
-                    {item.children?.map((child) => (
+                return (
+                  <div key={item.label} className="rounded-lg bg-white/70">
+                    <div className="flex items-center gap-1 pr-1.5">
                       <NavLink
-                        key={child.label}
-                        to={child.to}
+                        to={item.to}
                         className={({ isActive }) =>
                           cn(
-                            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition",
-                            isActive ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/10 hover:text-white",
+                            "flex-1 px-3 py-2 text-sm transition-colors",
+                            isActive ? "font-semibold text-ink" : "text-ink-soft hover:text-ink",
                           )
                         }
                       >
-                        {child.logo ? (
-                          <img
-                            src={child.logo}
-                            alt=""
-                            loading="lazy"
-                            className="h-6 w-6 shrink-0 rounded-md bg-black/30 object-cover"
-                          />
-                        ) : (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/30" />
-                        )}
-                        <span className="min-w-0">
-                          <span className="block text-[12px] font-semibold text-white/80">{child.label}</span>
-                          {child.description ? (
-                            <span className="block truncate text-[11px] text-white/45">{child.description}</span>
-                          ) : null}
-                        </span>
+                        {item.label}
                       </NavLink>
-                    ))}
-                    <NavLink
-                      to={item.to}
-                      className="block rounded-lg px-3 py-2 text-[12px] font-semibold text-brand-300 transition hover:bg-white/10 hover:text-brand-200"
-                    >
-                      View all →
-                    </NavLink>
+                      <button
+                        type="button"
+                        aria-label={isExpanded ? `Hide ${item.label}` : `Show ${item.label}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedChild((current) => (current === item.label ? null : item.label))}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft transition hover:bg-surface hover:text-ink"
+                      >
+                        <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", isExpanded && "rotate-180")} />
+                      </button>
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded ? (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+                          className="overflow-hidden border-t border-line/60 px-3 py-2"
+                        >
+                          <div className="space-y-1">
+                            {item.children?.map((child) => (
+                              <NavLink
+                                key={child.label}
+                                to={child.to}
+                                className="block truncate rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-surface hover:text-ink"
+                              >
+                                {child.label}
+                              </NavLink>
+                            ))}
+                          </div>
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
                   </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+                );
+              })}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -381,51 +308,47 @@ function UserMenu() {
       <button
         type="button"
         aria-haspopup="true"
-        className="flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/5 pl-1.5 pr-3 text-sm font-medium text-white transition hover:bg-white/10"
+        className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 text-sm font-semibold text-ink transition hover:border-ink/40"
       >
         {user.avatarUrl ? (
           <img src={user.avatarUrl} alt={user.name} className="h-7 w-7 rounded-full object-cover" />
         ) : (
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-aqua text-[11px] font-bold text-white">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-[11px] font-bold text-accent">
             {initials(user.name)}
           </span>
         )}
-        <span className="hidden max-w-[90px] truncate 2xl:block">{user.name.split(" ")[0]}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-white/60 transition group-hover:rotate-180" />
+        <span className="hidden max-w-[96px] truncate 2xl:block">{user.name.split(" ")[0]}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-ink-soft transition group-hover:rotate-180" />
       </button>
 
-      <div className="invisible absolute right-0 top-full z-50 w-64 pt-3 opacity-0 transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <div className="overflow-hidden rounded-2xl border border-aqua/15 bg-ink/95 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl">
-          <div className="px-3 py-2.5">
-            <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-            <p className="truncate text-xs text-white/50">{user.email}</p>
-            <p className="mt-1.5 inline-flex rounded-full bg-brand-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-flame-300">
-              {roleLabel(role)}
-            </p>
+      <div className="invisible absolute right-0 top-full z-50 w-64 translate-y-1 pt-2 opacity-0 transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+        <div className="divide-y divide-line rounded-xl border border-line bg-white shadow-[0_20px_50px_-24px_rgba(10,10,10,0.22)]">
+          <div className="px-4 py-3">
+            <p className="truncate text-sm font-bold text-ink">{user.name}</p>
+            <p className="truncate text-xs text-ink-soft">{user.email}</p>
+            <p className="mt-1 text-[11px] font-semibold text-ink-soft">{roleLabel(role)}</p>
           </div>
-          <div className="my-1 h-px bg-white/10" />
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            My dashboard
-          </Link>
-          {user.roles.some((item) => ["super_admin", "tournament_admin", "scorer"].includes(item)) ? (
+          <div className="py-1">
             <Link
-              to="/admin"
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
+              to="/dashboard"
+              className="block px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface"
             >
-              <ShieldCheck className="h-4 w-4" />
-              Admin dashboard
+              My dashboard
             </Link>
-          ) : null}
+            {user.roles.some((item) => ["super_admin", "tournament_admin", "scorer"].includes(item)) ? (
+              <Link
+                to="/admin"
+                className="block px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface"
+              >
+                Admin dashboard
+              </Link>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-red-300 transition hover:bg-red-500/10 hover:text-red-200"
+            className="block w-full px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
           >
-            <LogOut className="h-4 w-4" />
             Sign out
           </button>
         </div>
@@ -439,9 +362,44 @@ export function Navbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastScrollY = useRef(0);
   const [leagues, setLeagues] = useState<League[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const location = useLocation();
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      setScrolled(currentY > 12);
+
+      if (currentY <= 48 || mobileOpen) {
+        setHeaderHidden(false);
+      } else if (currentY < lastScrollY.current - 6) {
+        // Scrolling up -> hide header
+        setHeaderHidden(true);
+      } else if (currentY > lastScrollY.current + 6) {
+        // Scrolling down -> show header
+        setHeaderHidden(false);
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     let active = true;
@@ -471,21 +429,13 @@ export function Navbar() {
         (t) => (t.category ?? t.leagueCategory ?? "open") === category,
       );
 
-      const tournamentItems = categoryTournaments.map((t) => {
-        const matchedLeague = categoryLeagues.find(
-          (l) =>
-            l.id === t.leagueId ||
-            t.name.toLowerCase().includes(l.name.toLowerCase()) ||
-            t.name.toLowerCase().startsWith(l.code.toLowerCase()),
-        );
-        return {
-          label: t.name,
-          to: `/tournaments/${t.slug}`,
-          logo: t.imageUrl || matchedLeague?.logoUrl || tournamentImage(t.slug, t.name),
-        };
-      });
+      const tournamentItems: NavItem[] = categoryTournaments.map((t) => ({
+        label: t.name,
+        to: `/tournaments/${t.slug}`,
+        description: t.venueCity ?? t.format,
+      }));
 
-      const uncoveredLeagues = categoryLeagues
+      const uncoveredLeagues: NavItem[] = categoryLeagues
         .filter(
           (l) =>
             !categoryTournaments.some(
@@ -498,7 +448,7 @@ export function Navbar() {
         .map((l) => ({
           label: l.name,
           to: `/bapl/leagues/${l.slug}`,
-          logo: l.logoUrl || tournamentImage(l.slug, l.name),
+          description: l.code,
         }));
 
       return [...tournamentItems, ...uncoveredLeagues];
@@ -517,22 +467,17 @@ export function Navbar() {
       return a.localeCompare(b);
     });
 
-    const leagueItems: NavChild[] = categories.map((category) => {
-      const meta = leagueCategoryPresentation(category);
-      return {
-        label: meta.label,
-        to: `/bapl/tournaments?category=${encodeURIComponent(category)}`,
-        icon: meta.icon,
-        tone: meta.tone,
-        children: childrenFor(category),
-      };
-    });
+    const leagueItems: NavChild[] = categories.map((category) => ({
+      label: leagueCategoryLabel(category),
+      to: `/bapl/tournaments?category=${encodeURIComponent(category)}`,
+      children: childrenFor(category),
+    }));
 
     return [
       ...baseNavGroups,
       {
-        label: "Our Tournaments",
-        to: "/bapl",
+        label: "Tournaments",
+        to: "/tournaments",
         items: leagueItems,
       },
     ];
@@ -541,6 +486,7 @@ export function Navbar() {
   useEffect(() => {
     setMobileOpen(false);
     setOpenGroup(null);
+    setHeaderHidden(false);
   }, [location.pathname]);
 
   const handleLogout = () => {
@@ -550,155 +496,246 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#04122e]/95 backdrop-blur-md">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-aqua/50 to-transparent" aria-hidden />
-      <Container className="flex h-[76px] items-center justify-between gap-4">
-        <Link to="/" aria-label="ACTICOS Sports and Events home" className="site-navbar-logo shrink-0">
-          <Logo className="h-10 sm:h-12" />
-        </Link>
+    <>
+      <header
+        className={cn(
+          "sticky top-0 z-50 border-b backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          scrolled ? "border-line bg-white/95 shadow-[0_8px_30px_-22px_rgba(10,10,10,0.2)]" : "border-line/80 bg-white/90",
+          headerHidden && !mobileOpen ? "-translate-y-full" : "translate-y-0",
+        )}
+      >
+        <Container className="flex h-[74px] items-center justify-between gap-6">
+          <Link to="/" aria-label="ACTICOS Sports and Events home" className="shrink-0">
+            <Logo variant="dark" className="h-10 sm:h-11" />
+          </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
-          <NavLink to="/" end className={navLinkClass}>
-            Home
-          </NavLink>
-          {navGroups.map((group) => (
-            <DesktopNavGroup key={group.label} group={group} />
-          ))}
-          {tailLinks.map((link) => (
-            <NavLink key={link.label} to={link.to} className={navLinkClass}>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-2 xl:flex">
-          <button
-            type="button"
-            aria-label="Search"
-            title="Search coming soon"
-            className="grid h-10 w-10 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
-          >
-            <Search className="h-[18px] w-[18px]" />
-          </button>
-
-          {status === "loading" ? (
-            <div className="h-10 w-28 animate-pulse rounded-full bg-white/10" />
-          ) : user ? (
-            <UserMenu />
-          ) : (
-            <>
-              <Link to="/login" className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 px-4" })}>
-                <LogIn className="h-4 w-4" />
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className={buttonStyles({ size: "sm", className: "h-10 px-4" })}
-              >
-                <UserPlus className="h-4 w-4" />
-                Register
-              </Link>
-            </>
-          )}
-        </div>
-
-        <button
-          type="button"
-          className="grid h-10 w-10 place-items-center rounded-full text-white transition hover:bg-white/10 xl:hidden"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((open) => !open)}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
-      </Container>
-
-      {mobileOpen ? (
-        <div className="max-h-[calc(100dvh-76px)] overflow-y-auto border-t border-white/10 bg-[#04122e] xl:hidden">
-          <Container className="py-4">
-            <nav aria-label="Mobile" className="flex flex-col gap-1">
-              <NavLink to="/" end className={mobileLinkClass}>
-                Home
-              </NavLink>
-              {navGroups.map((group) => (
-                <MobileNavGroup
-                  key={group.label}
-                  group={group}
-                  open={openGroup === group.label}
-                  onToggle={() => setOpenGroup((current) => (current === group.label ? null : group.label))}
-                />
-              ))}
-              {tailLinks.map((link) => (
-                <NavLink key={link.label} to={link.to} className={mobileLinkClass}>
-                  {link.label}
-                </NavLink>
-              ))}
-            </nav>
-            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
-              {status === "loading" ? (
-                <div className="h-11 w-full animate-pulse rounded-xl bg-white/10" />
-              ) : user ? (
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                cn(
+                  "relative shrink-0 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+                  isActive ? "text-ink" : "text-ink-soft hover:text-ink",
+                )
+              }
+            >
+              {({ isActive }) => (
                 <>
-                  <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-                    {user.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                    ) : (
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-aqua text-xs font-bold text-white">
-                        {initials(user.name)}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-                      <p className="truncate text-xs text-white/50">{user.email}</p>
-                    </div>
-                  </div>
-                  <Link
-                    to="/dashboard"
-                    className="flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    My dashboard
-                  </Link>
-                  {isStaff ? (
-                    <Link
-                      to="/admin"
-                      className="flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
-                    >
-                      <ShieldCheck className="mr-2 h-4 w-4" />
-                      Admin dashboard
-                    </Link>
+                  {isActive ? (
+                    <motion.span
+                      layoutId="navbar-active-underline"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute bottom-1 left-3 right-3 h-0.5 bg-ink"
+                    />
                   ) : null}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium text-red-300 transition hover:bg-red-500/10"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Sign out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className={buttonStyles({ variant: "outline", size: "md" })}>
-                    <LogIn className="h-4 w-4" />
-                    User Login
-                  </Link>
-                  <Link to="/register" className={buttonStyles({ size: "md" })}>
-                    <UserPlus className="h-4 w-4" />
-                    Register
-                  </Link>
-                  <Link
-                    to="/admin/login"
-                    className="pt-1 text-center text-xs font-medium text-white/50 transition hover:text-white"
-                  >
-                    Admin Login
-                  </Link>
+                  Home
                 </>
               )}
-            </div>
-          </Container>
-        </div>
-      ) : null}
-    </header>
+            </NavLink>
+
+            {navGroups.map((group) => (
+              <DesktopNavGroup key={group.label} group={group} />
+            ))}
+
+            {tailLinks.map((link) => (
+              <NavLink
+                key={link.label}
+                to={link.to}
+                className={({ isActive }) =>
+                  cn(
+                    "relative shrink-0 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+                    isActive ? "text-ink" : "text-ink-soft hover:text-ink",
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive ? (
+                      <motion.span
+                        layoutId="navbar-active-underline"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute bottom-1 left-3 right-3 h-0.5 bg-ink"
+                      />
+                    ) : null}
+                    {link.label}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            {status === "loading" ? (
+              <div className="h-10 w-28 rounded-full bg-surface-strong" />
+            ) : user ? (
+              <UserMenu />
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 whitespace-nowrap px-4" })}
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className={buttonStyles({ variant: "primary", size: "sm", className: "h-10 whitespace-nowrap px-4" })}
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition hover:border-ink/40 hover:bg-white lg:hidden"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            <span>{mobileOpen ? "Close" : "Menu"}</span>
+          </button>
+        </Container>
+      </header>
+
+      <AnimatePresence>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-[70] lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileOpen(false)}
+              className="absolute inset-0 bg-ink/55 backdrop-blur-sm"
+            />
+
+            <motion.aside
+              aria-label="Mobile navigation drawer"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.32, ease: EASE_EDITORIAL }}
+              className="relative ml-auto flex h-full w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl"
+            >
+              <div className="flex h-[74px] shrink-0 items-center justify-between border-b border-line bg-white px-5">
+                <Link to="/" onClick={() => setMobileOpen(false)} aria-label="ACTICOS Sports and Events home">
+                  <Logo variant="dark" className="h-9" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/40 hover:bg-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-5 py-6">
+                <p className="mb-3 px-1 text-xs font-semibold text-ink-soft">Navigation</p>
+                <nav aria-label="Mobile" className="space-y-2.5">
+                  <NavLink
+                    to="/"
+                    end
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-2 rounded-xl border border-line/70 bg-white px-4 py-3 font-display text-base font-bold tracking-[-0.02em] transition-colors",
+                        isActive ? "border-ink text-ink" : "text-ink hover:border-ink/40",
+                      )
+                    }
+                  >
+                    <span className="font-display text-xs font-bold text-ink-soft tabular-nums">01</span>
+                    <span className="flex-1">Home</span>
+                    <ArrowUpRight className="h-4 w-4 text-ink-soft" />
+                  </NavLink>
+
+                  {navGroups.map((group, idx) => (
+                    <MobileNavGroup
+                      key={group.label}
+                      index={`0${idx + 2}`}
+                      group={group}
+                      open={openGroup === group.label}
+                      onToggle={() => setOpenGroup((current) => (current === group.label ? null : group.label))}
+                    />
+                  ))}
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {tailLinks.map((link) => (
+                      <NavLink
+                        key={link.label}
+                        to={link.to}
+                        className={({ isActive }) =>
+                          cn(
+                            "flex items-center justify-center rounded-xl border border-line/70 bg-white px-3 py-3 text-center font-display text-sm font-bold transition-colors",
+                            isActive ? "border-ink bg-ink text-accent" : "text-ink hover:border-ink/40",
+                          )
+                        }
+                      >
+                        {link.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                </nav>
+              </div>
+
+              <div className="shrink-0 border-t border-line bg-white px-5 py-4">
+                {status === "loading" ? (
+                  <div className="h-11 w-full rounded-xl bg-surface-strong" />
+                ) : user ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-ink">{user.name}</p>
+                        <p className="truncate text-xs text-ink-soft">{user.email}</p>
+                      </div>
+                      <Link to="/dashboard" className={buttonStyles({ size: "sm" })}>
+                        Dashboard
+                      </Link>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-t border-line pt-2.5 text-xs">
+                      {isStaff ? (
+                        <Link to="/admin" className="font-semibold text-ink hover:underline">
+                          Admin Dashboard
+                        </Link>
+                      ) : (
+                        <span className="text-ink-soft">Mumbai · Pan-India</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="font-semibold text-red-600 hover:underline"
+                      >
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Link to="/login" className={buttonStyles({ variant: "outline", size: "md", className: "w-full justify-center" })}>
+                        Login
+                      </Link>
+                      <Link to="/register" className={buttonStyles({ variant: "primary", size: "md", className: "w-full justify-center" })}>
+                        Register
+                      </Link>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-ink-soft">
+                      <span>Mumbai · +91 98765 43210</span>
+                      <Link to="/admin/login" className="font-semibold text-ink hover:underline">
+                        Staff login
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.aside>
+          </div>
+        ) : null}
+      </AnimatePresence>
+    </>
   );
 }

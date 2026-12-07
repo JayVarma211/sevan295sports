@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/format";
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-navy-200 bg-white pl-10 pr-11 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100";
+  "h-11 w-full rounded-xl border border-line bg-white pl-10 pr-11 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink";
 
 export function AdminLoginPage() {
   const { login, logout } = useAuth();
@@ -53,16 +53,16 @@ export function AdminLoginPage() {
         <div className="space-y-2">
           <p>
             Not staff?{" "}
-            <Link to="/login" className="font-semibold text-flame-600 hover:text-flame-700">
+            <Link to="/login" className="font-semibold text-ink underline-offset-4 hover:underline">
               User login
             </Link>
           </p>
-          <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <p className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
             All admin actions are recorded in the audit log.
           </p>
           <p>
-            <Link to="/" className="text-xs font-medium text-slate-500 transition hover:text-navy-800">
+            <Link to="/" className="text-xs font-medium text-ink-soft transition hover:text-ink">
               ← Back to website
             </Link>
           </p>
@@ -78,11 +78,11 @@ export function AdminLoginPage() {
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="adminId" className="mb-1.5 block text-xs font-semibold text-navy-800">
+          <label htmlFor="adminId" className="mb-1.5 block text-xs font-semibold text-ink">
             Admin ID or email
           </label>
           <div className="relative">
-            <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               id="adminId"
               required
@@ -96,11 +96,11 @@ export function AdminLoginPage() {
         </div>
 
         <div>
-          <label htmlFor="adminPassword" className="mb-1.5 block text-xs font-semibold text-navy-800">
+          <label htmlFor="adminPassword" className="mb-1.5 block text-xs font-semibold text-ink">
             Password
           </label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               id="adminPassword"
               type={showPassword ? "text" : "password"}
@@ -115,7 +115,7 @@ export function AdminLoginPage() {
               type="button"
               onClick={() => setShowPassword((value) => !value)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-navy-50 hover:text-navy-700"
+              className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-soft transition hover:bg-surface hover:text-ink"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -123,16 +123,16 @@ export function AdminLoginPage() {
         </div>
 
         <div className="flex items-center justify-between gap-3 text-xs">
-          <label className="inline-flex items-center gap-2 text-slate-600">
+          <label className="inline-flex items-center gap-2 text-ink-soft">
             <input
               type="checkbox"
               checked={remember}
               onChange={(event) => setRemember(event.target.checked)}
-              className="h-4 w-4 rounded border-navy-300 text-flame-500 focus:ring-flame-400"
+              className="h-4 w-4 rounded border-line accent-ink"
             />
             Keep me signed in
           </label>
-          <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
+          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
             <ShieldCheck className="h-3.5 w-3.5" />
             Secure
           </span>
@@ -149,11 +149,11 @@ export function AdminLoginPage() {
         </button>
       </form>
 
-      <div className="mt-5 rounded-xl border border-navy-100 bg-navy-50 p-4 text-xs text-slate-600">
-        <p className="font-semibold text-navy-800">Need staff access?</p>
+      <div className="mt-5 rounded-xl border border-line bg-surface p-4 text-xs text-ink-soft">
+        <p className="font-semibold text-ink">Need staff access?</p>
         <p className="mt-1 leading-relaxed">
           Admin accounts are provisioned by the platform owner.{" "}
-          <Link to="/contact" className="font-semibold text-flame-600 hover:text-flame-700">
+          <Link to="/contact" className="font-semibold text-ink underline-offset-4 hover:underline">
             Contact us
           </Link>{" "}
           for access.

@@ -46,36 +46,38 @@ export function CricketLoader({
           data-loader-shadow
           className={cn(
             "absolute bottom-3 left-1/2 h-1.5 w-20 -translate-x-1/2 rounded-full blur-[2px]",
-            dark ? "bg-black/60" : "bg-navy-900/20",
+            dark ? "bg-black/60" : "bg-ink/15",
           )}
         />
         <span
           className={cn(
             "absolute bottom-4 left-0 h-px w-full",
-            dark ? "bg-white/10" : "bg-navy-200",
+            dark ? "bg-white/15" : "bg-line",
           )}
         />
         <span
           data-loader-ball
-          className="absolute bottom-6 left-12 h-7 w-7 rounded-full shadow-[0_6px_12px_rgba(127,16,19,0.35)] will-change-transform"
-          style={{ background: "radial-gradient(circle at 32% 28%, #ffb070, #dc2626 55%, #7f1013)" }}
-        >
-          <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 rotate-[18deg] bg-white/80" />
-          <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 -rotate-[18deg] bg-white/80" />
-        </span>
+          className="absolute bottom-6 left-12 h-6 w-6 rounded-full bg-accent will-change-transform"
+        />
         <span
           data-loader-bat
-          className="absolute bottom-4 right-[68px] h-[74px] w-[10px] origin-bottom rounded-full bg-gradient-to-b from-[#f7e2b8] via-[#e2b878] to-[#b77a35] shadow-[0_6px_14px_rgba(13,27,58,0.25)] will-change-transform"
+          className={cn(
+            "absolute bottom-4 right-[68px] h-[72px] w-[10px] origin-bottom rounded-full will-change-transform",
+            dark ? "bg-white" : "bg-ink",
+          )}
         >
-          <span className="absolute -top-3 left-1/2 h-4 w-2 -translate-x-1/2 rounded-sm bg-navy-950" />
+          <span className="absolute -top-3 left-1/2 h-4 w-2 -translate-x-1/2 rounded-sm bg-accent" />
         </span>
         <span data-loader-stumps className="absolute bottom-3 right-5 flex origin-bottom items-end gap-1 will-change-transform">
           {[0, 1, 2].map((index) => (
-            <span key={index} className={cn("w-1 rounded-full", dark ? "bg-white/75" : "bg-navy-300", index === 1 ? "h-10" : "h-9")} />
+            <span
+              key={index}
+              className={cn("w-1 rounded-full", dark ? "bg-white/75" : "bg-ink/35", index === 1 ? "h-10" : "h-9")}
+            />
           ))}
         </span>
       </div>
-      <p className={cn("text-xs font-medium tracking-wide", dark ? "text-white/55" : "text-slate-500")}>{label}</p>
+      <p className={cn("text-xs font-semibold tracking-wide", dark ? "text-white/60" : "text-ink-soft")}>{label}</p>
     </div>
   );
 }

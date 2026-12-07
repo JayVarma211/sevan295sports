@@ -1,44 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import { PageHero } from "@/components/layout/page-hero";
 import { TournamentCard } from "@/components/shared/tournament-card";
-import { CtaStrip } from "@/components/ui/cta-strip";
-import { Container } from "@/components/ui/container";
 import { buttonStyles } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { EmptyState, SkeletonBlock } from "@/components/ui/states";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { api, type Tournament as ApiTournament } from "@/lib/api";
 import { toTournamentCard } from "@/lib/mappers";
-import { cn } from "@/lib/utils";
+import { editorialCricketImage } from "@/lib/tournament-images";
 
-const filters = [
-  { key: "all", label: "All" },
-  { key: "upcoming", label: "Upcoming" },
-  { key: "live", label: "Live" },
-  { key: "completed", label: "Completed" },
-] as const;
-
-type Filter = (typeof filters)[number]["key"];
+type Filter = "all" | "upcoming" | "completed";
 
 export function TournamentsPage() {
   const [items, setItems] = useState<ApiTournament[]>([]);
   const [active, setActive] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setError(null);
     api
       .tournaments()
       .then((data) => {
         if (alive) setItems(data);
       })
-      .catch((caught) => {
-        if (alive) setError(caught instanceof Error ? caught.message : "Unable to load tournaments.");
+      .catch(() => {
+        if (alive) setItems([]);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -46,7 +37,16 @@ export function TournamentsPage() {
     return () => {
       alive = false;
     };
-  }, [reloadKey]);
+  }, []);
+
+  const filterTabs: TabItem<Filter>[] = useMemo(
+    () => [
+      { id: "all", label: "All", count: items.length },
+      { id: "upcoming", label: "Upcoming", count: items.filter((i) => i.status === "upcoming").length },
+      { id: "completed", label: "Completed", count: items.filter((i) => i.status === "completed").length },
+    ],
+    [items],
+  );
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -55,7 +55,8 @@ export function TournamentsPage() {
       const matchesQuery =
         !term ||
         tournament.name.toLowerCase().includes(term) ||
-        (tournament.venueCity ?? "").toLowerCase().includes(term);
+        (tournament.venueCity ?? "").toLowerCase().includes(term) ||
+        (tournament.groundName ?? "").toLowerCase().includes(term);
       return matchesStatus && matchesQuery;
     });
   }, [active, items, query]);
@@ -63,99 +64,80 @@ export function TournamentsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Competition hub"
+        eyebrow="Competitions"
         title="Tournaments"
-        description="Live data from the ACTICOS platform — every tournament, format and host city in one place."
+        description="Open club leagues, floodlight tournaments, and corporate cricket series across Mumbai and India."
+        backgroundImage={editorialCricketImage(4)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Tournaments" }]}
       />
 
-      <section className="bg-mist py-12 lg:py-16">
+      <section className="bg-bg py-14 lg:py-20">
         <Container>
-          <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-2">
-              {filters.map((filter) => {
-                const isActive = active === filter.key;
-                return (
-                  <button
-                    key={filter.key}
-                    type="button"
-                    onClick={() => setActive(filter.key)}
-                    className={cn(
-                      "relative rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-                      isActive
-                        ? "text-white"
-                        : "bg-white text-navy-700 ring-1 ring-slate-200/80 hover:bg-slate-50",
-                    )}
-                  >
-                    {isActive ? (
-                      <motion.span
-                        layoutId="tournaments-filter-pill"
-                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-navy-950 shadow-sm"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <span className="relative z-10 inline-flex items-center">
-                      {filter.label}
-                      <span className={cn("ml-2 text-[11px] tabular-nums", isActive ? "text-white/65" : "text-slate-400")}>
-                        {filter.key === "all" ? items.length : items.filter((item) => item.status === filter.key).length}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="mb-10 flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-center lg:justify-between">
+            <Tabs
+              items={filterTabs}
+              value={active}
+              onChange={setActive}
+              variant="underline"
+              layoutId="tournaments-filter-tabs"
+              className="border-b-0"
+            />
 
-            <div className="relative w-full lg:w-72">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <div className="relative w-full lg:w-80">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search tournament or city"
-                className="h-11 w-full rounded-full border border-navy-200 bg-white pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                placeholder="Search tournament or ground"
+                aria-label="Search tournaments"
+                className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-ink focus:bg-white"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center rounded-2xl bg-white p-16 text-sm text-slate-500 ring-1 ring-navy-950/5">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
-              Loading tournaments…
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-              <p className="font-semibold">Could not load tournaments.</p>
-              <p className="mt-1">{error}</p>
-              <button type="button" onClick={() => setReloadKey((key) => key + 1)} className={buttonStyles({ size: "sm", className: "mt-4" })}>
-                Try again
-              </button>
+            <div className="space-y-4">
+              {[0, 1, 2, 3].map((i) => (
+                <SkeletonBlock key={i} className="h-32 rounded-2xl" />
+              ))}
             </div>
           ) : visible.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-4">
               {visible.map((tournament, index) => (
-                <motion.div
-                  key={tournament.id}
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.2), ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <TournamentCard tournament={toTournamentCard(tournament, index)} className="h-full" />
-                </motion.div>
+                <TournamentCard key={tournament.id} tournament={toTournamentCard(tournament, index)} />
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-navy-200 bg-white p-12 text-center">
-              <p className="font-display text-2xl font-bold text-navy-900">No tournaments found</p>
-              <p className="mt-2 text-sm text-slate-500">Try a different filter or search term.</p>
-            </div>
+            <EmptyState
+              title="No tournaments found"
+              description={
+                items.length === 0
+                  ? "No tournaments have been published yet."
+                  : "Try switching the status tab or clearing your search filter."
+              }
+              action={
+                items.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActive("all");
+                      setQuery("");
+                    }}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    Reset filters
+                  </button>
+                ) : undefined
+              }
+            />
           )}
         </Container>
       </section>
 
       <CtaStrip
-        title="Want your tournament listed?"
-        description="If you run a competition and want professional fixtures, scoring and a public match centre, we can help."
+        title="Want your tournament managed end to end?"
+        description="Run your open club or corporate competition with structured fixtures, curated turf grounds, and certified officials."
         primaryLabel="Talk to our team"
         primaryTo="/contact"
         secondaryLabel="BAPL tournaments"

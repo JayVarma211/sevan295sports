@@ -1,31 +1,15 @@
 import { useEffect, useState } from "react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-  MapPin,
-  ShieldCheck,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
-import { PageHero } from "@/components/layout/page-hero";
 import { TeamCrest } from "@/components/home/team-crest";
+import { PageHero } from "@/components/layout/page-hero";
 import { JoinTournamentModal } from "@/components/shared/join-tournament-modal";
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { EmptyState, SkeletonBlock } from "@/components/ui/states";
 import { useAuth } from "@/lib/auth";
-import {
-  api,
-  type Player,
-  type TournamentDetail,
-  type TournamentRegistration,
-} from "@/lib/api";
+import { api, type Player, type TournamentDetail, type TournamentRegistration } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { useSeo } from "@/lib/seo";
 import { tournamentImage } from "@/lib/tournament-images";
@@ -49,7 +33,7 @@ export function TournamentDetailPage() {
     description:
       tournament?.description ??
       (tournament
-        ? `${tournament.name} cricket tournament by ACTICOS Sports and Events. View fixtures, teams and registration details.`
+        ? `${tournament.name} cricket tournament by ACTICOS Sports and Events. View format, participating teams, and registration details.`
         : undefined),
     path: `/tournaments/${slug}`,
     image: tournament?.imageUrl ?? undefined,
@@ -68,7 +52,7 @@ export function TournamentDetailPage() {
           image: tournament.imageUrl ?? undefined,
           location: {
             "@type": "Place",
-            name: tournament.venueName ?? tournament.groundName ?? "India",
+            name: tournament.venueName ?? tournament.groundName ?? "Mumbai",
             address: tournament.venueCity ?? undefined,
           },
           organizer: {
@@ -87,14 +71,15 @@ export function TournamentDetailPage() {
     setNotice(null);
     setRegistration(null);
 
-    Promise.all([api.tournament(slug), api.players()])
+    Promise.all([api.tournament(slug), api.players().catch(() => [])])
       .then(([nextTournament, nextPlayers]) => {
         if (!active) return;
         setTournament(nextTournament);
         setPlayers(nextPlayers);
       })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load this tournament.");
+      .catch(() => {
+        if (!active) return;
+        setTournament(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -142,108 +127,100 @@ export function TournamentDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-mist text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
-        Loading tournament…
-      </div>
+      <section className="bg-bg py-12">
+        <Container className="space-y-6">
+          <SkeletonBlock className="h-56" />
+          <SkeletonBlock className="h-80" />
+        </Container>
+      </section>
     );
   }
 
-  if (error || !tournament) {
+  if (!tournament) {
     return (
-      <div className="bg-mist py-20">
-        <Container>
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
-            <AlertCircle className="mx-auto h-8 w-8" />
-            <p className="mt-3 font-display text-2xl font-bold">Tournament not found</p>
-            <p className="mt-1 text-sm">{error ?? "This tournament may have been removed."}</p>
-            <Link to="/tournaments" className={buttonStyles({ size: "sm", className: "mt-5" })}>
-              Browse tournaments
-            </Link>
-          </div>
+      <section className="bg-bg py-20">
+        <Container className="max-w-xl">
+          <EmptyState
+            title="Tournament details coming soon"
+            description="Check the full tournaments directory for active competitions and upcoming schedules."
+            action={
+              <Link to="/tournaments" className={buttonStyles({ size: "sm" })}>
+                Browse tournaments
+              </Link>
+            }
+          />
         </Container>
-      </div>
+      </section>
     );
   }
+
+  const specs = [
+    { label: "Status", value: tournament.status },
+    { label: "Format", value: tournament.format },
+    { label: "Ball type", value: tournament.ballType },
+    { label: "Overs per match", value: `${tournament.oversPerMatch} overs` },
+    { label: "Max teams", value: tournament.maxTeams ? String(tournament.maxTeams) : "Open" },
+    { label: "Prize pool", value: tournament.prizePool ?? "To be announced" },
+    { label: "Dates", value: tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate) },
+    { label: "Venue", value: [tournament.venueName ?? tournament.groundName ?? "Venue TBA", tournament.venueCity].filter(Boolean).join(", ") },
+  ];
 
   return (
     <>
       <PageHero
         eyebrow={tournament.tournamentType ?? "Tournament"}
         title={tournament.name}
-        description={tournament.description ?? "Tournament details, registered teams and team registration."}
+        description={tournament.description ?? "Competition specifications, participating squads, and entry details."}
         backgroundImage={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
         breadcrumb={[
           { label: "Home", to: "/" },
           { label: "Tournaments", to: "/tournaments" },
           { label: tournament.name },
         ]}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-white/15">
-            {tournament.status}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm text-white/70">
-            <CalendarDays className="h-4 w-4" />
-            {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm text-white/70">
-            <MapPin className="h-4 w-4" />
-            {tournament.venueName ?? tournament.groundName ?? "Venue TBA"}
-            {tournament.venueCity ? `, ${tournament.venueCity}` : ""}
-          </span>
-        </div>
-      </PageHero>
+      />
 
-      <section className="bg-mist py-12 lg:py-16">
-        <Container className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
-          <div className="space-y-6">
-            <div className="rounded-2xl bg-white p-6 ring-1 ring-navy-950/5">
-              <h2 className="font-display text-2xl font-bold text-navy-900">Tournament overview</h2>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {[
-                  { label: "Format", value: tournament.format, icon: Trophy },
-                  { label: "Ball type", value: tournament.ballType, icon: ShieldCheck },
-                  { label: "Overs per match", value: String(tournament.oversPerMatch), icon: Clock3 },
-                  { label: "Max teams", value: tournament.maxTeams ? String(tournament.maxTeams) : "Open", icon: Users },
-                  { label: "Prize pool", value: tournament.prizePool ?? "To be announced", icon: Trophy },
-                  { label: "Registration closes", value: tournament.registrationClose ?? "Open until full", icon: CalendarDays },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.label} className="flex items-start gap-3 rounded-xl bg-navy-50 p-4">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-flame-600 ring-1 ring-navy-100">
-                        <Icon className="h-4.5 w-4.5" />
-                      </span>
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{item.label}</p>
-                        <p className="mt-0.5 text-sm font-semibold text-navy-900">{item.value}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+      <section className="bg-bg py-14 lg:py-20">
+        <Container className="grid gap-12 lg:grid-cols-[1.55fr_1fr] lg:items-start">
+          <div className="space-y-14">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-ink">Tournament specifications</h2>
+              <dl className="mt-6 divide-y divide-line border-y border-line">
+                {specs.map((item) => (
+                  <div key={item.label} className="grid grid-cols-[1fr_1.4fr] gap-4 py-4 text-sm">
+                    <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                      {item.label}
+                    </dt>
+                    <dd className="font-semibold text-ink">{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
-            <div className="rounded-2xl bg-white p-6 ring-1 ring-navy-950/5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-2xl font-bold text-navy-900">Registered teams</h2>
-                <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-600">
+            <div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-4">
+                <h2 className="font-display text-2xl font-bold text-ink">Participating squads</h2>
+                <span className="font-display text-sm font-bold text-ink-soft tabular-nums">
                   {tournament.teams.length}
                   {tournament.maxTeams ? ` / ${tournament.maxTeams}` : ""}
                 </span>
               </div>
+
               {tournament.teams.length > 0 ? (
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="divide-y divide-line border-b border-line">
                   {tournament.teams.map((team, index) => (
-                    <div key={team.id} className="flex items-center gap-3 rounded-xl bg-navy-50 p-3.5">
-                      <TeamCrest name={team.name} short={team.shortName} tone={index % 2 === 0 ? "gold" : "navy"} className="h-11 w-10" />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-navy-900">{team.name}</p>
-                        <p className="truncate text-xs text-slate-500">{team.city}</p>
+                    <div key={team.id} className="flex items-center gap-4 py-4">
+                      <TeamCrest
+                        name={team.name}
+                        short={team.shortName}
+                        tone={index % 2 === 0 ? "gold" : "navy"}
+                        className="h-10 w-9 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-base font-bold text-ink">{team.name}</p>
+                        <p className="truncate text-xs text-ink-soft">{team.city}</p>
                       </div>
                       {team.id === myTeamId ? (
-                        <span className="ml-auto rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold uppercase text-emerald-700">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink">
                           Your team
                         </span>
                       ) : null}
@@ -251,58 +228,58 @@ export function TournamentDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="mt-5 rounded-xl border border-dashed border-navy-200 p-8 text-center text-sm text-slate-500">
-                  No teams registered yet. Be the first to enter.
-                </div>
+                <p className="border-b border-line py-8 text-sm text-ink-soft">
+                  No teams registered yet. Enter as Captain to create the first squad.
+                </p>
               )}
             </div>
           </div>
 
-          <aside className="space-y-5">
-            <div className="rounded-2xl bg-white p-6 ring-1 ring-navy-950/5">
-              <h2 className="font-display text-xl font-bold text-navy-900">Team registration</h2>
+          <aside className="space-y-6 border-t border-line pt-8 lg:sticky lg:top-24 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">Entry</p>
+              <h2 className="mt-1.5 font-display text-2xl font-bold text-ink">Team registration</h2>
 
               {!user ? (
                 <>
-                  <p className="mt-2 text-sm text-slate-600">Sign in with your player account to register your team.</p>
-                  <Link to="/login" className={buttonStyles({ size: "md", className: "mt-4 w-full justify-center" })}>
+                  <p className="mt-2 text-sm text-ink-soft">Sign in with your player account to register your squad.</p>
+                  <Link to="/login" className={buttonStyles({ size: "md", className: "mt-5 w-full justify-center" })}>
                     Sign in to register
                     <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <Link to="/register" className="mt-2 block text-center text-sm font-semibold text-flame-600 hover:text-flame-700">
+                  <Link to="/register" className="mt-3 block text-center text-sm font-semibold text-ink hover:underline">
                     Create an account
                   </Link>
                 </>
               ) : !myTeamId ? (
                 <>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Join this tournament as a <strong>Captain</strong> (create your team) or as a <strong>Player</strong> (select an existing team).
+                  <p className="mt-2 text-sm text-ink-soft">
+                    Join as a <strong>Captain</strong> (create your team) or as a <strong>Player</strong> (join an existing squad).
                   </p>
                   <button
                     type="button"
                     onClick={() => setJoinModalOpen(true)}
                     disabled={registrationClosed}
-                    className={buttonStyles({ size: "md", className: "mt-4 w-full justify-center" })}
+                    className={buttonStyles({ variant: "accent", size: "md", className: "mt-5 w-full justify-center" })}
                   >
-                    <Trophy className="h-4 w-4" />
                     Join Tournament
                   </button>
                 </>
               ) : registered ? (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                <div className="mt-4 border-l-2 border-ink bg-surface p-4 text-sm text-ink">
                   <p className="inline-flex items-center gap-2 font-semibold">
                     <CheckCircle2 className="h-4 w-4" />
                     Your team is registered
                   </p>
-                  <p className="mt-1 text-emerald-700">You are entered in this tournament with {myPlayer?.teamName}.</p>
+                  <p className="mt-1 text-ink-soft">Entered in this tournament with {myPlayer?.teamName}.</p>
                 </div>
               ) : pending ? (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <div className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-4 text-sm text-amber-900">
                   <p className="font-semibold">Registration pending approval</p>
-                  <p className="mt-1 text-amber-700">An admin will review your request for {myPlayer?.teamName}.</p>
+                  <p className="mt-1 text-amber-800">An admin will review your request for {myPlayer?.teamName}.</p>
                 </div>
               ) : rejected ? (
-                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <div className="mt-4 border-l-2 border-red-500 bg-red-50 p-4 text-sm text-red-700">
                   <p className="font-semibold">Registration was not approved</p>
                   {registration?.adminNote ? <p className="mt-1">{registration.adminNote}</p> : null}
                   <Link to="/contact" className="mt-3 inline-flex font-semibold text-red-800 underline">
@@ -310,13 +287,13 @@ export function TournamentDetailPage() {
                   </Link>
                 </div>
               ) : registrationClosed ? (
-                <p className="mt-2 text-sm text-slate-600">Registration is closed for this tournament.</p>
+                <p className="mt-2 text-sm text-ink-soft">Registration is closed for this tournament.</p>
               ) : (
                 <>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Register <span className="font-semibold text-navy-900">{myPlayer?.teamName}</span> for this tournament.
+                  <p className="mt-2 text-sm text-ink-soft">
+                    Register <span className="font-semibold text-ink">{myPlayer?.teamName}</span> for this tournament.
                   </p>
-                  <label htmlFor="registration-message" className="mt-4 block text-xs font-semibold text-navy-800">
+                  <label htmlFor="registration-message" className="mt-4 block text-xs font-bold text-ink">
                     Message to organisers (optional)
                   </label>
                   <textarea
@@ -325,7 +302,7 @@ export function TournamentDetailPage() {
                     onChange={(event) => setMessage(event.target.value)}
                     rows={3}
                     maxLength={1000}
-                    className="mt-1.5 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                    className="mt-1.5 w-full border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink focus:bg-white"
                     placeholder="Any note for the tournament team"
                   />
                   <button
@@ -344,7 +321,7 @@ export function TournamentDetailPage() {
               {error ? <p className="mt-3 text-sm font-medium text-red-600">{error}</p> : null}
             </div>
 
-            <Link to="/tournaments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-600 hover:text-flame-600">
+            <Link to="/tournaments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:underline">
               <ArrowLeft className="h-4 w-4" />
               All tournaments
             </Link>

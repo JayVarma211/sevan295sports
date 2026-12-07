@@ -8,7 +8,8 @@ type RealtimeMessage = {
 };
 
 function socketUrl(matchId: string) {
-  const base = API_BASE.replace(/^http/, "ws");
+  const origin = API_BASE || (typeof window !== "undefined" ? window.location.origin : "");
+  const base = origin.replace(/^http/, "ws");
   return `${base}/api/realtime/matches/${encodeURIComponent(matchId)}`;
 }
 

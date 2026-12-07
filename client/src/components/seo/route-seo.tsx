@@ -18,7 +18,7 @@ const routes: Record<string, RouteEntry> = {
     description: "Learn about ACTICOS Sports and Events, our cricket tournament platform and the team behind India's community and corporate cricket experiences.",
   },
   "/about/sport-events": {
-    title: "Sport & Events",
+    title: "Sports & Events",
     description: "Cricket tournaments, corporate sports events, community leagues and international tours managed by ACTICOS Sports and Events.",
   },
   "/about/leadership": {
@@ -65,17 +65,9 @@ const routes: Record<string, RouteEntry> = {
     title: "Cricket Tournaments",
     description: "Explore upcoming, live and completed cricket tournaments managed by ACTICOS Sports and Events.",
   },
-  "/players": {
-    title: "Player Directory",
-    description: "Browse registered cricket players, their teams, roles, batting and bowling statistics across ACTICOS tournaments.",
-  },
   "/teams": {
     title: "Cricket Teams",
     description: "Meet the cricket teams competing in ACTICOS Sports and Events tournaments and leagues.",
-  },
-  "/stats": {
-    title: "Cricket Statistics & Leaderboards",
-    description: "Live cricket standings, top run scorers, leading wicket takers and player statistics from ACTICOS tournaments.",
   },
   "/news": {
     title: "Cricket News & Updates",
@@ -84,10 +76,6 @@ const routes: Record<string, RouteEntry> = {
   "/contact": {
     title: "Contact Us",
     description: "Contact ACTICOS Sports and Events for tournament registration, corporate cricket events and partnerships.",
-  },
-  "/live": {
-    title: "Live Cricket Scores",
-    description: "Follow live cricket scores, match centres and ball-by-ball updates from ACTICOS tournaments.",
   },
   "/login": {
     title: "Login",
@@ -118,14 +106,7 @@ const routes: Record<string, RouteEntry> = {
 
 export function RouteSeo() {
   const { pathname } = useLocation();
-  const entry =
-    routes[pathname] ??
-    (pathname.startsWith("/matches/")
-      ? {
-          title: "Match Centre",
-          description: "Live cricket scores, match centre and ball-by-ball updates from ACTICOS tournaments.",
-        }
-      : undefined);
+  const entry = routes[pathname];
 
   useSeo({
     enabled: Boolean(entry),

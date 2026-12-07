@@ -2,18 +2,31 @@ import { ArrowRight, Briefcase, MapPin, Sparkles, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
-import { CtaStrip } from "@/components/ui/cta-strip";
-import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { buttonStyles } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { CtaStrip } from "@/components/ui/cta-strip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { careers } from "@/lib/site-data";
-import { toneIcon } from "@/lib/tone";
+import { editorialCricketImage } from "@/lib/tournament-images";
 import { cn } from "@/lib/utils";
+import { StaggerGroup, StaggerItem } from "@/motion";
 
 const perks = [
-  { title: "Own the outcome", description: "Small teams, real responsibility and the freedom to ship ideas fast.", icon: Sparkles, tone: "flame" as const },
-  { title: "Cricket-first culture", description: "Match days, nets and tournaments are part of the job — not a distraction.", icon: Briefcase, tone: "amber" as const },
-  { title: "Grow with us", description: "Learning budget, mentorship and a clear path as the platform scales.", icon: Users, tone: "sky" as const },
+  {
+    title: "Own the outcome",
+    description: "Small teams, real ownership and the freedom to ship improvements straight to match day.",
+    icon: Sparkles,
+  },
+  {
+    title: "Cricket-first culture",
+    description: "Match mornings, turf nets and live tournaments are part of the job — never an afterthought.",
+    icon: Briefcase,
+  },
+  {
+    title: "Grow with the platform",
+    description: "Hands-on mentorship and direct responsibility as ACTICOS expands across leagues and cities.",
+    icon: Users,
+  },
 ];
 
 export function CareersPage() {
@@ -23,81 +36,94 @@ export function CareersPage() {
         eyebrow="About Us"
         title="Careers"
         description="Help us build the operating system for competitive cricket — one tournament at a time."
+        backgroundImage={editorialCricketImage(1)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Careers" }]}
       />
 
-      <section className="bg-mist py-14 lg:py-18">
+      <section className="bg-surface py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="Why ACTICOS"
             title="Work where the game matters"
-            description="We are a small team with a national footprint. If you like ownership and live sport, you will fit right in."
+            description="We are a focused crew with a growing Mumbai and national footprint. If you value execution and live sport, you will fit right in."
           />
-          <div className="grid gap-5 sm:grid-cols-3">
+          <StaggerGroup className="grid gap-5 sm:grid-cols-3">
             {perks.map((perk) => {
               const Icon = perk.icon;
               return (
-                <div key={perk.title} className="rounded-2xl bg-white p-6 ring-1 ring-navy-950/5">
-                  <span className={cn("grid h-11 w-11 place-items-center rounded-xl ring-1", toneIcon[perk.tone])}>
-                    <Icon className="h-5 w-5" strokeWidth={1.9} />
-                  </span>
-                  <h3 className="mt-4 font-display text-xl font-bold text-navy-900">{perk.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{perk.description}</p>
-                </div>
+                <StaggerItem key={perk.title}>
+                  <div className="h-full rounded-2xl border border-line bg-white p-6">
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-accent">
+                      <Icon className="h-5 w-5" strokeWidth={1.9} />
+                    </span>
+                    <h3 className="mt-4 font-display text-xl font-bold text-ink">{perk.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{perk.description}</p>
+                  </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         </Container>
       </section>
 
-      <section className="bg-white py-14 lg:py-18">
+      <section className="border-t border-line bg-white py-14 lg:py-20">
         <Container>
           <SectionHeading
             eyebrow="Open roles"
             title="Current openings"
-            description="Do not see a fit? Send us your profile anyway — we keep good people on the radar."
+            description="Do not see an exact match? Send your profile anyway — strong operators are always welcome."
           />
-          <div className="overflow-hidden rounded-2xl border border-navy-100">
-            {careers.map((job, index) => (
-              <div
-                key={job.title}
-                className={cn(
-                  "flex flex-col gap-4 bg-[#f9fbff] p-5 transition hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:p-6",
-                  index > 0 && "border-t border-navy-100",
-                )}
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-xl font-bold text-navy-900">{job.title}</h3>
-                    <span className="rounded-full bg-flame-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-flame-700 ring-1 ring-flame-200">
-                      {job.type}
-                    </span>
+          {careers.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-surface p-8 text-center sm:p-10">
+              <p className="font-display text-xl font-bold text-ink">No open roles right now</p>
+              <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+                We are not hiring for a specific position at the moment, but we are always glad to meet operators,
+                scorers and engineers who care about live sport.
+              </p>
+              <Link to="/contact" className={buttonStyles({ size: "md", className: "mt-5" })}>
+                Send your profile
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-line">
+              {careers.map((job, index) => (
+                <div
+                  key={job.title}
+                  className={cn(
+                    "flex flex-col gap-4 bg-surface p-5 transition-colors hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:p-6",
+                    index > 0 && "border-t border-line",
+                  )}
+                >
+                  <div>
+                    <h3 className="font-display text-xl font-bold text-ink">{job.title}</h3>
+                    <p className="mt-1.5 text-sm text-ink-soft">{job.description}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+                      <span className="font-semibold text-ink">{job.type}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Briefcase className="h-3.5 w-3.5" />
+                        {job.department}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5" />
+                        {job.location}
+                      </span>
+                    </div>
                   </div>
-                  <p className="mt-1 text-sm text-slate-600">{job.description}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5 text-navy-400" />
-                      {job.department}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-navy-400" />
-                      {job.location}
-                    </span>
-                  </div>
+                  <Link to="/contact" className={buttonStyles({ size: "md", className: "shrink-0" })}>
+                    Apply now
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </div>
-                <Link to="/contact" className={buttonStyles({ size: "md", className: "shrink-0" })}>
-                  Apply now
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Container>
       </section>
 
       <CtaStrip
-        title="No perfect role yet?"
-        description="Tell us what you do best. We are always open to meeting people who love sport and execution."
+        title="No perfect role listed?"
+        description="Tell us what you do best. We are always glad to meet people who love sport and crisp execution."
         primaryLabel="Send your profile"
         primaryTo="/contact"
         secondaryLabel="Meet the team"

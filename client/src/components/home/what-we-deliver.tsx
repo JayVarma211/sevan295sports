@@ -1,94 +1,177 @@
-import { motion } from "framer-motion";
-import { ArrowRight, Briefcase, MapPin, Radio, Users } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { SectionHeading } from "@/components/home/section-heading";
+import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { editorialCricketImage } from "@/lib/tournament-images";
+import { services } from "@/lib/site-data";
+import { EDITORIAL_PHOTOS } from "@/lib/tournament-images";
+import { cn } from "@/lib/utils";
+import { EASE_EDITORIAL, Reveal } from "@/motion";
 
-const services: { icon: LucideIcon; title: string; description: string; to: string; image: string }[] = [
-  {
-    icon: Briefcase,
-    title: "Tournament Management",
-    description: "Scheduling, registrations, squads, fixtures and points tables handled end to end.",
-    to: "/services",
-    image: editorialCricketImage(2),
+const divisionPhotos: Record<string, { src: string; alt: string }> = {
+  "corporate-sports-events": {
+    src: EDITORIAL_PHOTOS.corporateCricket,
+    alt: "Corporate cricket tournament players in team huddle",
   },
-  {
-    icon: Radio,
-    title: "Live Production & Streaming",
-    description: "Ball-by-ball scoring, public match centre and YouTube live links in one flow.",
-    to: "/services",
-    image: editorialCricketImage(0),
+  "community-sports-events": {
+    src: EDITORIAL_PHOTOS.tournamentPlanning,
+    alt: "Residential and community league cricket match on a curated turf field",
   },
-  {
-    icon: Users,
-    title: "Corporate & Community Events",
-    description: "Managed cricket experiences for companies, communities and academy groups.",
-    to: "/services/community-sports-events",
-    image: editorialCricketImage(1),
+  "international-cricket-tour": {
+    src: EDITORIAL_PHOTOS.overseasTour,
+    alt: "Touring cricket squad walking toward pavilion at an international ground",
   },
-  {
-    icon: MapPin,
-    title: "Venue & Match Operations",
-    description: "Ground coordination, match-day operations and official scoring support.",
-    to: "/contact",
-    image: editorialCricketImage(3),
+  "domestic-cricket-tour": {
+    src: EDITORIAL_PHOTOS.venueOperations,
+    alt: "Prepared cricket pitch stumps and match ball ready for domestic competition",
   },
-];
+};
 
 export function WhatWeDeliver() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeService = services[activeIndex] ?? services[0];
+  const activePhoto = divisionPhotos[activeService.slug] ?? {
+    src: EDITORIAL_PHOTOS.heroStadium,
+    alt: activeService.title,
+  };
+
   return (
-    <section className="relative overflow-hidden bg-mist py-20 lg:py-24">
-      <Container className="relative">
+    <section className="border-b border-white/10 bg-ink py-16 text-white lg:py-24">
+      <Container>
         <SectionHeading
-          eyebrow="Services"
-          title="What We Deliver"
-          description="End-to-end cricket event solutions for corporates, communities and academies."
+          dark
+          eyebrow="Event Divisions"
+          title="Every format, delivered with structure"
+          description="From turnkey corporate festivals and society leagues to curated domestic and overseas cricket tours."
+          action={
+            <Link to="/services" className={buttonStyles({ variant: "outline-dark", size: "md" })}>
+              Explore Services
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          }
         />
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          {services.map((service, index) => {
-            const Icon = service.icon;
-            return (
-              <motion.article
-                key={service.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -3 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.4, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                className="home-card-light group flex flex-col overflow-hidden rounded-xl sm:flex-row"
-              >
-                <div className="relative h-40 w-full shrink-0 overflow-hidden bg-navy-950 sm:h-auto sm:w-44">
-                  <img
-                    src={service.image}
-                    alt={service.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/60 via-navy-950/15 to-transparent sm:bg-gradient-to-r" />
-                  <span className="absolute left-3.5 top-3.5 grid h-10 w-10 place-items-center rounded-xl bg-navy-950/85 text-flame-400 ring-1 ring-white/15 backdrop-blur-sm">
-                    <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <h3 className="text-[18px] font-bold tracking-[-0.02em] text-navy-950">{service.title}</h3>
-                    <p className="mt-2 text-[13px] leading-6 text-slate-500">{service.description}</p>
-                  </div>
-                  <Link
-                    to={service.to}
-                    className="mt-4 inline-flex w-fit items-center gap-1.5 text-[12px] font-extrabold text-brand-700 transition hover:text-brand-800"
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          <Reveal className="divide-y divide-white/12 border-y border-white/12 lg:col-span-6">
+            {services.map((service, idx) => {
+              const selected = idx === activeIndex;
+              return (
+                <button
+                  key={service.slug}
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onFocus={() => setActiveIndex(idx)}
+                  onClick={() => setActiveIndex(idx)}
+                  className={cn(
+                    "group relative flex w-full items-start gap-5 px-4 py-5 text-left transition-colors sm:py-6",
+                    selected ? "bg-white/[0.05]" : "hover:bg-white/[0.025]",
+                  )}
+                >
+                  {selected ? (
+                    <motion.span
+                      layoutId="home-division-indicator"
+                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      className="absolute inset-y-0 left-0 w-[3px] bg-accent"
+                    />
+                  ) : null}
+
+                  <span
+                    className={cn(
+                      "mt-0.5 font-display text-sm font-bold tracking-[0.12em] tabular-nums transition-colors",
+                      selected ? "text-accent" : "text-white/45 group-hover:text-white/75",
+                    )}
                   >
-                    Learn more
-                    <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-                  </Link>
+                    0{idx + 1}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <h3
+                      className={cn(
+                        "font-display text-xl font-bold tracking-[-0.02em] transition-colors sm:text-2xl",
+                        selected ? "text-white" : "text-white/75 group-hover:text-white",
+                      )}
+                    >
+                      {service.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-white/65">{service.tagline}</p>
+                  </div>
+
+                  <ArrowUpRight
+                    className={cn(
+                      "mt-1 h-4 w-4 shrink-0 transition-all duration-200",
+                      selected
+                        ? "translate-x-0.5 -translate-y-0.5 text-accent"
+                        : "text-white/35 group-hover:text-white/75",
+                    )}
+                  />
+                </button>
+              );
+            })}
+          </Reveal>
+
+          <div className="lg:col-span-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeService.slug}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.26, ease: EASE_EDITORIAL }}
+                className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]"
+              >
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-ink">
+                  <img
+                    src={activePhoto.src}
+                    alt={activePhoto.alt}
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent"
+                  />
+                  <div className="absolute bottom-4 left-5 right-5">
+                    <p className="text-xs font-semibold text-accent">
+                      0{activeIndex + 1} · {activeService.title}
+                    </p>
+                  </div>
                 </div>
-              </motion.article>
-            );
-          })}
+
+                <div className="p-6">
+                  <p className="text-sm leading-relaxed text-white/80">
+                    {activeService.description}
+                  </p>
+
+                  <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
+                    {activeService.highlights.slice(0, 3).map((highlight) => (
+                      <li key={highlight} className="flex items-start gap-2.5 text-sm text-white/85">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <Link
+                      to={`/services/${activeService.slug}`}
+                      className={buttonStyles({ variant: "accent", size: "md" })}
+                    >
+                      View Program
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link
+                      to="/contact"
+                      className={buttonStyles({ variant: "outline-dark", size: "md" })}
+                    >
+                      Request Proposal
+                    </Link>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </Container>
     </section>

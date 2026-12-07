@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { CheckCircle2, Crown, Loader2, Trophy, Upload, Users, X } from "lucide-react";
+import { CheckCircle2, Loader2, Upload, X } from "lucide-react";
 
 import { buttonStyles } from "@/components/ui/button";
 import { api, type Team, type Tournament, type TournamentTeam } from "@/lib/api";
@@ -9,14 +9,12 @@ import { cn } from "@/lib/utils";
 interface JoinTournamentModalProps {
   open: boolean;
   onClose: () => void;
-  /** When provided, pre-selects this tournament and uses its teams list. */
   tournament?: {
     id: string;
     slug: string;
     name: string;
     teams?: TournamentTeam[];
   } | null;
-  /** Tournament IDs the user is already registered in (excluded from selection). */
   excludeTournamentIds?: string[];
   onSuccess?: (result: { role: "captain" | "player"; team: Team; tournamentId: string }) => void;
 }
@@ -35,12 +33,10 @@ export function JoinTournamentModal({
   const [availableTeams, setAvailableTeams] = useState<TournamentTeam[]>(initialTournament?.teams ?? []);
   const [loadingTeams, setLoadingTeams] = useState(false);
 
-  // Captain fields
   const [teamName, setTeamName] = useState("");
   const [teamCity, setTeamCity] = useState("");
   const [teamPhotoUrl, setTeamPhotoUrl] = useState<string | null>(null);
 
-  // Player fields
   const [selectedTeamId, setSelectedTeamId] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -63,13 +59,17 @@ export function JoinTournamentModal({
             (t) => t.status !== "completed" && t.status !== "cancelled" && !excluded.has(t.id),
           );
           setTournaments(openList);
-          if (openList.length > 0 && (!selectedSlug || !openList.some((t) => t.slug === selectedSlug))) {
-            setSelectedSlug(openList[0].slug);
+          if (openList.length > 0) {
+            setSelectedSlug((prev) =>
+              prev && openList.some((t) => t.slug === prev) ? prev : openList[0].slug,
+            );
           }
         })
-        .catch(() => undefined);
+        .catch(() => {
+          setTournaments([]);
+        });
     }
-  }, [open, initialTournament]);
+  }, [open, initialTournament, excludeTournamentIds]);
 
   useEffect(() => {
     if (!open || !selectedSlug) return;
@@ -83,7 +83,9 @@ export function JoinTournamentModal({
       .then((detail) => {
         setAvailableTeams(detail.teams ?? []);
       })
-      .catch(() => setAvailableTeams([]))
+      .catch(() => {
+        setAvailableTeams([]);
+      })
       .finally(() => setLoadingTeams(false));
   }, [open, selectedSlug, initialTournament]);
 
@@ -154,25 +156,20 @@ export function JoinTournamentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-navy-950/10">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-flame-50 text-flame-600">
-              <Trophy className="h-4.5 w-4.5" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-bold text-navy-900">Join Tournament</h2>
-              <p className="text-xs text-slate-500">
-                {initialTournament ? initialTournament.name : "Choose a tournament and your role"}
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-lg overflow-hidden border border-line bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink">Join Tournament</h2>
+            <p className="text-xs text-ink-soft">
+              {initialTournament ? initialTournament.name : "Choose a tournament and your role"}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+            className="p-1.5 text-ink-soft transition hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -181,7 +178,7 @@ export function JoinTournamentModal({
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {!initialTournament ? (
             <div>
-              <label htmlFor="join-tournament-select" className="block text-xs font-semibold text-navy-800">
+              <label htmlFor="join-tournament-select" className="block text-xs font-bold text-ink">
                 Select Tournament
               </label>
               <select
@@ -191,7 +188,7 @@ export function JoinTournamentModal({
                   setSelectedSlug(e.target.value);
                   setSelectedTeamId("");
                 }}
-                className="mt-1.5 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 outline-none transition focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                className="mt-1.5 w-full border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
               >
                 {tournaments.length === 0 ? (
                   <option value="">No open tournaments available</option>
@@ -207,8 +204,8 @@ export function JoinTournamentModal({
           ) : null}
 
           <div>
-            <span className="block text-xs font-semibold text-navy-800">Join as</span>
-            <div className="mt-1.5 grid grid-cols-2 gap-3">
+            <span className="block text-xs font-bold text-ink">Join as</span>
+            <div className="mt-1.5 grid grid-cols-2 border border-line divide-x divide-line">
               <button
                 type="button"
                 onClick={() => {
@@ -216,17 +213,16 @@ export function JoinTournamentModal({
                   setError(null);
                 }}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition",
+                  "px-4 py-3 text-left text-sm font-semibold transition",
                   role === "captain"
-                    ? "border-flame-500 bg-flame-50/70 text-navy-950 ring-2 ring-flame-100"
-                    : "border-navy-200 bg-white text-slate-600 hover:border-navy-300",
+                    ? "bg-ink text-white"
+                    : "bg-white text-ink hover:bg-surface",
                 )}
               >
-                <Crown className={cn("h-4 w-4 shrink-0", role === "captain" ? "text-flame-600" : "text-slate-400")} />
-                <div>
-                  <p className="leading-tight">Captain</p>
-                  <p className="text-[11px] font-normal text-slate-500">Create a new team</p>
-                </div>
+                <p className="leading-tight">Captain</p>
+                <p className={cn("mt-0.5 text-[11px] font-normal", role === "captain" ? "text-white/70" : "text-ink-soft")}>
+                  Create a new team
+                </p>
               </button>
 
               <button
@@ -236,17 +232,16 @@ export function JoinTournamentModal({
                   setError(null);
                 }}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition",
+                  "px-4 py-3 text-left text-sm font-semibold transition",
                   role === "player"
-                    ? "border-flame-500 bg-flame-50/70 text-navy-950 ring-2 ring-flame-100"
-                    : "border-navy-200 bg-white text-slate-600 hover:border-navy-300",
+                    ? "bg-ink text-white"
+                    : "bg-white text-ink hover:bg-surface",
                 )}
               >
-                <Users className={cn("h-4 w-4 shrink-0", role === "player" ? "text-flame-600" : "text-slate-400")} />
-                <div>
-                  <p className="leading-tight">Player</p>
-                  <p className="text-[11px] font-normal text-slate-500">Join an existing team</p>
-                </div>
+                <p className="leading-tight">Player</p>
+                <p className={cn("mt-0.5 text-[11px] font-normal", role === "player" ? "text-white/70" : "text-ink-soft")}>
+                  Join an existing team
+                </p>
               </button>
             </div>
           </div>
@@ -254,8 +249,8 @@ export function JoinTournamentModal({
           {role === "captain" ? (
             <div className="space-y-3.5">
               <div>
-                <label htmlFor="captain-team-name" className="block text-xs font-semibold text-navy-800">
-                  Team Name <span className="text-flame-600">*</span>
+                <label htmlFor="captain-team-name" className="block text-xs font-bold text-ink">
+                  Team Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="captain-team-name"
@@ -264,12 +259,12 @@ export function JoinTournamentModal({
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   placeholder="e.g. Mumbai Strikers"
-                  className="mt-1.5 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                  className="mt-1.5 w-full border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink"
                 />
               </div>
 
               <div>
-                <label htmlFor="captain-team-city" className="block text-xs font-semibold text-navy-800">
+                <label htmlFor="captain-team-city" className="block text-xs font-bold text-ink">
                   City (optional)
                 </label>
                 <input
@@ -278,25 +273,25 @@ export function JoinTournamentModal({
                   value={teamCity}
                   onChange={(e) => setTeamCity(e.target.value)}
                   placeholder="e.g. Mumbai"
-                  className="mt-1.5 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                  className="mt-1.5 w-full border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-navy-800">Team Photo / Logo</label>
+                <label className="block text-xs font-bold text-ink">Team Photo / Logo</label>
                 <div className="mt-1.5 flex items-center gap-3">
                   {teamPhotoUrl ? (
                     <img
                       src={teamPhotoUrl}
                       alt="Team preview"
-                      className="h-14 w-14 rounded-xl object-cover ring-1 ring-navy-200"
+                      className="h-14 w-14 border border-line object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-dashed border-navy-200 bg-navy-50 text-slate-400">
+                    <div className="flex h-14 w-14 items-center justify-center border border-dashed border-line bg-surface text-ink-soft">
                       <Upload className="h-5 w-5" />
                     </div>
                   )}
-                  <label className="cursor-pointer rounded-xl border border-navy-200 bg-white px-3.5 py-2 text-xs font-semibold text-navy-800 transition hover:bg-navy-50">
+                  <label className="cursor-pointer rounded-full border border-line bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:bg-surface">
                     {teamPhotoUrl ? "Change photo" : "Upload team photo"}
                     <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
                   </label>
@@ -305,24 +300,24 @@ export function JoinTournamentModal({
             </div>
           ) : (
             <div>
-              <label htmlFor="player-team-select" className="block text-xs font-semibold text-navy-800">
-                Select Team <span className="text-flame-600">*</span>
+              <label htmlFor="player-team-select" className="block text-xs font-bold text-ink">
+                Select Team <span className="text-red-500">*</span>
               </label>
               {loadingTeams ? (
-                <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                <div className="mt-2 flex items-center gap-2 text-xs text-ink-soft">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Loading teams...
                 </div>
               ) : availableTeams.length === 0 ? (
-                <p className="mt-2 rounded-xl border border-dashed border-navy-200 bg-navy-50/50 p-3 text-xs text-slate-600">
-                  No teams have joined this tournament yet. You can switch to <strong>Captain</strong> to create the first team!
+                <p className="mt-2 border border-dashed border-line bg-surface p-3 text-xs text-ink-soft">
+                  No teams have joined this tournament yet. Switch to <strong>Captain</strong> to register the first team.
                 </p>
               ) : (
                 <select
                   id="player-team-select"
                   value={selectedTeamId}
                   onChange={(e) => setSelectedTeamId(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 outline-none transition focus:border-flame-400 focus:ring-2 focus:ring-flame-100"
+                  className="mt-1.5 w-full border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
                 >
                   <option value="">Choose a team...</option>
                   {availableTeams.map((team) => (
@@ -337,7 +332,7 @@ export function JoinTournamentModal({
 
           {error ? <p className="text-sm font-medium text-red-600">{error}</p> : null}
           {successMessage ? (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
+            <div className="flex items-center gap-2 border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>{successMessage}</span>
             </div>
@@ -347,7 +342,7 @@ export function JoinTournamentModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+              className="rounded-full px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-surface hover:text-ink"
             >
               {successMessage ? "Done" : "Cancel"}
             </button>

@@ -67,8 +67,11 @@ function ballBadge(payload: BallPayload) {
   const extra = extraBadge(payload.extraType);
   if (extra) return { text: extra, tone: "bg-amber-50 text-amber-700 ring-amber-200" };
   if (payload.batRuns === 4) return { text: "4", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
-  if (payload.batRuns === 6) return { text: "6", tone: "bg-flame-50 text-flame-700 ring-flame-200" };
-  return { text: payload.runs === 0 ? "•" : String(payload.runs ?? 0), tone: "bg-navy-50 text-navy-700 ring-navy-100" };
+  if (payload.batRuns === 6) return { text: "6", tone: "bg-accent/35 text-ink ring-accent/60" };
+  return {
+    text: payload.runs === 0 ? "•" : String(payload.runs ?? 0),
+    tone: "bg-surface text-ink ring-line",
+  };
 }
 
 export function AdminScoringMatchPage() {
@@ -105,8 +108,8 @@ export function AdminScoringMatchPage() {
       if (!tossWinnerTeamId) setTossWinnerTeamId(next.match.homeTeamId ?? next.match.awayTeamId ?? "");
       if (!winnerTeamId) setWinnerTeamId(next.match.winnerTeamId ?? next.match.homeTeamId ?? "");
       setResultText(next.match.resultText ?? "");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load the match.");
+    } catch {
+      setState(null);
     } finally {
       setLoading(false);
     }
@@ -334,25 +337,24 @@ export function AdminScoringMatchPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+      <div className="flex min-h-[50vh] items-center justify-center text-sm text-ink-soft">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
         Loading scorer console…
       </div>
     );
   }
 
-  if (error && !state) {
+  if (!state) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-        <AlertCircle className="h-5 w-5" />
-        <p className="mt-2 font-semibold">Could not open match</p>
-        <p className="mt-1">{error}</p>
-        <Link to="/admin/scoring" className={buttonStyles({ size: "sm", className: "mt-4" })}>Back to scoring</Link>
+      <div className={cn("mx-auto max-w-lg p-8 text-center", adminCardClass)}>
+        <p className="font-display text-2xl font-bold text-ink">Match unavailable</p>
+        <p className="mt-2 text-sm text-ink-soft">This match could not be opened right now.</p>
+        <Link to="/admin/scoring" className={buttonStyles({ size: "sm", className: "mt-4" })}>
+          Back to scoring
+        </Link>
       </div>
     );
   }
-
-  if (!state) return null;
 
   const match = state.match;
   const ready = Boolean(livePeriod && strikerId && bowlerId && !saving && match.status !== "completed");
@@ -365,13 +367,11 @@ export function AdminScoringMatchPage() {
   return (
     <div className="mx-auto w-full max-w-[1500px] pb-24">
       <AdminPageHeader
+        eyebrow="Live Scoring"
         title={match.title?.trim() || `${match.homeTeamName ?? "Team A"} vs ${match.awayTeamName ?? "Team B"}`}
         description={`${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"} · ${match.format} · ${formatDateTime(match.scheduledAt)}`}
         actions={
-          <Link
-            to="/admin/scoring"
-            className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}
-          >
+          <Link to="/admin/scoring" className={buttonStyles({ variant: "outline", size: "md" })}>
             <ArrowLeft className="h-4 w-4" />
             All matches
           </Link>
@@ -391,37 +391,40 @@ export function AdminScoringMatchPage() {
         </div>
       ) : null}
 
-      <section className={cn("mt-6 overflow-hidden rounded-2xl bg-navy-950 p-5 text-white ring-1 ring-white/10", adminCardClass)}>
+      <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-ink p-6 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-flame-300">
-            <span className={cn("h-2 w-2 rounded-full", match.status === "live" ? "animate-pulse bg-red-500" : "bg-white/30")} />
+          <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
             {titleCase(match.status)}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-xs text-white/50">
-            <Wifi className="h-3.5 w-3.5" />
-            Live updates on
+          <span className="inline-flex items-center gap-1.5 text-xs text-white/60">
+            <Wifi className="h-3.5 w-3.5 text-accent" />
+            Live sync active
           </span>
         </div>
-        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
           <div>
-            <p className="font-display text-lg font-bold sm:text-xl">{match.homeTeamName ?? "Team A"}</p>
-            <p className="text-xs text-white/50">
+            <p className="font-display text-lg font-bold tracking-[-0.02em] sm:text-xl">
+              {match.homeTeamName ?? "Team A"}
+            </p>
+            <p className="mt-1 text-xs font-medium text-white/55 tabular-nums">
               {state.periods.find((period) => period.battingTeamId === match.homeTeamId)?.runs ?? "—"}/
               {state.periods.find((period) => period.battingTeamId === match.homeTeamId)?.wickets ?? "—"}
             </p>
           </div>
           <div>
-            <p className="font-display text-5xl font-extrabold leading-none sm:text-6xl">
+            <p className="font-display text-5xl font-extrabold leading-none tracking-[-0.04em] text-accent tabular-nums sm:text-6xl">
               {currentPeriod ? `${currentPeriod.runs}/${currentPeriod.wickets}` : "—"}
             </p>
-            <p className="mt-1 text-sm text-white/55">
+            <p className="mt-2 text-xs font-medium text-white/65 tabular-nums">
               {currentPeriod ? `${currentPeriod.overs} ov / ${state.oversPerMatch}` : "Not started"}
               {target ? ` · Target ${target}` : ""}
             </p>
           </div>
           <div>
-            <p className="font-display text-lg font-bold sm:text-xl">{match.awayTeamName ?? "Team B"}</p>
-            <p className="text-xs text-white/50">
+            <p className="font-display text-lg font-bold tracking-[-0.02em] sm:text-xl">
+              {match.awayTeamName ?? "Team B"}
+            </p>
+            <p className="mt-1 text-xs font-medium text-white/55 tabular-nums">
               {state.periods.find((period) => period.battingTeamId === match.awayTeamId)?.runs ?? "—"}/
               {state.periods.find((period) => period.battingTeamId === match.awayTeamId)?.wickets ?? "—"}
             </p>
@@ -432,26 +435,47 @@ export function AdminScoringMatchPage() {
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.25fr_0.75fr] xl:items-start">
         <div className="space-y-5">
           {state.periods.length === 0 ? (
-            <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6", adminCardClass)}>
-              <h2 className="font-display text-2xl font-bold text-navy-900">Set up the match</h2>
-              <p className="mt-1 text-sm text-slate-500">Choose the toss winner and decision to open the first innings.</p>
+            <section className={cn("p-5 sm:p-6", adminCardClass)}>
+              <h2 className="font-display text-2xl font-bold text-ink">Set up the match</h2>
+              <p className="mt-1 text-sm text-ink-soft">
+                Choose the toss winner and decision to open the first innings.
+              </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="scorer-toss" className={adminLabelClass}>Toss winner</label>
-                  <select id="scorer-toss" value={tossWinnerTeamId} onChange={(event) => setTossWinnerTeamId(event.target.value)} className={adminFieldClass}>
+                  <label htmlFor="scorer-toss" className={adminLabelClass}>
+                    Toss winner
+                  </label>
+                  <select
+                    id="scorer-toss"
+                    value={tossWinnerTeamId}
+                    onChange={(event) => setTossWinnerTeamId(event.target.value)}
+                    className={adminFieldClass}
+                  >
                     <option value={match.homeTeamId ?? ""}>{match.homeTeamName ?? "Team A"}</option>
                     <option value={match.awayTeamId ?? ""}>{match.awayTeamName ?? "Team B"}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="scorer-decision" className={adminLabelClass}>Toss decision</label>
-                  <select id="scorer-decision" value={tossDecision} onChange={(event) => setTossDecision(event.target.value as "bat" | "bowl")} className={adminFieldClass}>
+                  <label htmlFor="scorer-decision" className={adminLabelClass}>
+                    Toss decision
+                  </label>
+                  <select
+                    id="scorer-decision"
+                    value={tossDecision}
+                    onChange={(event) => setTossDecision(event.target.value as "bat" | "bowl")}
+                    className={adminFieldClass}
+                  >
                     <option value="bat">Bat first</option>
                     <option value="bowl">Bowl first</option>
                   </select>
                 </div>
               </div>
-              <button type="button" onClick={() => void startMatch()} disabled={saving || !tossWinnerTeamId} className={buttonStyles({ size: "md", className: "mt-4" })}>
+              <button
+                type="button"
+                onClick={() => void startMatch()}
+                disabled={saving || !tossWinnerTeamId}
+                className={buttonStyles({ size: "md", className: "mt-4" })}
+              >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                 Start match
               </button>
@@ -459,36 +483,77 @@ export function AdminScoringMatchPage() {
           ) : null}
 
           {livePeriod && match.status !== "completed" ? (
-            <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6", adminCardClass)}>
+            <section className={cn("p-5 sm:p-6", adminCardClass)}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-2xl font-bold text-navy-900">Score a ball</h2>
-                <span className="text-xs font-semibold text-slate-500">Innings {livePeriod.periodNumber} · {livePeriod.overs} ov</span>
+                <h2 className="font-display text-2xl font-bold text-ink">Score a ball</h2>
+                <span className="text-xs font-semibold text-ink-soft tabular-nums">
+                  Innings {livePeriod.periodNumber} · {livePeriod.overs} ov
+                </span>
               </div>
 
-              <div className="mt-4 grid gap-3 rounded-xl bg-navy-50 p-3 sm:grid-cols-3">
+              <div className="mt-4 grid gap-3 rounded-xl border border-line bg-surface p-3.5 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="scorer-striker" className={adminLabelClass}>Striker</label>
-                  <select id="scorer-striker" value={strikerId} onChange={(event) => setStrikerChoice(event.target.value)} className={adminFieldClass} disabled={!availableBatters.length}>
+                  <label htmlFor="scorer-striker" className={adminLabelClass}>
+                    Striker
+                  </label>
+                  <select
+                    id="scorer-striker"
+                    value={strikerId}
+                    onChange={(event) => setStrikerChoice(event.target.value)}
+                    className={adminFieldClass}
+                    disabled={!availableBatters.length}
+                  >
                     <option value="">Select striker</option>
-                    {availableBatters.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                    {availableBatters.map((player) => (
+                      <option key={player.id} value={player.id}>
+                        {player.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="scorer-nonstriker" className={adminLabelClass}>Non-striker</label>
-                  <select id="scorer-nonstriker" value={nonStrikerId} onChange={(event) => setNonStrikerChoice(event.target.value)} className={adminFieldClass}>
+                  <label htmlFor="scorer-nonstriker" className={adminLabelClass}>
+                    Non-striker
+                  </label>
+                  <select
+                    id="scorer-nonstriker"
+                    value={nonStrikerId}
+                    onChange={(event) => setNonStrikerChoice(event.target.value)}
+                    className={adminFieldClass}
+                  >
                     <option value="">Select non-striker</option>
-                    {availableBatters.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                    {availableBatters.map((player) => (
+                      <option key={player.id} value={player.id}>
+                        {player.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="scorer-bowler" className={adminLabelClass}>Bowler</label>
-                  <select id="scorer-bowler" value={bowlerId} onChange={(event) => setBowlerChoice(event.target.value)} className={adminFieldClass}>
+                  <label htmlFor="scorer-bowler" className={adminLabelClass}>
+                    Bowler
+                  </label>
+                  <select
+                    id="scorer-bowler"
+                    value={bowlerId}
+                    onChange={(event) => setBowlerChoice(event.target.value)}
+                    className={adminFieldClass}
+                  >
                     <option value="">Select bowler</option>
-                    {bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                    {bowlingPlayers.map((player) => (
+                      <option key={player.id} value={player.id}>
+                        {player.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 {(strikerChoice || nonStrikerChoice || bowlerChoice) && (
-                  <button type="button" onClick={() => void setPlayers()} disabled={saving} className={buttonStyles({ size: "sm", className: "sm:col-span-3 justify-center" })}>
+                  <button
+                    type="button"
+                    onClick={() => void setPlayers()}
+                    disabled={saving}
+                    className={buttonStyles({ size: "sm", className: "justify-center sm:col-span-3" })}
+                  >
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5" />}
                     Save players
                   </button>
@@ -508,7 +573,7 @@ export function AdminScoringMatchPage() {
                     type="button"
                     disabled={!ready}
                     onClick={() => void runAction({ runs, batRuns: runs })}
-                    className="h-14 rounded-xl border border-navy-200 bg-white font-display text-2xl font-bold text-navy-900 transition hover:border-flame-300 hover:bg-flame-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-14 rounded-xl border border-line bg-white font-display text-2xl font-bold text-ink tabular-nums transition-colors hover:border-ink hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {runs}
                   </button>
@@ -517,17 +582,25 @@ export function AdminScoringMatchPage() {
 
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {([
-                  ["wide", "WD", "border-sky-200 bg-sky-50 text-sky-700"],
-                  ["no_ball", "NB", "border-violet-200 bg-violet-50 text-violet-700"],
-                  ["bye", "B", "border-amber-200 bg-amber-50 text-amber-700"],
-                  ["leg_bye", "LB", "border-amber-200 bg-amber-50 text-amber-700"],
+                  ["wide", "WD", "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"],
+                  ["no_ball", "NB", "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"],
+                  ["bye", "B", "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"],
+                  ["leg_bye", "LB", "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"],
                 ] as const).map(([type, label, tone]) => (
                   <button
                     key={type}
                     type="button"
                     disabled={!ready}
-                    onClick={() => { setExtraType(type); setExtraRuns(1); setExtraBatRuns(0); setExtraOpen(true); }}
-                    className={cn("h-12 rounded-xl border text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40", tone)}
+                    onClick={() => {
+                      setExtraType(type);
+                      setExtraRuns(1);
+                      setExtraBatRuns(0);
+                      setExtraOpen(true);
+                    }}
+                    className={cn(
+                      "h-12 rounded-xl border text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                      tone,
+                    )}
                   >
                     {label}
                   </button>
@@ -536,44 +609,76 @@ export function AdminScoringMatchPage() {
                   type="button"
                   disabled={!ready}
                   onClick={openWicket}
-                  className="h-12 rounded-xl border border-red-200 bg-red-50 text-sm font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="h-12 rounded-xl border border-red-200 bg-red-50 text-sm font-bold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   WICKET
                 </button>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-navy-100 pt-4">
-                <button type="button" onClick={() => void undo()} disabled={saving} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50" })}>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => void undo()}
+                  disabled={saving}
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Undo
                 </button>
-                <button type="button" onClick={() => void endInnings()} disabled={saving} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50" })}>
+                <button
+                  type="button"
+                  onClick={() => void endInnings()}
+                  disabled={saving}
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
                   End innings
                 </button>
-                <span className="ml-auto text-xs text-slate-400">Keys: 0–6, W, D, N, B, L, U</span>
+                <span className="ml-auto text-xs text-ink-soft">Keys: 0–6, W, D, N, B, L, U</span>
               </div>
             </section>
           ) : null}
 
           {state.periods.length > 0 && !livePeriod && match.status !== "completed" ? (
-            <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6", adminCardClass)}>
-              <h2 className="font-display text-2xl font-bold text-navy-900">Complete the match</h2>
-              <p className="mt-1 text-sm text-slate-500">Add the result for the public scorecard. Leave winner blank for a tie/no result.</p>
+            <section className={cn("p-5 sm:p-6", adminCardClass)}>
+              <h2 className="font-display text-2xl font-bold text-ink">Complete the match</h2>
+              <p className="mt-1 text-sm text-ink-soft">
+                Add the result for the public scorecard. Leave winner blank for a tie/no result.
+              </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="scorer-winner" className={adminLabelClass}>Winner</label>
-                  <select id="scorer-winner" value={winnerTeamId} onChange={(event) => setWinnerTeamId(event.target.value)} className={adminFieldClass}>
+                  <label htmlFor="scorer-winner" className={adminLabelClass}>
+                    Winner
+                  </label>
+                  <select
+                    id="scorer-winner"
+                    value={winnerTeamId}
+                    onChange={(event) => setWinnerTeamId(event.target.value)}
+                    className={adminFieldClass}
+                  >
                     <option value="">No winner / tie</option>
                     <option value={match.homeTeamId ?? ""}>{match.homeTeamName ?? "Team A"}</option>
                     <option value={match.awayTeamId ?? ""}>{match.awayTeamName ?? "Team B"}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="scorer-result" className={adminLabelClass}>Result text</label>
-                  <input id="scorer-result" value={resultText} onChange={(event) => setResultText(event.target.value)} placeholder="Auto-generated if left blank" className={adminFieldClass} />
+                  <label htmlFor="scorer-result" className={adminLabelClass}>
+                    Result text
+                  </label>
+                  <input
+                    id="scorer-result"
+                    value={resultText}
+                    onChange={(event) => setResultText(event.target.value)}
+                    placeholder="Auto-generated if left blank"
+                    className={adminFieldClass}
+                  />
                 </div>
               </div>
-              <button type="button" onClick={() => void complete()} disabled={saving} className={buttonStyles({ size: "md", className: "mt-4" })}>
+              <button
+                type="button"
+                onClick={() => void complete()}
+                disabled={saving}
+                className={buttonStyles({ size: "md", className: "mt-4" })}
+              >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
                 Complete match
               </button>
@@ -581,86 +686,129 @@ export function AdminScoringMatchPage() {
           ) : null}
 
           {match.status === "completed" ? (
-            <section className={cn("rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-200", adminCardClass)}>
+            <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Match completed</p>
-              <p className="mt-2 font-display text-2xl font-bold text-navy-900">{match.resultText || "Result published"}</p>
+              <p className="mt-2 font-display text-2xl font-bold text-ink">
+                {match.resultText || "Result published"}
+              </p>
             </section>
           ) : null}
         </div>
 
         <aside className="space-y-4">
-          <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5", adminCardClass)}>
-            <h2 className="font-display text-xl font-bold text-navy-900">This over</h2>
+          <section className={cn("p-5", adminCardClass)}>
+            <h2 className="font-display text-xl font-bold text-ink">This over</h2>
             <div className="mt-3 flex flex-wrap gap-2">
               {thisOver.length === 0 ? (
-                <p className="text-xs text-slate-500">No balls yet.</p>
-              ) : thisOver.map((event) => {
-                const badge = ballBadge(eventPayload(event));
-                return (
-                  <span key={event.id} className={cn("grid h-9 w-9 place-items-center rounded-lg text-xs font-bold ring-1", badge.tone)} title={eventPayload(event).commentary}>
-                    {badge.text}
-                  </span>
-                );
-              })}
+                <p className="text-xs text-ink-soft">No balls yet.</p>
+              ) : (
+                thisOver.map((event) => {
+                  const badge = ballBadge(eventPayload(event));
+                  return (
+                    <span
+                      key={event.id}
+                      className={cn(
+                        "grid h-9 w-9 place-items-center rounded-lg text-xs font-bold ring-1 tabular-nums",
+                        badge.tone,
+                      )}
+                      title={eventPayload(event).commentary}
+                    >
+                      {badge.text}
+                    </span>
+                  );
+                })
+              )}
             </div>
           </section>
 
-          <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5", adminCardClass)}>
-            <h2 className="font-display text-xl font-bold text-navy-900">Ball by ball</h2>
+          <section className={cn("p-5", adminCardClass)}>
+            <h2 className="font-display text-xl font-bold text-ink">Ball by ball</h2>
             <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
               {state.events.length === 0 ? (
-                <p className="text-xs text-slate-500">No balls recorded yet.</p>
-              ) : state.events.slice(0, 12).map((event) => {
-                const payload = eventPayload(event);
-                const badge = ballBadge(payload);
-                return (
-                  <div key={event.id} className="flex items-start gap-2 rounded-lg bg-navy-50 px-3 py-2 text-xs">
-                    <span className="w-8 shrink-0 font-semibold text-slate-500">{payload.over ?? ""}</span>
-                    <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold ring-1", badge.tone)}>{badge.text}</span>
-                    <span className="flex-1 text-slate-700">{payload.commentary ?? "Ball recorded"}</span>
-                  </div>
-                );
-              })}
+                <p className="text-xs text-ink-soft">No balls recorded yet.</p>
+              ) : (
+                state.events.slice(0, 12).map((event) => {
+                  const payload = eventPayload(event);
+                  const badge = ballBadge(payload);
+                  return (
+                    <div key={event.id} className="flex items-start gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs">
+                      <span className="w-8 shrink-0 font-semibold text-ink-soft tabular-nums">
+                        {payload.over ?? ""}
+                      </span>
+                      <span
+                        className={cn(
+                          "grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold ring-1 tabular-nums",
+                          badge.tone,
+                        )}
+                      >
+                        {badge.text}
+                      </span>
+                      <span className="flex-1 text-ink">{payload.commentary ?? "Ball recorded"}</span>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </section>
 
-          <section className={cn("rounded-2xl bg-white p-5 ring-1 ring-navy-950/5", adminCardClass)}>
-            <h2 className="font-display text-xl font-bold text-navy-900">Current scorecard</h2>
-            <p className="mt-1 text-xs text-slate-500">
+          <section className={cn("p-5", adminCardClass)}>
+            <h2 className="font-display text-xl font-bold text-ink">Current scorecard</h2>
+            <p className="mt-1 text-xs text-ink-soft">
               {strikerId ? `${playerName(strikerId)}* · ${playerName(nonStrikerId)}` : "Striker not set"}
               {bowlerId ? ` · ${playerName(bowlerId)} bowling` : ""}
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-[10px] uppercase tracking-wider text-slate-400">
-                  <tr><th className="pb-2">Batter</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">B</th><th className="pb-2 text-right">4s/6s</th></tr>
+                <thead className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                  <tr>
+                    <th className="pb-2">Batter</th>
+                    <th className="pb-2 text-right">R</th>
+                    <th className="pb-2 text-right">B</th>
+                    <th className="pb-2 text-right">4s/6s</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  {scorecardRows.filter((card) => card.teamId === battingTeamId).map((card) => (
-                    <tr key={card.id} className="border-t border-navy-50">
-                      <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}{card.isOut ? " ✕" : ""}</td>
-                      <td className="py-2 text-right font-bold text-navy-900">{card.battingRuns}</td>
-                      <td className="py-2 text-right text-slate-500">{card.ballsFaced}</td>
-                      <td className="py-2 text-right text-slate-500">{card.fours}/{card.sixes}</td>
-                    </tr>
-                  ))}
+                  {scorecardRows
+                    .filter((card) => card.teamId === battingTeamId)
+                    .map((card) => (
+                      <tr key={card.id} className="border-t border-line">
+                        <td className="py-2 font-semibold text-ink">
+                          {playerName(card.playerId)}
+                          {card.isOut ? " ✕" : ""}
+                        </td>
+                        <td className="py-2 text-right font-bold text-ink tabular-nums">{card.battingRuns}</td>
+                        <td className="py-2 text-right text-ink-soft tabular-nums">{card.ballsFaced}</td>
+                        <td className="py-2 text-right text-ink-soft tabular-nums">
+                          {card.fours}/{card.sixes}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
-            <div className="mt-4 overflow-x-auto border-t border-navy-100 pt-3">
+            <div className="mt-4 overflow-x-auto border-t border-line pt-3">
               <table className="w-full text-left text-xs">
-                <thead className="text-[10px] uppercase tracking-wider text-slate-400">
-                  <tr><th className="pb-2">Bowler</th><th className="pb-2 text-right">O</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">W</th></tr>
+                <thead className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                  <tr>
+                    <th className="pb-2">Bowler</th>
+                    <th className="pb-2 text-right">O</th>
+                    <th className="pb-2 text-right">R</th>
+                    <th className="pb-2 text-right">W</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  {scorecardRows.filter((card) => card.teamId === bowlingTeamId).map((card) => (
-                    <tr key={card.id} className="border-t border-navy-50">
-                      <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}</td>
-                      <td className="py-2 text-right text-slate-500">{card.bowlingOvers ?? "0.0"}</td>
-                      <td className="py-2 text-right text-slate-500">{card.runsConceded}</td>
-                      <td className="py-2 text-right font-bold text-navy-900">{card.wickets}</td>
-                    </tr>
-                  ))}
+                  {scorecardRows
+                    .filter((card) => card.teamId === bowlingTeamId)
+                    .map((card) => (
+                      <tr key={card.id} className="border-t border-line">
+                        <td className="py-2 font-semibold text-ink">{playerName(card.playerId)}</td>
+                        <td className="py-2 text-right text-ink-soft tabular-nums">
+                          {card.bowlingOvers ?? "0.0"}
+                        </td>
+                        <td className="py-2 text-right text-ink-soft tabular-nums">{card.runsConceded}</td>
+                        <td className="py-2 text-right font-bold text-ink tabular-nums">{card.wickets}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -669,38 +817,59 @@ export function AdminScoringMatchPage() {
       </div>
 
       {state.periods.length > 0 ? (
-        <section className={cn("mt-5 rounded-2xl bg-white p-5 ring-1 ring-navy-950/5 sm:p-6", adminCardClass)}>
+        <section className={cn("mt-5 p-5 sm:p-6", adminCardClass)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-2xl font-bold text-navy-900">Full scorecard</h2>
-            <span className="text-xs font-semibold text-slate-500">Separate batting and bowling figures for every innings</span>
+            <h2 className="font-display text-2xl font-bold text-ink">Full scorecard</h2>
+            <span className="text-xs font-semibold text-ink-soft">
+              Separate batting and bowling figures for every innings
+            </span>
           </div>
           <div className="mt-5 space-y-7">
             {state.periods.map((period) => {
-              const inningsBatting = (state.scorecards ?? []).filter((card) => card.periodId === period.id && card.teamId === period.battingTeamId);
-              const inningsBowling = (state.scorecards ?? []).filter((card) => card.periodId === period.id && card.teamId === period.bowlingTeamId);
-              const battingTeam = period.battingTeamId === match.homeTeamId ? match.homeTeamName : match.awayTeamName;
+              const inningsBatting = (state.scorecards ?? []).filter(
+                (card) => card.periodId === period.id && card.teamId === period.battingTeamId,
+              );
+              const inningsBowling = (state.scorecards ?? []).filter(
+                (card) => card.periodId === period.id && card.teamId === period.bowlingTeamId,
+              );
+              const battingTeam =
+                period.battingTeamId === match.homeTeamId ? match.homeTeamName : match.awayTeamName;
               return (
                 <div key={period.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100 pb-2">
-                    <h3 className="font-display text-lg font-bold text-navy-900">Innings {period.periodNumber} · {battingTeam ?? "Team"}</h3>
-                    <p className="font-display text-lg font-bold text-navy-900">
-                      {period.runs}/{period.wickets} <span className="text-sm font-medium text-slate-500">({period.overs} ov)</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                    <h3 className="font-display text-lg font-bold text-ink">
+                      Innings {period.periodNumber} · {battingTeam ?? "Team"}
+                    </h3>
+                    <p className="font-display text-lg font-bold text-ink tabular-nums">
+                      {period.runs}/{period.wickets}{" "}
+                      <span className="text-sm font-medium text-ink-soft">({period.overs} ov)</span>
                     </p>
                   </div>
                   <div className="mt-3 grid gap-4 lg:grid-cols-2">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="text-[10px] uppercase tracking-wider text-slate-400">
-                          <tr><th className="pb-2">Batter</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">B</th><th className="pb-2 text-right">4s</th><th className="pb-2 text-right">6s</th></tr>
+                        <thead className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                          <tr>
+                            <th className="pb-2">Batter</th>
+                            <th className="pb-2 text-right">R</th>
+                            <th className="pb-2 text-right">B</th>
+                            <th className="pb-2 text-right">4s</th>
+                            <th className="pb-2 text-right">6s</th>
+                          </tr>
                         </thead>
                         <tbody>
                           {inningsBatting.map((card) => (
-                            <tr key={card.id} className="border-t border-navy-50">
-                              <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}{card.isOut ? " ✕" : ""}</td>
-                              <td className="py-2 text-right font-bold text-navy-900">{card.battingRuns}</td>
-                              <td className="py-2 text-right text-slate-500">{card.ballsFaced}</td>
-                              <td className="py-2 text-right text-slate-500">{card.fours}</td>
-                              <td className="py-2 text-right text-slate-500">{card.sixes}</td>
+                            <tr key={card.id} className="border-t border-line">
+                              <td className="py-2 font-semibold text-ink">
+                                {playerName(card.playerId)}
+                                {card.isOut ? " ✕" : ""}
+                              </td>
+                              <td className="py-2 text-right font-bold text-ink tabular-nums">
+                                {card.battingRuns}
+                              </td>
+                              <td className="py-2 text-right text-ink-soft tabular-nums">{card.ballsFaced}</td>
+                              <td className="py-2 text-right text-ink-soft tabular-nums">{card.fours}</td>
+                              <td className="py-2 text-right text-ink-soft tabular-nums">{card.sixes}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -708,16 +877,27 @@ export function AdminScoringMatchPage() {
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="text-[10px] uppercase tracking-wider text-slate-400">
-                          <tr><th className="pb-2">Bowler</th><th className="pb-2 text-right">O</th><th className="pb-2 text-right">R</th><th className="pb-2 text-right">W</th></tr>
+                        <thead className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                          <tr>
+                            <th className="pb-2">Bowler</th>
+                            <th className="pb-2 text-right">O</th>
+                            <th className="pb-2 text-right">R</th>
+                            <th className="pb-2 text-right">W</th>
+                          </tr>
                         </thead>
                         <tbody>
                           {inningsBowling.map((card) => (
-                            <tr key={card.id} className="border-t border-navy-50">
-                              <td className="py-2 font-semibold text-navy-900">{playerName(card.playerId)}</td>
-                              <td className="py-2 text-right text-slate-500">{card.bowlingOvers ?? "0.0"}</td>
-                              <td className="py-2 text-right text-slate-500">{card.runsConceded}</td>
-                              <td className="py-2 text-right font-bold text-navy-900">{card.wickets}</td>
+                            <tr key={card.id} className="border-t border-line">
+                              <td className="py-2 font-semibold text-ink">{playerName(card.playerId)}</td>
+                              <td className="py-2 text-right text-ink-soft tabular-nums">
+                                {card.bowlingOvers ?? "0.0"}
+                              </td>
+                              <td className="py-2 text-right text-ink-soft tabular-nums">
+                                {card.runsConceded}
+                              </td>
+                              <td className="py-2 text-right font-bold text-ink tabular-nums">
+                                {card.wickets}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -734,35 +914,81 @@ export function AdminScoringMatchPage() {
       <AdminModal
         open={wicketOpen}
         title="Record wicket"
-        description={`Dismissed batter and fielder are saved with the ball.`}
+        description="Dismissed batter and fielder are saved with the ball."
         onClose={() => setWicketOpen(false)}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="wicket-type" className={adminLabelClass}>Dismissal</label>
-            <select id="wicket-type" value={wicketType} onChange={(event) => setWicketType(event.target.value as WicketType)} className={adminFieldClass}>
-              {wicketTypes.map((type) => <option key={type} value={type}>{titleCase(type)}</option>)}
+            <label htmlFor="wicket-type" className={adminLabelClass}>
+              Dismissal
+            </label>
+            <select
+              id="wicket-type"
+              value={wicketType}
+              onChange={(event) => setWicketType(event.target.value as WicketType)}
+              className={adminFieldClass}
+            >
+              {wicketTypes.map((type) => (
+                <option key={type} value={type}>
+                  {titleCase(type)}
+                </option>
+              ))}
             </select>
           </div>
           <div>
-            <label htmlFor="wicket-batter" className={adminLabelClass}>Dismissed batter</label>
-            <select id="wicket-batter" value={dismissedId} onChange={(event) => setDismissedId(event.target.value)} className={adminFieldClass}>
-              {availableBatters.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+            <label htmlFor="wicket-batter" className={adminLabelClass}>
+              Dismissed batter
+            </label>
+            <select
+              id="wicket-batter"
+              value={dismissedId}
+              onChange={(event) => setDismissedId(event.target.value)}
+              className={adminFieldClass}
+            >
+              {availableBatters.map((player) => (
+                <option key={player.id} value={player.id}>
+                  {player.name}
+                </option>
+              ))}
             </select>
           </div>
-          {(wicketType === "caught" || wicketType === "run_out") ? (
+          {wicketType === "caught" || wicketType === "run_out" ? (
             <div className="sm:col-span-2">
-              <label htmlFor="wicket-fielder" className={adminLabelClass}>Fielder</label>
-              <select id="wicket-fielder" value={fielderId} onChange={(event) => setFielderId(event.target.value)} className={adminFieldClass}>
+              <label htmlFor="wicket-fielder" className={adminLabelClass}>
+                Fielder
+              </label>
+              <select
+                id="wicket-fielder"
+                value={fielderId}
+                onChange={(event) => setFielderId(event.target.value)}
+                className={adminFieldClass}
+              >
                 <option value="">Select fielder</option>
-                {bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                {bowlingPlayers.map((player) => (
+                  <option key={player.id} value={player.id}>
+                    {player.name}
+                  </option>
+                ))}
               </select>
             </div>
           ) : null}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setWicketOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>Cancel</button>
-          <button type="button" onClick={recordWicket} disabled={saving} className={buttonStyles({ size: "md" })}>Record wicket</button>
+          <button
+            type="button"
+            onClick={() => setWicketOpen(false)}
+            className={buttonStyles({ variant: "outline", size: "md" })}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={recordWicket}
+            disabled={saving}
+            className={buttonStyles({ size: "md" })}
+          >
+            Record wicket
+          </button>
         </div>
       </AdminModal>
 
@@ -774,8 +1000,15 @@ export function AdminScoringMatchPage() {
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="extra-type" className={adminLabelClass}>Extra type</label>
-            <select id="extra-type" value={extraType} onChange={(event) => setExtraType(event.target.value as ExtraType)} className={adminFieldClass}>
+            <label htmlFor="extra-type" className={adminLabelClass}>
+              Extra type
+            </label>
+            <select
+              id="extra-type"
+              value={extraType}
+              onChange={(event) => setExtraType(event.target.value as ExtraType)}
+              className={adminFieldClass}
+            >
               <option value="wide">Wide</option>
               <option value="no_ball">No ball</option>
               <option value="bye">Bye</option>
@@ -783,40 +1016,98 @@ export function AdminScoringMatchPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="extra-runs" className={adminLabelClass}>Extra runs</label>
-            <select id="extra-runs" value={extraRuns} onChange={(event) => setExtraRuns(Number(event.target.value))} className={adminFieldClass}>
-              {[1, 2, 3, 4, 5].map((runs) => <option key={runs} value={runs}>{runs}</option>)}
+            <label htmlFor="extra-runs" className={adminLabelClass}>
+              Extra runs
+            </label>
+            <select
+              id="extra-runs"
+              value={extraRuns}
+              onChange={(event) => setExtraRuns(Number(event.target.value))}
+              className={adminFieldClass}
+            >
+              {[1, 2, 3, 4, 5].map((runs) => (
+                <option key={runs} value={runs}>
+                  {runs}
+                </option>
+              ))}
             </select>
           </div>
           {extraType === "wide" || extraType === "no_ball" ? (
             <div className="sm:col-span-2">
-              <label htmlFor="extra-bat-runs" className={adminLabelClass}>Runs off the bat</label>
-              <select id="extra-bat-runs" value={extraBatRuns} onChange={(event) => setExtraBatRuns(Number(event.target.value))} className={adminFieldClass}>
-                {[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}
+              <label htmlFor="extra-bat-runs" className={adminLabelClass}>
+                Runs off the bat
+              </label>
+              <select
+                id="extra-bat-runs"
+                value={extraBatRuns}
+                onChange={(event) => setExtraBatRuns(Number(event.target.value))}
+                className={adminFieldClass}
+              >
+                {[0, 1, 2, 3, 4, 6].map((runs) => (
+                  <option key={runs} value={runs}>
+                    {runs}
+                  </option>
+                ))}
               </select>
-              <p className="mt-1 text-xs text-slate-500">Only these runs are credited to the batter. Total = extras + bat runs.</p>
+              <p className="mt-1 text-xs text-ink-soft">
+                Only these runs are credited to the batter. Total = extras + bat runs.
+              </p>
             </div>
           ) : null}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setExtraOpen(false)} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>Cancel</button>
-          <button type="button" onClick={recordExtra} disabled={saving} className={buttonStyles({ size: "md" })}>Record extra</button>
+          <button
+            type="button"
+            onClick={() => setExtraOpen(false)}
+            className={buttonStyles({ variant: "outline", size: "md" })}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={recordExtra}
+            disabled={saving}
+            className={buttonStyles({ size: "md" })}
+          >
+            Record extra
+          </button>
         </div>
       </AdminModal>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-navy-950/95 p-3 backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">{playerName(strikerId)} · {playerName(bowlerId)}</p>
-            <p className="text-[10px] text-white/50">{currentPeriod ? `${currentPeriod.runs}/${currentPeriod.wickets} (${currentPeriod.overs} ov)` : "Not started"}</p>
+            <p className="truncate text-xs font-semibold text-white">
+              {playerName(strikerId)} · {playerName(bowlerId)}
+            </p>
+            <p className="text-[10px] text-white/55 tabular-nums">
+              {currentPeriod ? `${currentPeriod.runs}/${currentPeriod.wickets} (${currentPeriod.overs} ov)` : "Not started"}
+            </p>
           </div>
-          <button type="button" onClick={() => void undo()} disabled={saving} aria-label="Undo last ball" className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-white">
+          <button
+            type="button"
+            onClick={() => void undo()}
+            disabled={saving}
+            aria-label="Undo last ball"
+            className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-white"
+          >
             <RotateCcw className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Go to scoring controls" className="grid h-10 w-10 place-items-center rounded-xl bg-flame-500 text-white">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="Go to scoring controls"
+            className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-ink"
+          >
             <Target className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => setExtraOpen(true)} disabled={!ready} aria-label="Record extra" className="grid h-10 w-10 place-items-center rounded-xl bg-flame-500 text-white disabled:opacity-40">
+          <button
+            type="button"
+            onClick={() => setExtraOpen(true)}
+            disabled={!ready}
+            aria-label="Record extra"
+            className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-ink disabled:opacity-40"
+          >
             <Plus className="h-4 w-4" />
           </button>
         </div>

@@ -6,7 +6,9 @@ import {
   AdminPageHeader,
   adminCardClass,
   adminFieldClass,
+  adminFilterTabClass,
   adminLabelClass,
+  adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
@@ -67,7 +69,6 @@ export function AdminNewsPage() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -89,15 +90,16 @@ export function AdminNewsPage() {
     let active = true;
     if (!token) return;
     setLoading(true);
-    setError(null);
     Promise.all([api.adminNews(token), api.adminEvents(token)])
       .then(([nextNews, nextEvents]) => {
         if (!active) return;
         setNews(nextNews);
         setEvents(nextEvents);
       })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Unable to load content.");
+      .catch(() => {
+        if (!active) return;
+        setNews([]);
+        setEvents([]);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -259,6 +261,7 @@ export function AdminNewsPage() {
   return (
     <div className="mx-auto w-full max-w-[1500px]">
       <AdminPageHeader
+        eyebrow="Content"
         title="News & Events"
         description="Publish news, announcements and upcoming event listings."
         actions={
@@ -291,24 +294,21 @@ export function AdminNewsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-semibold transition",
-              tab === key ? "bg-navy-900 text-white shadow-sm" : "bg-white text-navy-600 ring-1 ring-navy-100 hover:bg-navy-50",
-            )}
+            className={adminFilterTabClass(tab === key)}
           >
             {label}
-            <span className={cn("ml-2 text-[11px]", tab === key ? "text-white/60" : "text-slate-400")}>{count}</span>
+            <span className={cn("ml-2 text-[11px] tabular-nums", tab === key ? "text-white/65" : "text-ink-soft")}>
+              {count}
+            </span>
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="mt-6 flex items-center justify-center rounded-2xl bg-white p-14 text-sm text-slate-500 ring-1 ring-navy-100">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-flame-500" />
+        <div className={cn("mt-6 flex items-center justify-center p-14 text-sm text-ink-soft", adminCardClass)}>
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
           Loading content…
         </div>
-      ) : error ? (
-        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">{error}</div>
       ) : (
         <div className={cn("mt-6 overflow-hidden", adminCardClass)}>
           {tab === "news" ? (
@@ -317,7 +317,7 @@ export function AdminNewsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm md:min-w-[700px]">
-                  <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
+                  <thead className={adminTableHeadClass}>
                     <tr>
                       <th className="px-5 py-3 font-semibold">Article</th>
                       <th className="px-3 py-3 font-semibold">Category</th>
@@ -327,22 +327,39 @@ export function AdminNewsPage() {
                   </thead>
                   <tbody>
                     {sortedNews.map((item, index) => (
-                      <tr key={item.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
+                      <tr
+                        key={item.id}
+                        className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                      >
                         <td className="px-5 py-3.5">
-                          <p className="font-semibold text-navy-900">{item.title}</p>
-                          <p className="line-clamp-1 text-xs text-slate-500">{item.excerpt ?? "—"}</p>
+                          <p className="font-semibold text-ink">{item.title}</p>
+                          <p className="line-clamp-1 text-xs text-ink-soft">{item.excerpt ?? "—"}</p>
                         </td>
                         <td className="px-3 py-3.5">
-                          <span className="rounded-md bg-flame-50 px-2.5 py-1 text-[11px] font-semibold text-flame-800 ring-1 ring-flame-200">{item.category}</span>
+                          <span className="rounded-md bg-accent/25 px-2.5 py-1 text-[11px] font-semibold text-ink ring-1 ring-accent/50">
+                            {item.category}
+                          </span>
                         </td>
-                        <td className="hidden px-3 py-3.5 text-slate-600 md:table-cell">{formatDateTime(item.publishedAt)}</td>
+                        <td className="hidden px-3 py-3.5 text-ink-soft tabular-nums md:table-cell">
+                          {formatDateTime(item.publishedAt)}
+                        </td>
                         {canManage ? (
                           <td className="px-5 py-3.5">
                             <div className="flex items-center justify-end gap-1">
-                              <button type="button" onClick={() => openEditNews(item)} aria-label={`Edit ${item.title}`} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-navy-100 hover:text-navy-900">
+                              <button
+                                type="button"
+                                onClick={() => openEditNews(item)}
+                                aria-label={`Edit ${item.title}`}
+                                className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+                              >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
-                              <button type="button" onClick={() => void deleteNews(item)} aria-label={`Delete ${item.title}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
+                              <button
+                                type="button"
+                                onClick={() => void deleteNews(item)}
+                                aria-label={`Delete ${item.title}`}
+                                className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                              >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
@@ -359,7 +376,7 @@ export function AdminNewsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm md:min-w-[760px]">
-                <thead className="bg-navy-50/60 text-[10px] uppercase tracking-wider text-slate-500">
+                <thead className={adminTableHeadClass}>
                   <tr>
                     <th className="px-5 py-3 font-semibold">Event</th>
                     <th className="px-3 py-3 font-semibold">Category</th>
@@ -371,32 +388,52 @@ export function AdminNewsPage() {
                 </thead>
                 <tbody>
                   {sortedEvents.map((item, index) => (
-                    <tr key={item.id} className={cn(index > 0 && "border-t border-navy-50", "transition hover:bg-navy-50/40")}>
+                    <tr
+                      key={item.id}
+                      className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                    >
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-navy-900">{item.title}</p>
-                        <p className="text-xs text-slate-400">{item.venue ?? "Venue TBA"}</p>
+                        <p className="font-semibold text-ink">{item.title}</p>
+                        <p className="text-xs text-ink-soft">{item.venue ?? "Venue TBA"}</p>
                       </td>
-                      <td className="px-3 py-3.5 text-slate-600">{item.category}</td>
-                      <td className="hidden px-3 py-3.5 text-slate-600 md:table-cell">{item.city ?? "—"}</td>
+                      <td className="px-3 py-3.5 text-ink-soft">{item.category}</td>
+                      <td className="hidden px-3 py-3.5 text-ink-soft md:table-cell">{item.city ?? "—"}</td>
                       <td className="px-3 py-3.5">
-                        <span className="inline-flex items-center gap-1.5 text-slate-600">
-                          <CalendarDays className="h-3.5 w-3.5 text-navy-400" />
+                        <span className="inline-flex items-center gap-1.5 text-ink-soft tabular-nums">
+                          <CalendarDays className="h-3.5 w-3.5 text-ink-soft" />
                           {formatDate(item.startDate)}
                           {item.endDate && item.endDate !== item.startDate ? ` – ${formatDate(item.endDate)}` : ""}
                         </span>
                       </td>
                       <td className="px-3 py-3.5">
-                        <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1", item.published ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-slate-200")}>
+                        <span
+                          className={cn(
+                            "rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1",
+                            item.published
+                              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                              : "bg-surface text-ink-soft ring-line",
+                          )}
+                        >
                           {item.published ? "Published" : "Draft"}
                         </span>
                       </td>
                       {canManage ? (
                         <td className="px-5 py-3.5">
                           <div className="flex items-center justify-end gap-1">
-                            <button type="button" onClick={() => openEditEvent(item)} aria-label={`Edit ${item.title}`} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-navy-100 hover:text-navy-900">
+                            <button
+                              type="button"
+                              onClick={() => openEditEvent(item)}
+                              aria-label={`Edit ${item.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+                            >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
-                            <button type="button" onClick={() => void deleteEvent(item)} aria-label={`Delete ${item.title}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
+                            <button
+                              type="button"
+                              onClick={() => void deleteEvent(item)}
+                              aria-label={`Delete ${item.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                            >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
@@ -411,31 +448,52 @@ export function AdminNewsPage() {
         </div>
       )}
 
-      <AdminModal open={newsModal} title={editingNews ? "Edit article" : "New article"} description="Publish news and announcements on the public site." onClose={() => setNewsModal(false)}>
+      <AdminModal
+        open={newsModal}
+        title={editingNews ? "Edit article" : "New article"}
+        description="Publish news and announcements on the public site."
+        onClose={() => setNewsModal(false)}
+      >
         {newsError ? <ModalError message={newsError} /> : null}
         <form className="space-y-4" onSubmit={saveNews}>
           <div>
-            <label htmlFor="news-title" className={adminLabelClass}>Title</label>
-            <input id="news-title" required value={newsForm.title} onChange={(event) => setNewsForm({ ...newsForm, title: event.target.value })} className={adminFieldClass} />
+            <label htmlFor="news-title" className={adminLabelClass}>
+              Title
+            </label>
+            <input
+              id="news-title"
+              required
+              value={newsForm.title}
+              onChange={(event) => setNewsForm({ ...newsForm, title: event.target.value })}
+              className={adminFieldClass}
+            />
           </div>
           <div>
             <p className={adminLabelClass}>Cover image</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl bg-navy-50 ring-1 ring-navy-100">
+              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
                 {newsForm.imageUrl ? (
                   <img src={newsForm.imageUrl} alt="News cover" className="h-full w-full object-cover" />
                 ) : (
-                  <ImageIcon className="h-6 w-6 text-navy-300" />
+                  <ImageIcon className="h-6 w-6 text-ink-soft/50" />
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={newsImageRef} type="file" accept="image/*" onChange={handleNewsImage} className="hidden" />
-                <button type="button" onClick={() => newsImageRef.current?.click()} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+                <button
+                  type="button"
+                  onClick={() => newsImageRef.current?.click()}
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
                   <Upload className="h-3.5 w-3.5" />
                   Upload image
                 </button>
                 {newsForm.imageUrl ? (
-                  <button type="button" onClick={() => setNewsForm({ ...newsForm, imageUrl: "" })} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50">
+                  <button
+                    type="button"
+                    onClick={() => setNewsForm({ ...newsForm, imageUrl: "" })}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
                   </button>
@@ -445,55 +503,116 @@ export function AdminNewsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="news-category" className={adminLabelClass}>Category</label>
-              <input id="news-category" value={newsForm.category} onChange={(event) => setNewsForm({ ...newsForm, category: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="news-category" className={adminLabelClass}>
+                Category
+              </label>
+              <input
+                id="news-category"
+                value={newsForm.category}
+                onChange={(event) => setNewsForm({ ...newsForm, category: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
             <div>
-              <label htmlFor="news-date" className={adminLabelClass}>Publish date</label>
-              <input id="news-date" type="date" value={newsForm.publishedAt} onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="news-date" className={adminLabelClass}>
+                Publish date
+              </label>
+              <input
+                id="news-date"
+                type="date"
+                value={newsForm.publishedAt}
+                onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
           </div>
           <div>
-            <label htmlFor="news-excerpt" className={adminLabelClass}>Excerpt</label>
-            <textarea id="news-excerpt" rows={2} value={newsForm.excerpt} onChange={(event) => setNewsForm({ ...newsForm, excerpt: event.target.value })} className={adminTextareaClass} />
+            <label htmlFor="news-excerpt" className={adminLabelClass}>
+              Excerpt
+            </label>
+            <textarea
+              id="news-excerpt"
+              rows={2}
+              value={newsForm.excerpt}
+              onChange={(event) => setNewsForm({ ...newsForm, excerpt: event.target.value })}
+              className={adminTextareaClass}
+            />
           </div>
           <div>
-            <label htmlFor="news-body" className={adminLabelClass}>Body</label>
-            <textarea id="news-body" rows={5} value={newsForm.body} onChange={(event) => setNewsForm({ ...newsForm, body: event.target.value })} className={adminTextareaClass} />
+            <label htmlFor="news-body" className={adminLabelClass}>
+              Body
+            </label>
+            <textarea
+              id="news-body"
+              rows={5}
+              value={newsForm.body}
+              onChange={(event) => setNewsForm({ ...newsForm, body: event.target.value })}
+              className={adminTextareaClass}
+            />
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={newsForm.published} onChange={(event) => setNewsForm({ ...newsForm, published: event.target.checked })} className="h-4 w-4 rounded border-navy-300 text-flame-500 focus:ring-flame-400" />
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            <input
+              type="checkbox"
+              checked={newsForm.published}
+              onChange={(event) => setNewsForm({ ...newsForm, published: event.target.checked })}
+              className="h-4 w-4 rounded border-line accent-ink"
+            />
             Publish this article
           </label>
-          <ModalActions onCancel={() => setNewsModal(false)} saving={newsSaving} label={editingNews ? "Save changes" : "Publish article"} />
+          <ModalActions
+            onCancel={() => setNewsModal(false)}
+            saving={newsSaving}
+            label={editingNews ? "Save changes" : "Publish article"}
+          />
         </form>
       </AdminModal>
 
-      <AdminModal open={eventModal} title={editingEvent ? "Edit event" : "New event"} description="Add an event to the platform calendar." onClose={() => setEventModal(false)}>
+      <AdminModal
+        open={eventModal}
+        title={editingEvent ? "Edit event" : "New event"}
+        description="Add an event to the platform calendar."
+        onClose={() => setEventModal(false)}
+      >
         {eventError ? <ModalError message={eventError} /> : null}
         <form className="space-y-4" onSubmit={saveEvent}>
           <div>
-            <label htmlFor="event-title" className={adminLabelClass}>Event title</label>
-            <input id="event-title" required value={eventForm.title} onChange={(event) => setEventForm({ ...eventForm, title: event.target.value })} className={adminFieldClass} />
+            <label htmlFor="event-title" className={adminLabelClass}>
+              Event title
+            </label>
+            <input
+              id="event-title"
+              required
+              value={eventForm.title}
+              onChange={(event) => setEventForm({ ...eventForm, title: event.target.value })}
+              className={adminFieldClass}
+            />
           </div>
           <div>
             <p className={adminLabelClass}>Cover image</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl bg-navy-50 ring-1 ring-navy-100">
+              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
                 {eventForm.imageUrl ? (
                   <img src={eventForm.imageUrl} alt="Event cover" className="h-full w-full object-cover" />
                 ) : (
-                  <ImageIcon className="h-6 w-6 text-navy-300" />
+                  <ImageIcon className="h-6 w-6 text-ink-soft/50" />
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={eventImageRef} type="file" accept="image/*" onChange={handleEventImage} className="hidden" />
-                <button type="button" onClick={() => eventImageRef.current?.click()} className={buttonStyles({ variant: "ghost", size: "sm", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+                <button
+                  type="button"
+                  onClick={() => eventImageRef.current?.click()}
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
                   <Upload className="h-3.5 w-3.5" />
                   Upload image
                 </button>
                 {eventForm.imageUrl ? (
-                  <button type="button" onClick={() => setEventForm({ ...eventForm, imageUrl: "" })} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50">
+                  <button
+                    type="button"
+                    onClick={() => setEventForm({ ...eventForm, imageUrl: "" })}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
                   </button>
@@ -503,37 +622,91 @@ export function AdminNewsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="event-category" className={adminLabelClass}>Category</label>
-              <input id="event-category" value={eventForm.category} onChange={(event) => setEventForm({ ...eventForm, category: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="event-category" className={adminLabelClass}>
+                Category
+              </label>
+              <input
+                id="event-category"
+                value={eventForm.category}
+                onChange={(event) => setEventForm({ ...eventForm, category: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
             <div>
-              <label htmlFor="event-city" className={adminLabelClass}>City</label>
-              <input id="event-city" value={eventForm.city} onChange={(event) => setEventForm({ ...eventForm, city: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="event-city" className={adminLabelClass}>
+                City
+              </label>
+              <input
+                id="event-city"
+                value={eventForm.city}
+                onChange={(event) => setEventForm({ ...eventForm, city: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="event-start" className={adminLabelClass}>Start date</label>
-              <input id="event-start" type="date" value={eventForm.startDate} onChange={(event) => setEventForm({ ...eventForm, startDate: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="event-start" className={adminLabelClass}>
+                Start date
+              </label>
+              <input
+                id="event-start"
+                type="date"
+                value={eventForm.startDate}
+                onChange={(event) => setEventForm({ ...eventForm, startDate: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
             <div>
-              <label htmlFor="event-end" className={adminLabelClass}>End date</label>
-              <input id="event-end" type="date" value={eventForm.endDate} onChange={(event) => setEventForm({ ...eventForm, endDate: event.target.value })} className={adminFieldClass} />
+              <label htmlFor="event-end" className={adminLabelClass}>
+                End date
+              </label>
+              <input
+                id="event-end"
+                type="date"
+                value={eventForm.endDate}
+                onChange={(event) => setEventForm({ ...eventForm, endDate: event.target.value })}
+                className={adminFieldClass}
+              />
             </div>
           </div>
           <div>
-            <label htmlFor="event-venue" className={adminLabelClass}>Venue</label>
-            <input id="event-venue" value={eventForm.venue} onChange={(event) => setEventForm({ ...eventForm, venue: event.target.value })} className={adminFieldClass} />
+            <label htmlFor="event-venue" className={adminLabelClass}>
+              Venue
+            </label>
+            <input
+              id="event-venue"
+              value={eventForm.venue}
+              onChange={(event) => setEventForm({ ...eventForm, venue: event.target.value })}
+              className={adminFieldClass}
+            />
           </div>
           <div>
-            <label htmlFor="event-description" className={adminLabelClass}>Description</label>
-            <textarea id="event-description" rows={3} value={eventForm.description} onChange={(event) => setEventForm({ ...eventForm, description: event.target.value })} className={adminTextareaClass} />
+            <label htmlFor="event-description" className={adminLabelClass}>
+              Description
+            </label>
+            <textarea
+              id="event-description"
+              rows={3}
+              value={eventForm.description}
+              onChange={(event) => setEventForm({ ...eventForm, description: event.target.value })}
+              className={adminTextareaClass}
+            />
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={eventForm.published} onChange={(event) => setEventForm({ ...eventForm, published: event.target.checked })} className="h-4 w-4 rounded border-navy-300 text-flame-500 focus:ring-flame-400" />
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            <input
+              type="checkbox"
+              checked={eventForm.published}
+              onChange={(event) => setEventForm({ ...eventForm, published: event.target.checked })}
+              className="h-4 w-4 rounded border-line accent-ink"
+            />
             Publish this event
           </label>
-          <ModalActions onCancel={() => setEventModal(false)} saving={eventSaving} label={editingEvent ? "Save changes" : "Create event"} />
+          <ModalActions
+            onCancel={() => setEventModal(false)}
+            saving={eventSaving}
+            label={editingEvent ? "Save changes" : "Create event"}
+          />
         </form>
       </AdminModal>
     </div>
@@ -543,8 +716,8 @@ export function AdminNewsPage() {
 function EmptyState({ label, description }: { label: string; description: string }) {
   return (
     <div className="p-12 text-center">
-      <p className="font-display text-2xl font-bold text-navy-900">{label}</p>
-      <p className="mt-2 text-sm text-slate-500">{description}</p>
+      <p className="font-display text-2xl font-bold text-ink">{label}</p>
+      <p className="mt-2 text-sm text-ink-soft">{description}</p>
     </div>
   );
 }
@@ -560,8 +733,8 @@ function ModalError({ message }: { message: string }) {
 
 function ModalActions({ onCancel, saving, label }: { onCancel: () => void; saving: boolean; label: string }) {
   return (
-    <div className="flex items-center justify-end gap-3 border-t border-navy-100 pt-4">
-      <button type="button" onClick={onCancel} className={buttonStyles({ variant: "ghost", size: "md", className: "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50" })}>
+    <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+      <button type="button" onClick={onCancel} className={buttonStyles({ variant: "outline", size: "md" })}>
         Cancel
       </button>
       <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>
