@@ -3,7 +3,7 @@ import { and, eq, like } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client.js";
-import { playerProfiles, players, teamPlayers, teams, users } from "../db/schema.js";
+import { playerProfiles, players, teamPlayers, teams, tournaments, users } from "../db/schema.js";
 import { logAudit } from "../lib/audit.js";
 import { missingProfileFields } from "../lib/profile-status.js";
 import { styleFromRole, syncLinkedProfile, syncLinkedUser } from "../lib/player-sync.js";
@@ -31,16 +31,36 @@ playerRoutes.get("/", async (c) => {
     .execute();
 
   const links = await db
-    .select({ playerId: teamPlayers.playerId, teamId: teams.id, teamName: teams.name })
+    .select({
+      playerId: teamPlayers.playerId,
+      teamId: teams.id,
+      teamName: teams.name,
+      tournamentId: teams.tournamentId,
+      tournamentName: tournaments.name,
+    })
     .from(teamPlayers)
     .innerJoin(teams, eq(teamPlayers.teamId, teams.id))
+    .leftJoin(tournaments, eq(teams.tournamentId, tournaments.id))
     .where(eq(teamPlayers.isActive, true))
     .execute();
+
+  const userRows = await db
+    .select({ id: users.id, avatarUrl: users.avatarUrl })
+    .from(users)
+    .execute();
+  const avatarMap = new Map(userRows.map((row) => [row.id, row.avatarUrl]));
 
   const teamMap = new Map(links.map((link) => [link.playerId, link]));
   const data = rows.map((player) => {
     const link = teamMap.get(player.id);
-    return { ...player, teamId: link?.teamId ?? null, teamName: link?.teamName ?? null };
+    return {
+      ...player,
+      teamId: link?.teamId ?? null,
+      teamName: link?.teamName ?? null,
+      tournamentId: link?.tournamentId ?? null,
+      tournamentName: link?.tournamentName ?? null,
+      avatarUrl: player.userId ? avatarMap.get(player.userId) ?? null : null,
+    };
   });
 
   return c.json({ success: true, data: teamId ? data.filter((player) => player.teamId === teamId) : data });

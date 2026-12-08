@@ -32,7 +32,8 @@ const divisionPhotos: Record<string, { src: string; alt: string }> = {
 
 export function WhatWeDeliver() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeService = services[activeIndex] ?? services[0];
+  const eventServices = services.filter((service) => service.slug !== "donate-your-gear");
+  const activeService = eventServices[activeIndex] ?? eventServices[0];
   const activePhoto = divisionPhotos[activeService.slug] ?? {
     src: EDITORIAL_PHOTOS.heroStadium,
     alt: activeService.title,
@@ -56,7 +57,7 @@ export function WhatWeDeliver() {
 
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           <Reveal className="divide-y divide-white/12 border-y border-white/12 lg:col-span-6">
-            {services.map((service, idx) => {
+            {eventServices.map((service, idx) => {
               const selected = idx === activeIndex;
               return (
                 <button

@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, ShieldCheck, Trophy } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
+import { StickerLogo } from "@/components/shared/sticker-logo";
 import { TournamentCard } from "@/components/shared/tournament-card";
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -11,6 +12,11 @@ import { EmptyState, SkeletonBlock } from "@/components/ui/states";
 import { api, type League, type Tournament } from "@/lib/api";
 import { toTournamentCard } from "@/lib/mappers";
 import { useSeo } from "@/lib/seo";
+import { tournamentImage, tournamentSticker } from "@/lib/tournament-images";
+
+function leagueLogoFor(league: League) {
+  return league.logoUrl || tournamentSticker(league.slug, league.name);
+}
 
 export function LeagueDetailPage() {
   const { slug = "" } = useParams();
@@ -103,6 +109,7 @@ export function LeagueDetailPage() {
       : league.category === "open"
         ? "Open League"
         : `${(league.category as string).replace(/[_-]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())} League`;
+  const leagueLogo = leagueLogoFor(league);
 
   return (
     <>
@@ -110,20 +117,29 @@ export function LeagueDetailPage() {
         eyebrow={`BAPL · ${categoryLabel}`}
         title={league.fullName}
         description={league.description ?? "BAPL league managed by ACTICOS Sports and Events."}
+        titleClassName="text-[32px] leading-[1.06] sm:text-[42px] lg:text-[46px] lg:whitespace-nowrap"
+        backgroundImage={tournamentImage(league.slug, league.name)}
         breadcrumb={[
           { label: "Home", to: "/" },
           { label: "BAPL", to: "/bapl" },
           { label: "Leagues", to: "/bapl/tournaments" },
           { label: league.code },
         ]}
+        aside={
+          leagueLogo ? (
+            <StickerLogo
+              src={leagueLogo}
+              alt={`${league.fullName} logo`}
+              removeBackground={Boolean(league.logoUrl)}
+            />
+          ) : undefined
+        }
       >
         <div className="mt-7 flex items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.05] p-4">
-          {league.logoUrl ? (
-            <img
-              src={league.logoUrl}
-              alt={league.fullName}
-              className="h-20 w-20 rounded-xl border border-white/15 object-cover"
-            />
+          {leagueLogo ? (
+            <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 p-1.5">
+              <img src={leagueLogo} alt={league.fullName} className="h-full w-full object-contain" />
+            </span>
           ) : (
             <span className="grid h-20 w-20 place-items-center rounded-xl bg-accent font-display text-2xl font-extrabold text-ink">
               {league.code.slice(0, 2)}
@@ -228,8 +244,10 @@ export function LeagueDetailPage() {
                       to={`/bapl/leagues/${item.slug}`}
                       className="flex items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-surface"
                     >
-                      {item.logoUrl ? (
-                        <img src={item.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
+                      {leagueLogoFor(item) ? (
+                        <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg border border-line p-0.5">
+                          <img src={leagueLogoFor(item) ?? ""} alt="" className="h-full w-full object-contain" />
+                        </span>
                       ) : (
                         <span className="grid h-8 w-8 place-items-center rounded-lg bg-surface text-[10px] font-bold text-ink">
                           {item.code.slice(0, 2)}

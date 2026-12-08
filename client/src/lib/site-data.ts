@@ -5,6 +5,8 @@ export type Service = {
   title: string;
   tagline: string;
   description: string;
+  image?: string;
+  imageAlt?: string;
   ctaLabel?: string;
   highlights: string[];
   features: { title: string; description: string }[];
@@ -39,6 +41,8 @@ export const services: Service[] = [
     tagline: "Turnkey management for corporate tournaments and team events.",
     description:
       "We provide a fully managed, turnkey solution for corporate sports tournaments, employee engagement programs, wellness initiatives, team-building activities, and large-scale corporate events. From concept and planning to seamless execution, our experienced team manages every operational detail.",
+    image: "/images/service-covers/corporate-sports.jpg",
+    imageAlt: "Corporate cricket and multi-sport tournament collage with a team huddle on a floodlit ground",
     ctaLabel: "Plan a Corporate Event",
     highlights: [
       "Increase employee engagement and participation",
@@ -92,10 +96,12 @@ export const services: Service[] = [
   },
   {
     slug: "community-sports-events",
-    title: "Community Sports Events",
-    tagline: "Sports, wellness, and celebrations for residential societies and neighbourhoods.",
+    title: "Community & Associations Sport Events",
+    tagline: "Sports, wellness and celebrations for residential societies, associations and neighbourhoods.",
     description:
-      "From residential society leagues and business park festivals to family carnivals, wellness runs, and cultural celebrations, we bring communities together through professionally managed events.",
+      "From residential society leagues, association championships and business park festivals to family carnivals, wellness runs and cultural celebrations, we bring communities together through professionally managed events.",
+    image: "/images/service-covers/community-sports.jpg",
+    imageAlt: "Community cricket match watched by neighbours with football and basketball activities alongside",
     ctaLabel: "Plan a Community Event",
     highlights: [
       "Residential society & inter-apartment leagues",
@@ -176,6 +182,8 @@ export const services: Service[] = [
     tagline: "Overseas tours — from flights to turf stadiums.",
     description:
       "Our International Cricket Tour package offers amateur, corporate, and academy squads the chance to travel overseas, experience playing on historical international pitches, and compete against foreign cricket clubs. We coordinate all logistics from flights to turf stadiums.",
+    image: "/images/service-covers/international-tour.jpg",
+    imageAlt: "Cricket squad walking out at an overseas stadium with kit, plane and international flags",
     highlights: [
       "Matches in cricket hubs like UK, UAE, Sri Lanka, and Australia",
       "Customized tour clothing & professional training sessions",
@@ -205,6 +213,8 @@ export const services: Service[] = [
     tagline: "Organized cricket tours and tournaments across India's cricketing cities.",
     description:
       "Our Domestic Cricket Tour packages bring structured tournament operations to leading cricketing cities including Mumbai, Pune, Goa, and Bangalore. Squads compete on quality turf grounds with certified umpires, custom jerseys, and full match-day hospitality.",
+    image: "/images/service-covers/domestic-tour.jpg",
+    imageAlt: "Touring cricket squad resting by the boundary with kit bags and a team bus behind",
     highlights: [
       "Access to turf grounds and floodlit venues",
       "Official BCCI-certified umpires and match referees",
@@ -228,62 +238,298 @@ export const services: Service[] = [
       },
     ],
   },
+  {
+    slug: "donate-your-gear",
+    title: "Donate Your Gear",
+    tagline: "Give your unused cricket kit a second innings.",
+    description:
+      "Donate Your Gear is our community programme that collects pre-loved cricket equipment and puts it back in the hands of young players who need it. We collect bats, pads, gloves, helmets, shoes and kit bags from individuals, clubs and corporates, then clean, repair and sort every item before handing it to academies, schools and grassroots teams. Every donation is documented, photographed and reported back so you can see exactly where your gear went.",
+    image: "/images/service-covers/donate-your-gear.jpg",
+    imageAlt: "A coach handing donated cricket batting gear to young players beside a box of equipment",
+    ctaLabel: "Donate your gear",
+    highlights: [
+      "Collect bats, pads, gloves, helmets, shoes and kit bags",
+      "Clean, repair and sort every donated item",
+      "Distribute to academies, schools and grassroots teams",
+      "Documented handover with photographs and reports",
+    ],
+    features: [
+      {
+        title: "Kit collection",
+        description:
+          "Drop off equipment at our Mumbai collection point or arrange a pickup for larger club and corporate donations.",
+      },
+      {
+        title: "Refurbishment",
+        description:
+          "Every bat, pad and glove is inspected, cleaned and repaired so it is ready to play when it reaches the ground.",
+      },
+      {
+        title: "Handover & reporting",
+        description:
+          "Kit is matched to academies and community teams, then documented with photographs and a donation report.",
+      },
+    ],
+  },
+];
+
+export type BusinessVertical = {
+  slug: string;
+  name: string;
+  prefix: string;
+  suffix: string;
+  category: string;
+  tagline: string;
+  summary: string;
+  description: string;
+  capabilities: string[];
+  image: string;
+  imageAlt: string;
+  ctaLabel: string;
+  to: string;
+};
+
+export const businessVerticals: BusinessVertical[] = [
+  {
+    slug: "acticast",
+    name: "ActiCAST",
+    prefix: "Acti",
+    suffix: "CAST",
+    category: "Broadcasting & Media Production",
+    tagline: "Broadcasting & Live Streaming",
+    summary:
+      "Live production, commentary and match-day content that take every event beyond the ground.",
+    description:
+      "ActiCAST delivers comprehensive broadcasting and live streaming solutions, bringing sporting events and corporate engagements to audiences through professional digital platforms. From multi-camera production and live match coverage to technical setup, graphics overlays, live scoreboards, commentary, video editing and post-event content, we manage every aspect of the broadcasting process. Our goal is to deliver a seamless, high-quality viewing experience while helping organisations, brands and sporting events expand their digital reach and audience engagement.",
+    capabilities: [
+      "Multi-camera production and live match coverage",
+      "Technical setup, graphics overlays and live scoreboards",
+      "Commentary, video editing and post-event content",
+    ],
+    image: "/images/verticals/acticast.jpg",
+    imageAlt: "ActiCAST multi-camera cricket broadcast production with live match coverage and on-air replay desk",
+    ctaLabel: "Plan a broadcast",
+    to: "/contact",
+  },
+  {
+    slug: "actiscore",
+    name: "ActiSCORE",
+    prefix: "Acti",
+    suffix: "SCORE",
+    category: "Sports Technology",
+    tagline: "Sports Technology & Cricket Scoring",
+    summary:
+      "A connected scoring platform for live matches, statistics and tournament operations.",
+    description:
+      "ActiSCORE is our dedicated sports technology vertical, focused on transforming the way cricket is scored, tracked, analysed and experienced. Through our cricket scoring application, we provide a comprehensive digital platform for live scoring, player statistics, team management, tournament fixtures, points tables, match results and performance analytics. Designed to connect players, teams, organisers and cricket enthusiasts, ActiSCORE brings technology and cricket together to create a smarter, more connected sporting ecosystem.",
+    capabilities: [
+      "Live scoring, match results and digital scorecards",
+      "Player statistics, performance analytics and insights",
+      "Teams, fixtures, points tables and tournament management",
+    ],
+    image: "/images/verticals/actiscore.jpg",
+    imageAlt: "ActiSCORE cricket scoring app showing a live match score, commentary and statistics on a phone",
+    ctaLabel: "Explore the scoring app",
+    to: "/tournaments",
+  },
+  {
+    slug: "actievents",
+    name: "ActiEVENTS",
+    prefix: "Acti",
+    suffix: "EVENTS",
+    category: "Events & Experiences",
+    tagline: "End-to-End Event Management",
+    summary:
+      "Corporate, community and brand experiences planned and executed end to end.",
+    description:
+      "ActiEVENTS specialises in planning, managing and executing events from concept to completion. We offer end-to-end event management solutions covering corporate events, employee engagement activities, team-building programmes, sports events, promotional events and customised brand experiences. Our services include event conceptualisation, venue selection, infrastructure, production, logistics, vendor management, hospitality, entertainment and on-ground execution. We focus on delivering well-organised, engaging and memorable experiences that bring people together and help organisations achieve their event objectives.",
+    capabilities: [
+      "Event conceptualisation, venue and infrastructure",
+      "Production, logistics and vendor management",
+      "Hospitality, entertainment and on-ground execution",
+    ],
+    image: "/images/verticals/actievents.jpg",
+    imageAlt: "ActiEVENTS corporate conference stage and event production collage",
+    ctaLabel: "Plan an event",
+    to: "/services/corporate-sports-events",
+  },
+  {
+    slug: "actisports",
+    name: "ActiSPORTS",
+    prefix: "Acti",
+    suffix: "SPORTS",
+    category: "Sports Management & Infrastructure",
+    tagline: "Turnkey Sports Management",
+    summary:
+      "Leagues, tournaments, academies and sporting facilities managed under one roof.",
+    description:
+      "ActiSPORTS provides comprehensive turnkey sports management solutions, covering every aspect of organising, developing and managing sporting activities. From conceptualising and organising professional cricket leagues, corporate tournaments, amateur sporting competitions and grassroots initiatives to managing sports infrastructure, academies, coaching programmes, grounds and sporting facilities, we deliver complete solutions under one roof. Our focus is on building structured sporting ecosystems, creating opportunities for athletes, engaging corporate communities and promoting sports through professionally managed sporting experiences.",
+    capabilities: [
+      "Professional leagues, corporate tournaments and grassroots sport",
+      "Sports infrastructure, academies, grounds and facilities",
+      "Coaching programmes and season-long sports management",
+    ],
+    image: "/images/verticals/actisports.jpg",
+    imageAlt: "ActiSPORTS collage of cricket, football and pickleball athletes, a trophy, and sports venues",
+    ctaLabel: "Plan a sports programme",
+    to: "/services",
+  },
+];
+
+export const sportsOffered: {
+  name: string;
+  audience: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+}[] = [
+  {
+    name: "Cricket",
+    audience: "Turf · Floodlit · Indoor",
+    description: "Corporate sixes, society leagues, open tournaments and full season-long championships.",
+    image: "/images/verticals/actisports-cricket.jpg",
+    imageAlt: "Batter playing a shot during an ActiSPORTS cricket match",
+  },
+  {
+    name: "Football",
+    audience: "5-a-side · 7-a-side · Full pitch",
+    description: "Corporate and community tournaments with fixtures, officials and match-day production.",
+    image: "/images/verticals/actisports-football.jpg",
+    imageAlt: "Five-a-side football match in progress on an ActiSPORTS turf ground",
+  },
+  {
+    name: "Pickleball",
+    audience: "Club · Society · Corporate",
+    description: "Fast-format ladders, knockout draws and inter-community pickleball championships.",
+    image: "/images/verticals/actisports-pickleball.jpg",
+    imageAlt: "Doubles pickleball match at a floodlit indoor ActiSPORTS court",
+  },
+];
+
+export const clients: { name: string; logo: string; maxWidth: number; maxHeight: number }[] = [
+  { name: "Edifice Consultants", logo: "/images/clients/edifice-consultants.png", maxWidth: 260, maxHeight: 32 },
+  { name: "KPMG", logo: "/images/clients/kpmg.png", maxWidth: 180, maxHeight: 64 },
+  { name: "EY", logo: "/images/clients/ey.png", maxWidth: 140, maxHeight: 80 },
+  { name: "SEBI", logo: "/images/clients/sebi.png", maxWidth: 240, maxHeight: 64 },
+  { name: "Saregama", logo: "/images/clients/saregama.jpg", maxWidth: 170, maxHeight: 80 },
+  { name: "Axis Mutual Fund", logo: "/images/clients/axis-mutual-fund.png", maxWidth: 220, maxHeight: 48 },
+  { name: "Axis Bank", logo: "/images/clients/axis-bank.png", maxWidth: 200, maxHeight: 56 },
+  { name: "Union Bank of India", logo: "/images/clients/union-bank-of-india.jpg", maxWidth: 140, maxHeight: 96 },
+  { name: "Supreme Petrochem Ltd", logo: "/images/clients/supreme-petrochem.jpg", maxWidth: 220, maxHeight: 64 },
+  { name: "Trafigura", logo: "/images/clients/trafigura.png", maxWidth: 180, maxHeight: 48 },
+  { name: "Sony Pictures", logo: "/images/clients/sony-pictures.jpg", maxWidth: 130, maxHeight: 96 },
+  { name: "Accenture", logo: "/images/clients/accenture.png", maxWidth: 200, maxHeight: 56 },
 ];
 
 export const aboutValues: { title: string; description: string }[] = [
   {
-    title: "Precision Operations",
-    description: "Every venue, fixture slot, umpire roster, and ground setup managed with strict operational discipline.",
+    title: "Professional Standards",
+    description:
+      "Strategic planning, professional execution and uncompromising quality across every event we deliver.",
   },
   {
-    title: "Community First",
-    description: "Cricket thrives when local clubs, corporate workplaces, and residential communities share well-run stages.",
+    title: "Player-First",
+    description:
+      "A truly player-first approach that puts participant experience at the centre of every decision.",
   },
   {
-    title: "Fair Play & Governance",
-    description: "Consistent rules, certified match officials, and clear communication with every participating captain.",
+    title: "Innovation",
+    description:
+      "In-house broadcasting, digital marketing and sports technology that move the event experience forward.",
   },
   {
-    title: "Memorable Experience",
-    description: "From opening-day hospitality to final presentation ceremonies, every detail honours the players.",
+    title: "Inclusive Ecosystem",
+    description:
+      "An inclusive sporting ecosystem where everyone, regardless of age, gender or ability, can play and compete.",
   },
 ];
 
-// Real founding team of Bharat Army Cricket Club, the community club behind
-// ACTICOS tournaments. Names match the club history published on the site.
 export const leadership = [
   {
-    name: "Ankit",
-    role: "Founder, Bharat Army Cricket Club",
-    initials: "AN",
-    city: "Mumbai",
-    bio: "Co-founded the club in 2019 to give working cricketers a regular, competitive leather-ball stage.",
+    name: "Ankit Shah",
+    role: "Founder & Director",
+    initials: "AS",
+    image: null,
+    bio: "Oversees player and team relations, business development, corporate relations, sponsorships, strategic partnerships and overall business growth.",
   },
   {
-    name: "Viral",
-    role: "Co-Founder, Bharat Army Cricket Club",
-    initials: "VI",
-    city: "Mumbai",
-    bio: "Drives club operations, weekend fixtures, and the member experience across every season.",
+    name: "Jatin Nirmal",
+    role: "Head of Sports Operations",
+    initials: "JN",
+    image: "/images/Team%20Members/Mr%20Jatin%20Nirmal.jpeg",
+    bio: "Oversees all core cricket operations, including match operations, scoring and statistics, and umpire and officials coordination. Responsible for smooth tournament execution, efficient match-day management, coordination with teams and officials, and professional standards across all sporting activities.",
   },
   {
-    name: "Bhavesh",
-    role: "Co-Founder, Bharat Army Cricket Club",
-    initials: "BH",
-    city: "Mumbai",
-    bio: "Leads team building, outstation tours, and tournament participation for the club community.",
+    name: "Nikhil",
+    role: "Head of Event Management",
+    initials: "N",
+    image: "/images/Team%20Members/Mr%20Deepak%20Karkera.jpeg",
+    bio: "Oversees end-to-end event management, including venue selection, ground operations, event coordination, logistics, vendor management, hospitality and guest relations. Responsible for seamless event execution, efficient resource management and a professional experience for clients, partners and guests.",
+  },
+  {
+    name: "Ganesh Salkar",
+    role: "Head of Broadcasting",
+    initials: "GS",
+    image: "/images/Team%20Members/Mr%20Ganesh%20Salkar.jpeg",
+    bio: "Oversees broadcasting and media production, including the broadcast team, technical setup, live streaming, camera operations, video editing, graphics overlays, scoreboard integration and commentary and presentation teams. Responsible for high-quality live broadcasts, seamless technical execution and a professional viewing experience.",
+  },
+  {
+    name: "Meet Sagar",
+    role: "Head of Marketing",
+    initials: "MS",
+    image: "/images/Team%20Members/Mr%20Meet%20Sagar.jpeg",
+    bio: "Oversees marketing and brand development, including digital marketing, social media, content strategy, graphic design, creative development, video content and brand and sponsorship management, creating impactful campaigns and building brand partnerships.",
+  },
+  {
+    name: "Vaishali Sawant",
+    role: "Finance Manager",
+    initials: "VK",
+    image: "/images/Team%20Members/Ms%20Vaishali%20Sawant.jpeg",
+    bio: "Oversees financial planning, budgeting, accounting, payments, expense management and financial reporting, ensuring effective financial control and smooth financial operations across the organisation.",
+  },
+  {
+    name: "Bhoomika",
+    role: "HR & Administration Manager",
+    initials: "B",
+    image: "/images/Team%20Members/Ms%20Bhoomika.jpeg",
+    bio: "Oversees recruitment, employee management, staff coordination, attendance, administrative operations and internal policies, ensuring smooth workforce management and efficient day-to-day organisational administration.",
   },
 ];
 
-// Openings are published by the operations team. Keep this empty until a role
-// is actually open rather than showing placeholder jobs.
+// Openings are published by the operations team. Update this list as roles open
+// or close rather than showing placeholder jobs.
 export const careers: {
   title: string;
   department: string;
   location: string;
   type: string;
   description: string;
-}[] = [];
+}[] = [
+  {
+    title: "Sports Operations Executive",
+    department: "Cricket Operations",
+    location: "Mumbai",
+    type: "Full-time",
+    description:
+      "Coordinate fixtures, officials and match-day operations across our open, corporate and community cricket tournaments.",
+  },
+  {
+    title: "Event Operations Executive",
+    department: "Event Management",
+    location: "Mumbai · Pan-India events",
+    type: "Full-time",
+    description:
+      "Own venue coordination, vendor management, hospitality and on-ground execution for corporate and community events.",
+  },
+  {
+    title: "Broadcast & Live Streaming Producer",
+    department: "ActiCAST · Broadcasting",
+    location: "Mumbai",
+    type: "Full-time",
+    description:
+      "Run multi-camera live streams, commentary, graphics overlays and match-day content for ActiCAST productions.",
+  },
+];
 
 export type TournamentStatus = "Upcoming" | "Live" | "Completed";
 
@@ -302,9 +548,12 @@ export type Tournament = {
 };
 
 export const contactChannels = [
-  { title: "Email", value: "hello@seven295sports.com" },
-  { title: "Phone", value: "+91 98765 43210" },
-  { title: "Headquarters", value: "Andheri East, Mumbai 400069" },
+  { title: "Email", value: "acticossportsandevents@gmail.com" },
+  { title: "Phone", value: "+91 99303 44130" },
+  {
+    title: "Registered Office",
+    value: "B-202, Raj Heights, MG Road, Vora Colony, Kandivali West, Mumbai 400067",
+  },
   { title: "Hours", value: "Mon – Sat · 10:00 – 19:00 IST" },
 ];
 

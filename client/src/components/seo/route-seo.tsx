@@ -15,15 +15,22 @@ const routes: Record<string, RouteEntry> = {
   },
   "/about": {
     title: "About Us",
-    description: "Learn about ACTICOS Sports and Events, our cricket tournament platform and the team behind India's community and corporate cricket experiences.",
+    description:
+      "Acticos Sports & Events is a sports management and event experiences company organising world-class cricket tournaments and sporting events across India.",
   },
   "/about/sport-events": {
     title: "Sports & Events",
-    description: "Cricket tournaments, corporate sports events, community leagues and international tours managed by ACTICOS Sports and Events.",
+    description:
+      "Acticos Sports & Events is a sports management and event experiences company organising world-class cricket tournaments and sporting events.",
   },
   "/about/leadership": {
     title: "Leadership Team",
     description: "Meet the leadership team building ACTICOS Sports and Events and growing cricket participation across India.",
+  },
+  "/about/clients": {
+    title: "Our Clients",
+    description:
+      "Leading corporates, banks, consultancies and brands trust ACTICOS Sports and Events for sporting events and employee engagement activities.",
   },
   "/about/bharat-army": {
     title: "Bharat Army Cricket Club",
@@ -32,6 +39,11 @@ const routes: Record<string, RouteEntry> = {
   "/about/careers": {
     title: "Careers",
     description: "Build your career with ACTICOS Sports and Events. Explore opportunities in cricket operations and event management.",
+  },
+  "/business-verticals": {
+    title: "Business Verticals",
+    description:
+      "ActiCAST broadcasting and live streaming, ActiSCORE sports technology and cricket scoring, ActiEVENTS end-to-end event management and ActiSPORTS turnkey sports management.",
   },
   "/services": {
     title: "Our Services",
@@ -42,8 +54,19 @@ const routes: Record<string, RouteEntry> = {
     description: "Corporate cricket tournaments and company sports events with fixtures and team management by ACTICOS.",
   },
   "/services/community-sports-events": {
-    title: "Community Sports Events",
-    description: "Community cricket leagues and neighbourhood sports events managed end-to-end by ACTICOS Sports and Events.",
+    title: "Community & Associations Sport Events",
+    description:
+      "Community and association cricket leagues, society championships and neighbourhood sports events managed end-to-end by ACTICOS Sports and Events.",
+  },
+  "/services/cricket-tours": {
+    title: "Cricket Tours",
+    description:
+      "Domestic and international cricket tours organised by ACTICOS Sports and Events — fixtures, grounds, officials, travel and hospitality.",
+  },
+  "/services/donate-your-gear": {
+    title: "Donate Your Gear",
+    description:
+      "Donate pre-loved cricket kit — bats, pads, gloves, helmets and shoes — and help equip young players through the Acticos community programme.",
   },
   "/services/international-cricket-tour": {
     title: "International Cricket Tour",
@@ -65,13 +88,14 @@ const routes: Record<string, RouteEntry> = {
     title: "Cricket Tournaments",
     description: "Explore upcoming, live and completed cricket tournaments managed by ACTICOS Sports and Events.",
   },
-  "/teams": {
-    title: "Cricket Teams",
-    description: "Meet the cricket teams competing in ACTICOS Sports and Events tournaments and leagues.",
-  },
   "/news": {
     title: "Cricket News & Updates",
     description: "Latest tournament news, league updates and announcements from ACTICOS Sports and Events.",
+  },
+  "/images": {
+    title: "Images",
+    description:
+      "Photo gallery of ACTICOS tournaments, corporate events, community activities and the people behind them.",
   },
   "/contact": {
     title: "Contact Us",

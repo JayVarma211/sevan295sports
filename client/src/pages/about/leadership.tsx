@@ -1,75 +1,98 @@
-import { ArrowRight, MapPin } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 
 import { PageHero } from "@/components/layout/page-hero";
-import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { CtaStrip } from "@/components/ui/cta-strip";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { leadership } from "@/lib/site-data";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { StaggerGroup, StaggerItem } from "@/motion";
+import { Reveal } from "@/motion";
+
+type TeamPerson = {
+  name: string;
+  role: string;
+  initials: string;
+  image?: string | null;
+  bio: string;
+};
+
+function TeamAvatar({ person }: { person: TeamPerson }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const showPhoto = Boolean(person.image) && !imageFailed;
+
+  return (
+    <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border border-line bg-ink sm:h-32 sm:w-32">
+      {showPhoto ? (
+        <img
+          src={person.image ?? ""}
+          alt={`${person.name}, ${person.role}`}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="grid h-full w-full place-items-center font-display text-2xl font-bold text-accent">
+          {person.initials}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function LeadershipPage() {
+  const team: TeamPerson[] = leadership.filter((person) => person.name !== "Ankit Shah");
+
   return (
     <>
       <PageHero
         eyebrow="About Us"
-        title="Leadership Team"
-        description="Operators, cricket administrators and engineers running every fixture and registration with precision."
+        title="The team behind the game"
+        description="Behind every successful sporting experience is a team driven by passion, expertise and a shared vision. At Acticos, our diverse team brings together sports enthusiasts, event professionals and creative minds, working collectively to deliver excellence at every stage. United by our love for sports and commitment to quality, we turn ideas into experiences and challenges into achievements."
         backgroundImage={editorialCricketImage(5)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "Leadership Team" }]}
       />
 
-      <section className="bg-surface py-14 lg:py-20">
+      <section className="bg-surface py-16 lg:py-24">
         <Container>
           <SectionHeading
             eyebrow="The team"
-            title="People behind every match day"
-            description="Small enough to move quickly, experienced enough to deliver multi-ground Mumbai leagues without dropping a ball."
+            title="Leadership & Management"
+            description="A focused team of sports operators, event professionals, broadcasters, marketers and administrators building professional cricket experiences across India."
           />
-          <StaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {leadership.map((person) => (
-              <StaggerItem key={person.name}>
-                <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-6 transition-colors hover:border-ink/40">
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="grid h-14 w-14 place-items-center rounded-xl bg-ink font-display text-xl font-bold text-accent">
-                      {person.initials}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-soft">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {person.city}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 font-display text-2xl font-bold leading-none text-ink">{person.name}</h3>
-                  <p className="mt-1.5 text-xs font-semibold text-ink-soft">{person.role}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{person.bio}</p>
-                </article>
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-2xl border border-line bg-white p-6 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="font-display text-2xl font-bold text-ink">Want to build with us?</h3>
-              <p className="mt-1 text-sm text-ink-soft">
-                We are always looking for operators, analysts and engineers who care about the details.
-              </p>
+          <Reveal className="mt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-ink-soft">The team</p>
+                <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.02em] text-ink">
+                  Leadership, operations, media and administration
+                </h3>
+              </div>
+              <p className="text-xs text-ink-soft">{team.length} team members</p>
             </div>
-            <Link to="/about/careers" className={buttonStyles({ size: "md" })}>
-              See open roles
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+
+            <div className="mt-2 grid gap-x-10 sm:grid-cols-2">
+              {team.map((person) => (
+                <div key={person.name} className="flex gap-5 border-b border-line py-6">
+                  <TeamAvatar person={person} />
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-bold leading-tight text-ink">{person.name}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-ink-soft">{person.role}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{person.bio}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </Container>
       </section>
 
       <CtaStrip
-        title="Partner with the leadership team"
-        description="Hosting a league, club cup or corporate tournament? Let's plan it together."
+        title="Work with the team behind the game"
+        description="Hosting a league, club cup or corporate tournament? Tell us what you are planning and our team will build the plan with you."
         primaryLabel="Contact us"
         primaryTo="/contact"
-        secondaryLabel="About ACTICOS"
+        secondaryLabel="About Acticos"
         secondaryTo="/about"
       />
     </>

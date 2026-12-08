@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
+import { AlertCircle, FilterX, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
 
 import {
   AdminModal,
@@ -121,6 +121,12 @@ export function AdminMatchesPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [tournamentFilter, setTournamentFilter] = useState("all");
+  const [teamFilter, setTeamFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [groundFilter, setGroundFilter] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<MatchSummary | null>(null);
   const [form, setForm] = useState<MatchForm>(emptyForm);
@@ -149,11 +155,27 @@ export function AdminMatchesPage() {
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
+    const groundTerm = groundFilter.trim().toLowerCase();
     return matches.filter((match) => {
       const matchesStatus = statusFilter === "all" || match.status === statusFilter;
       const matchesTournament =
         tournamentFilter === "all" ||
         (tournamentFilter === "general" ? !match.tournamentId : match.tournamentId === tournamentFilter);
+      const matchesTeam =
+        teamFilter === "all" || match.homeTeamId === teamFilter || match.awayTeamId === teamFilter;
+      const matchDate =
+        match.scheduledAt && /^\d{4}-\d{2}-\d{2}/.test(match.scheduledAt)
+          ? match.scheduledAt.slice(0, 10)
+          : null;
+      const matchesDate = !dateFilter || matchDate === dateFilter;
+      const matchesMonth = !monthFilter || Boolean(matchDate && matchDate.startsWith(monthFilter));
+      const matchesRange =
+        (!dateFrom || Boolean(matchDate && matchDate >= dateFrom)) &&
+        (!dateTo || Boolean(matchDate && matchDate <= dateTo));
+      const matchesGround =
+        !groundTerm ||
+        (match.location ?? "").toLowerCase().includes(groundTerm) ||
+        (match.venueName ?? "").toLowerCase().includes(groundTerm);
       const matchesQuery =
         !term ||
         (match.title ?? "").toLowerCase().includes(term) ||
@@ -162,9 +184,41 @@ export function AdminMatchesPage() {
         (match.location ?? "").toLowerCase().includes(term) ||
         (match.venueName ?? "").toLowerCase().includes(term) ||
         (match.matchNumber ?? "").toLowerCase().includes(term);
-      return matchesStatus && matchesTournament && matchesQuery;
+      return (
+        matchesStatus &&
+        matchesTournament &&
+        matchesTeam &&
+        matchesDate &&
+        matchesMonth &&
+        matchesRange &&
+        matchesGround &&
+        matchesQuery
+      );
     });
-  }, [matches, query, statusFilter, tournamentFilter]);
+  }, [
+    matches,
+    query,
+    statusFilter,
+    tournamentFilter,
+    teamFilter,
+    dateFilter,
+    monthFilter,
+    dateFrom,
+    dateTo,
+    groundFilter,
+  ]);
+
+  const clearFilters = () => {
+    setQuery("");
+    setStatusFilter("all");
+    setTournamentFilter("all");
+    setTeamFilter("all");
+    setDateFilter("");
+    setMonthFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setGroundFilter("");
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -326,6 +380,89 @@ export function AdminMatchesPage() {
               placeholder="Search fixture, team or venue"
               className={adminSearchClass}
             />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-line bg-white p-3.5">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Team</span>
+            <select
+              value={teamFilter}
+              onChange={(event) => setTeamFilter(event.target.value)}
+              className={adminFieldClass}
+            >
+              <option value="all">All teams</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date</span>
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value)}
+              className={adminFieldClass}
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Month</span>
+            <input
+              type="month"
+              value={monthFilter}
+              onChange={(event) => setMonthFilter(event.target.value)}
+              className={adminFieldClass}
+            />
+          </label>
+
+          <div className="sm:col-span-2">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date range</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
+                aria-label="From date"
+                className={adminFieldClass}
+              />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">to</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
+                aria-label="To date"
+                className={adminFieldClass}
+              />
+            </div>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Ground</span>
+            <input
+              type="search"
+              value={groundFilter}
+              onChange={(event) => setGroundFilter(event.target.value)}
+              placeholder="Ground / venue"
+              className={adminFieldClass}
+            />
+          </label>
+
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 w-full justify-center" })}
+            >
+              <FilterX className="h-3.5 w-3.5" />
+              Clear filters
+            </button>
           </div>
         </div>
       </div>

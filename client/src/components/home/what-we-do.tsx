@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ArrowRight, Award, Building2, MapPin, Trophy, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, MapPin, RadioTower, Trophy, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { SectionHeading } from "@/components/home/section-heading";
@@ -21,17 +21,17 @@ type CapabilityPillar = {
 const pillars: CapabilityPillar[] = [
   {
     number: "01",
-    title: "Tournament Planning",
-    description: "End-to-end league structuring, scheduling, and competitive format management.",
+    title: "World-class cricket tournaments",
+    description: "Professionally managed open, corporate and community tournaments with structured formats and fixtures.",
     image: EDITORIAL_PHOTOS.tournamentPlanning,
     imageAlt: "Cricket players competing on a curated turf pitch during a daytime tournament",
     icon: Trophy,
-    to: "/services/domestic-cricket-tour",
+    to: "/tournaments",
   },
   {
     number: "02",
-    title: "Corporate Sporting Events",
-    description: "Turnkey corporate tournaments designed for engagement, hospitality, and team spirit.",
+    title: "Corporate cricket leagues",
+    description: "Turnkey corporate sporting events built for engagement, hospitality and team spirit.",
     image: EDITORIAL_PHOTOS.corporateCricket,
     imageAlt: "Corporate cricket team huddle in matching jerseys prior to match start",
     icon: Building2,
@@ -39,8 +39,8 @@ const pillars: CapabilityPillar[] = [
   },
   {
     number: "03",
-    title: "Venue & Match-Day Ops",
-    description: "Ground coordination, umpiring, fixtures, and seamless on-ground execution.",
+    title: "End-to-end event services",
+    description: "Strategic planning, venue coordination, officiating, hospitality and on-ground execution.",
     image: EDITORIAL_PHOTOS.venueOperations,
     imageAlt: "Prepared wooden cricket stumps and gleaming leather ball on match-ready pitch",
     icon: MapPin,
@@ -48,12 +48,12 @@ const pillars: CapabilityPillar[] = [
   },
   {
     number: "04",
-    title: "Branding & Awards",
-    description: "Custom event branding, participant kits, ceremonies, and player registrations.",
-    image: EDITORIAL_PHOTOS.awardsCeremony,
-    imageAlt: "Championship cricket trophy illuminated on a presentation plinth",
-    icon: Award,
-    to: "/services/community-sports-events",
+    title: "Broadcast, digital & sports tech",
+    description: "In-house production, digital marketing and technology that extend every event.",
+    image: EDITORIAL_PHOTOS.heroStadium,
+    imageAlt: "Floodlit cricket stadium prepared for a professionally produced match",
+    icon: RadioTower,
+    to: "/business-verticals",
   },
 ];
 
@@ -75,12 +75,12 @@ export function WhatWeDo() {
 
           <Reveal delay={0.1} className="space-y-3 text-sm leading-relaxed text-ink-soft sm:text-base lg:col-span-5">
             <p>
-              ACTICOS Sports and Events plans and manages sports tournaments, corporate sporting events, venue
-              coordination, match-day operations, and player registrations.
+              Acticos Sports &amp; Events is a sports management and event experiences company with a core expertise
+              in organising world-class cricket tournaments and sporting events.
             </p>
             <p>
-              From event planning and on-ground execution to branding, awards, and participant coordination, we deliver
-              seamless and memorable sporting experiences.
+              From corporate cricket leagues and large-scale tournaments to in-house broadcasting, digital marketing
+              and sports technology, we bring passion, precision and excellence to every experience.
             </p>
           </Reveal>
         </div>

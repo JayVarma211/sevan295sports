@@ -27,7 +27,7 @@ import { StaggerGroup, StaggerItem } from "@/motion";
 const channelMeta: Record<string, { icon: LucideIcon; tone: Tone }> = {
   Email: { icon: Mail, tone: "flame" },
   Phone: { icon: Phone, tone: "emerald" },
-  Headquarters: { icon: MapPin, tone: "navy" },
+  "Registered Office": { icon: MapPin, tone: "navy" },
   Hours: { icon: Clock, tone: "amber" },
 };
 
@@ -69,7 +69,7 @@ export function ContactPage() {
       <PageHero
         eyebrow="Get in Touch"
         title="Contact Us"
-        description="Questions about a tournament, corporate cricket day or league partnership? Tell us what you need and our operations desk will respond."
+        description="Questions about a tournament, corporate sports day, cricket tour, broadcast or partnership? Tell us what you need and our operations desk will respond."
         backgroundImage={editorialCricketImage(3)}
         breadcrumb={[{ label: "Home", to: "/" }, { label: "Contact Us" }]}
       />
@@ -143,7 +143,7 @@ export function ContactPage() {
                   <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-ink">
                     Phone number
                   </label>
-                  <input id="phone" name="phone" type="tel" placeholder="+91 98765 43210" className={fieldClass} />
+                  <input id="phone" name="phone" type="tel" placeholder="+91 99303 44130" className={fieldClass} />
                 </div>
                 <div>
                   <label htmlFor="subject" className="mb-1.5 block text-xs font-semibold text-ink">
@@ -153,13 +153,26 @@ export function ContactPage() {
                     <option value="" disabled>
                       Select an option
                     </option>
-                    <option>Tournament registration</option>
-                    <option>Corporate sports event</option>
-                    <option>Community event</option>
-                    <option>International or domestic tour</option>
-                    <option>Partnership</option>
-                    <option>Careers</option>
-                    <option>Something else</option>
+                    <optgroup label="Sports events & tours">
+                      <option>Corporate sports event</option>
+                      <option>Community &amp; associations event</option>
+                      <option>Domestic cricket tour</option>
+                      <option>International cricket tour</option>
+                    </optgroup>
+                    <optgroup label="Business verticals">
+                      <option>ActiCAST — Broadcasting &amp; live streaming</option>
+                      <option>ActiSCORE — Sports technology &amp; scoring</option>
+                      <option>ActiEVENTS — Event management</option>
+                      <option>ActiSPORTS — Sports management</option>
+                    </optgroup>
+                    <optgroup label="More">
+                      <option>Donate your gear</option>
+                      <option>Tournament registration</option>
+                      <option>Bharat Army Cricket Club</option>
+                      <option>Partnership</option>
+                      <option>Careers</option>
+                      <option>Something else</option>
+                    </optgroup>
                   </select>
                 </div>
                 <div className="sm:col-span-2">
@@ -191,14 +204,18 @@ export function ContactPage() {
             <div className="rounded-2xl bg-ink p-7 text-white">
               <p className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
                 <MapPin className="h-3.5 w-3.5" />
-                Head Office
+                Registered Office
               </p>
               <p className="mt-4 font-display text-2xl font-bold leading-tight">
-                ACTICOS Sports and Events HQ
+                ACTICOS Sports and Events
                 <br />
-                Andheri East, Mumbai
+                Kandivali West, Mumbai
               </p>
-              <p className="mt-2 text-sm text-white/60">Maharashtra 400069 · India</p>
+              <p className="mt-2 text-sm leading-relaxed text-white/60">
+                B-202, Raj Heights, MG Road, Vora Colony
+                <br />
+                Maharashtra 400067 · India
+              </p>
               <div className="mt-6 flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-white/80">
                 <MapPin className="h-4 w-4 text-accent" />
                 Visits by appointment only
@@ -219,7 +236,7 @@ export function ContactPage() {
                 ))}
               </div>
               <a
-                href="mailto:hello@seven295sports.com"
+                href="mailto:acticossportsandevents@gmail.com"
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink transition hover:underline"
               >
                 Still need help? Email us

@@ -21,6 +21,7 @@ export function AdminImagesPage() {
   const [images, setImages] = useState<MediaImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("general");
@@ -48,7 +49,7 @@ export function AdminImagesPage() {
 
   const openCreate = () => {
     setName("");
-    setCategory("general");
+    setCategory(filter === "all" ? "general" : filter);
     setUrl("");
     setFormError(null);
     setModalOpen(true);
@@ -103,12 +104,15 @@ export function AdminImagesPage() {
     }
   };
 
+  const visibleImages =
+    filter === "all" ? images : images.filter((image) => image.category.toLowerCase() === filter);
+
   return (
     <div className="mx-auto w-full max-w-[1500px]">
       <AdminPageHeader
         eyebrow="Management"
         title="Images"
-        description="Manage logos, player photos and tournament media."
+        description="Manage logos, player photos, tournament and event media, and the public Images gallery."
         actions={
           canManage ? (
             <button type="button" onClick={openCreate} className={buttonStyles({ size: "md", className: "px-5" })}>
@@ -126,6 +130,34 @@ export function AdminImagesPage() {
         </div>
       ) : null}
 
+      <div className="mt-5 flex flex-wrap items-center gap-1.5">
+        {["all", "general", "logos", "players", "teams", "tournaments", "events"].map((item) => {
+          const count =
+            item === "all" ? images.length : images.filter((image) => image.category.toLowerCase() === item).length;
+          return (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setFilter(item)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition",
+                filter === item
+                  ? "border-ink bg-ink text-accent"
+                  : "border-line bg-white text-ink-soft hover:border-ink/40 hover:text-ink",
+              )}
+            >
+              {item}
+              <span className="tabular-nums opacity-60">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-3 text-[11px] text-ink-soft">
+        Upload tournament, event and activity photos here — they appear in the public{" "}
+        <span className="font-semibold text-ink">Images</span> gallery.
+      </p>
+
       {loading ? (
         <div className={cn("mt-8 flex items-center justify-center p-14 text-sm text-ink-soft", adminCardClass)}>
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
@@ -135,16 +167,24 @@ export function AdminImagesPage() {
         <div className={cn("mt-8 p-12 text-center", adminCardClass)}>
           <ImagePlus className="mx-auto h-10 w-10 text-ink-soft/40" />
           <p className="mt-3 font-display text-2xl font-bold text-ink">No images yet</p>
-          <p className="mt-1 text-sm text-ink-soft">Upload a logo, player photo or tournament artwork.</p>
+          <p className="mt-1 text-sm text-ink-soft">Upload a logo, player photo, tournament artwork or event photo.</p>
           {canManage ? (
             <button type="button" onClick={openCreate} className={buttonStyles({ size: "sm", className: "mt-4" })}>
               Add the first image
             </button>
           ) : null}
         </div>
+      ) : visibleImages.length === 0 ? (
+        <div className={cn("mt-8 p-10 text-center", adminCardClass)}>
+          <ImagePlus className="mx-auto h-8 w-8 text-ink-soft/40" />
+          <p className="mt-3 text-sm font-semibold text-ink">No {filter} images yet</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            Add an image with the {filter} category to see it here.
+          </p>
+        </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {images.map((image) => (
+          {visibleImages.map((image) => (
             <figure key={image.id} className={cn("group overflow-hidden", adminCardClass)}>
               <div className="relative h-44 bg-surface">
                 <img src={image.url} alt={image.name} className="h-full w-full object-cover" />
@@ -178,7 +218,7 @@ export function AdminImagesPage() {
       <AdminModal
         open={modalOpen}
         title="Add image"
-        description="Upload an image or paste an external image URL."
+        description="Upload an image, choose a category, and it appears on the matching public page."
         onClose={() => setModalOpen(false)}
       >
         {formError ? (

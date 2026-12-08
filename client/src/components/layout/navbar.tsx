@@ -4,19 +4,24 @@ import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/brand/logo";
+import { BusinessWordmark } from "@/components/brand/business-wordmark";
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { api, type League, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { initials, roleLabel } from "@/lib/format";
+import { businessVerticals } from "@/lib/site-data";
+import { tournamentSticker } from "@/lib/tournament-images";
 import { cn } from "@/lib/utils";
 import { EASE_EDITORIAL } from "@/motion";
 
-type NavItem = { label: string; to: string; description?: string };
+type NavItem = { label: string; to: string; description?: string; logo?: string | null };
 
 type NavChild = {
   label: string;
   to: string;
+  description?: string;
+  brand?: string;
   children?: NavItem[];
 };
 
@@ -40,25 +45,48 @@ const baseNavGroups: NavGroup[] = [
     label: "About",
     to: "/about",
     items: [
-      { label: "Sports & Events", to: "/about/sport-events" },
+      { label: "About Us", to: "/about" },
       { label: "Leadership Team", to: "/about/leadership" },
+      { label: "Our Clients", to: "/about/clients" },
       { label: "Bharat Army Cricket Club", to: "/about/bharat-army" },
       { label: "Careers", to: "/about/careers" },
     ],
+  },
+  {
+    label: "Business Verticals",
+    to: "/business-verticals",
+    items: businessVerticals.map((vertical) => ({
+      label: vertical.name,
+      to: `/business-verticals/${vertical.slug}`,
+      description: vertical.tagline,
+      brand: vertical.suffix,
+    })),
   },
   {
     label: "Services",
     to: "/services",
     items: [
       { label: "Corporate Sports Events", to: "/services/corporate-sports-events" },
-      { label: "Community Sports Events", to: "/services/community-sports-events" },
-      { label: "International Cricket Tour", to: "/services/international-cricket-tour" },
-      { label: "Domestic Cricket Tour", to: "/services/domestic-cricket-tour" },
+      { label: "Community & Associations Sport Events", to: "/services/community-sports-events" },
+      {
+        label: "Cricket Tours",
+        to: "/services/cricket-tours",
+        children: [
+          { label: "Domestic Tours", to: "/services/domestic-cricket-tour", description: "Cricket tours across India" },
+          {
+            label: "International Tours",
+            to: "/services/international-cricket-tour",
+            description: "Overseas cricket experiences",
+          },
+        ],
+      },
+      { label: "Donate Your Gear", to: "/services/donate-your-gear" },
     ],
   },
 ];
 
 const tailLinks: NavItem[] = [
+  { label: "Images", to: "/images" },
   { label: "News", to: "/news" },
   { label: "Contact", to: "/contact" },
 ];
@@ -73,7 +101,7 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
       <NavLink
         to={group.to}
         className={cn(
-          "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+          "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-2 text-[13px] font-semibold tracking-[-0.01em] transition-colors xl:px-3 xl:text-[14px]",
           isActive ? "text-ink" : "text-ink-soft hover:text-ink",
         )}
       >
@@ -99,10 +127,21 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                 <Link
                   key={item.label}
                   to={item.to}
-                  className="flex items-center justify-between rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-ink transition hover:bg-surface"
+                  className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-ink transition hover:bg-surface"
                 >
-                  <span>{item.label}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-ink-soft/60 opacity-0 transition group-hover:opacity-100" />
+                  <span className="min-w-0">
+                    {item.brand ? (
+                      <BusinessWordmark name={item.label} className="block text-[13px]" />
+                    ) : (
+                      <span className="block">{item.label}</span>
+                    )}
+                    {item.description ? (
+                      <span className="mt-0.5 block text-[11px] font-medium leading-snug text-ink-soft">
+                        {item.description}
+                      </span>
+                    ) : null}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-ink-soft/60 opacity-0 transition group-hover:opacity-100" />
                 </Link>
               );
             }
@@ -133,13 +172,29 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                         <Link
                           key={child.label}
                           to={child.to}
-                          className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-[13px] text-ink transition hover:bg-surface"
+                          className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-[13px] text-ink transition hover:bg-surface"
                         >
-                          <span className="min-w-0">
-                            <span className="block truncate text-[13px] font-semibold text-ink">{child.label}</span>
-                            {child.description ? (
-                              <span className="block truncate text-[11px] text-ink-soft">{child.description}</span>
-                            ) : null}
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            {child.logo ? (
+                              <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg">
+                                <img
+                                  src={child.logo}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-full w-full object-contain"
+                                />
+                              </span>
+                            ) : (
+                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface">
+                                <span className="h-1.5 w-1.5 rounded-full bg-accent-dark" />
+                              </span>
+                            )}
+                            <span className="min-w-0">
+                              <span className="block truncate text-[13px] font-semibold text-ink">{child.label}</span>
+                              {child.description ? (
+                                <span className="block truncate text-[11px] text-ink-soft">{child.description}</span>
+                              ) : null}
+                            </span>
                           </span>
                           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
                         </Link>
@@ -219,15 +274,26 @@ function MobileNavGroup({
                       to={item.to}
                       className={({ isActive }) =>
                         cn(
-                          "flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
+                          "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
                           isActive
                             ? "bg-white font-semibold text-ink"
                             : "text-ink-soft hover:bg-white hover:text-ink",
                         )
                       }
                     >
-                      <span>{item.label}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 opacity-50" />
+                      <span className="min-w-0">
+                        {item.brand ? (
+                          <BusinessWordmark name={item.label} className="block text-sm" />
+                        ) : (
+                          <span className="block">{item.label}</span>
+                        )}
+                        {item.description ? (
+                          <span className="mt-0.5 block text-[11px] font-medium leading-snug text-ink-soft">
+                            {item.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
                     </NavLink>
                   );
                 }
@@ -271,9 +337,21 @@ function MobileNavGroup({
                               <NavLink
                                 key={child.label}
                                 to={child.to}
-                                className="block truncate rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-surface hover:text-ink"
+                                className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-surface hover:text-ink"
                               >
-                                {child.label}
+                                {child.logo ? (
+                                  <img
+                                    src={child.logo}
+                                    alt=""
+                                    loading="lazy"
+                                    className="h-6 w-6 shrink-0 rounded object-contain"
+                                  />
+                                ) : (
+                                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded bg-surface">
+                                    <span className="h-1 w-1 rounded-full bg-accent-dark" />
+                                  </span>
+                                )}
+                                <span className="truncate">{child.label}</span>
                               </NavLink>
                             ))}
                           </div>
@@ -433,6 +511,7 @@ export function Navbar() {
         label: t.name,
         to: `/tournaments/${t.slug}`,
         description: t.venueCity ?? t.format,
+        logo: t.imageUrl || tournamentSticker(t.slug, t.name),
       }));
 
       const uncoveredLeagues: NavItem[] = categoryLeagues
@@ -449,6 +528,7 @@ export function Navbar() {
           label: l.name,
           to: `/bapl/leagues/${l.slug}`,
           description: l.code,
+          logo: l.logoUrl || tournamentSticker(l.slug, l.name),
         }));
 
       return [...tournamentItems, ...uncoveredLeagues];
@@ -504,9 +584,9 @@ export function Navbar() {
           headerHidden && !mobileOpen ? "-translate-y-full" : "translate-y-0",
         )}
       >
-        <Container className="flex h-[74px] items-center justify-between gap-6">
+        <Container className="flex h-[74px] items-center justify-between gap-4 lg:gap-3 xl:gap-6">
           <Link to="/" aria-label="ACTICOS Sports and Events home" className="shrink-0">
-            <Logo variant="dark" className="h-10 sm:h-11" />
+            <Logo variant="dark" className="h-10 sm:h-11 lg:h-9 xl:h-10" />
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
@@ -515,7 +595,7 @@ export function Navbar() {
               end
               className={({ isActive }) =>
                 cn(
-                  "relative shrink-0 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+                  "relative shrink-0 whitespace-nowrap px-2 py-2 text-[13px] font-semibold tracking-[-0.01em] transition-colors xl:px-3 xl:text-[14px]",
                   isActive ? "text-ink" : "text-ink-soft hover:text-ink",
                 )
               }
@@ -544,7 +624,7 @@ export function Navbar() {
                 to={link.to}
                 className={({ isActive }) =>
                   cn(
-                    "relative shrink-0 whitespace-nowrap px-3 py-2 text-[14px] font-semibold tracking-[-0.01em] transition-colors",
+                    "relative shrink-0 whitespace-nowrap px-2 py-2 text-[13px] font-semibold tracking-[-0.01em] transition-colors xl:px-3 xl:text-[14px]",
                     isActive ? "text-ink" : "text-ink-soft hover:text-ink",
                   )
                 }
@@ -574,13 +654,13 @@ export function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 whitespace-nowrap px-4" })}
+                  className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 whitespace-nowrap px-3 xl:px-4" })}
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className={buttonStyles({ variant: "primary", size: "sm", className: "h-10 whitespace-nowrap px-4" })}
+                  className={buttonStyles({ variant: "primary", size: "sm", className: "h-10 whitespace-nowrap px-3 xl:px-4" })}
                 >
                   Register
                 </Link>
@@ -724,7 +804,7 @@ export function Navbar() {
                       </Link>
                     </div>
                     <div className="flex items-center justify-between text-xs text-ink-soft">
-                      <span>Mumbai · +91 98765 43210</span>
+                      <span>Mumbai · +91 99303 44130</span>
                       <Link to="/admin/login" className="font-semibold text-ink hover:underline">
                         Staff login
                       </Link>

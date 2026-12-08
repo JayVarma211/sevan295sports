@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Compass,
+  HeartHandshake,
   MapPin,
   Plane,
   PlayCircle,
@@ -21,9 +22,8 @@ import { Container } from "@/components/ui/container";
 import { CtaStrip } from "@/components/ui/cta-strip";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { processSteps, services } from "@/lib/site-data";
-import { toneIcon, type Tone } from "@/lib/tone";
+import { type Tone } from "@/lib/tone";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { cn } from "@/lib/utils";
 import { StaggerGroup, StaggerItem } from "@/motion";
 
 const serviceMeta: Record<string, { icon: LucideIcon; tone: Tone }> = {
@@ -31,6 +31,7 @@ const serviceMeta: Record<string, { icon: LucideIcon; tone: Tone }> = {
   "community-sports-events": { icon: Users, tone: "emerald" },
   "international-cricket-tour": { icon: Plane, tone: "sky" },
   "domestic-cricket-tour": { icon: MapPin, tone: "amber" },
+  "donate-your-gear": { icon: HeartHandshake, tone: "emerald" },
 };
 
 const processStepIcons: LucideIcon[] = [Compass, ClipboardList, PlayCircle, Award];
@@ -56,46 +57,70 @@ export function ServicesPage() {
           <SectionHeading
             eyebrow="Service lines"
             title="Built around how cricket actually runs"
-            description="Choose a single discipline or hand over the entire season — officiating, grounds, production and broadcast."
+            description="Choose a single discipline or hand over the entire season — officiating, grounds, production and broadcast. Our Donate Your Gear programme turns unused kit into opportunity."
           />
 
-          <StaggerGroup className="grid gap-6 md:grid-cols-2">
-            {services.map((service) => {
+          <StaggerGroup className="mt-12 space-y-6">
+            {services.map((service, index) => {
               const meta = serviceMeta[service.slug] ?? {
                 icon: Building2,
                 tone: "amber" as Tone,
               };
               const Icon = meta.icon;
+              const cover = service.image ?? editorialCricketImage(index + 1);
+              const label = service.slug === "donate-your-gear" ? "Programme" : "Division";
+
               return (
                 <StaggerItem key={service.slug}>
-                  <article className="group flex h-full flex-col rounded-2xl border border-line bg-white p-7 transition-colors hover:border-ink/40">
-                    <div className="flex items-start justify-between gap-4">
-                      <span className={cn("grid h-12 w-12 place-items-center rounded-xl", toneIcon[meta.tone])}>
-                        <Icon className="h-6 w-6" strokeWidth={1.8} />
+                  <article className="group grid overflow-hidden rounded-2xl border border-line bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-ink/40 hover:shadow-[0_24px_50px_-32px_rgba(10,10,10,0.32)] md:grid-cols-[280px_minmax(0,1fr)]">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-ink md:aspect-auto md:h-full md:min-h-[330px]">
+                      <img
+                        src={cover}
+                        alt={service.imageAlt ?? service.title}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent"
+                      />
+                      <span className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-xl bg-ink/85 text-accent backdrop-blur-sm">
+                        <Icon className="h-5 w-5" strokeWidth={1.8} />
                       </span>
-                      <span className="font-display text-xs font-bold tracking-[0.12em] text-ink-soft">
-                        Division
+                      <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-ink/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                        {`0${index + 1}`} · {label}
                       </span>
                     </div>
 
-                    <h3 className="mt-5 font-display text-2xl font-bold leading-tight text-ink">{service.title}</h3>
-                    <p className="mt-1 text-sm font-semibold text-ink-soft">{service.tagline}</p>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-soft">{service.description}</p>
+                    <div className="flex min-w-0 flex-col p-6 sm:p-7">
+                      <div>
+                        <h3 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-ink">
+                          {service.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm font-semibold text-ink-soft">{service.tagline}</p>
+                      </div>
 
-                    <ul className="mt-5 space-y-2 border-t border-line pt-4">
-                      {service.highlights.map((highlight) => (
-                        <li key={highlight} className="flex items-start gap-2.5 text-sm text-ink">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
-                          {highlight}
-                        </li>
-                      ))}
-                    </ul>
+                      <p className="mt-3 text-sm leading-relaxed text-ink-soft">{service.description}</p>
 
-                    <div className="mt-6 mt-auto flex items-center justify-end border-t border-line pt-5">
-                      <Link to={`/services/${service.slug}`} className={buttonStyles({ size: "sm" })}>
-                        Details
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <ul className="mt-5 grid gap-2 border-t border-line pt-4 sm:grid-cols-2">
+                        {service.highlights.slice(0, 4).map((highlight) => (
+                          <li key={highlight} className="flex items-start gap-2.5 text-sm text-ink">
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
+                            {highlight}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="mt-6 mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+                        <span className="text-xs font-medium text-ink-soft">
+                          {service.highlights.length} inclusions · {label}
+                        </span>
+                        <Link to={`/services/${service.slug}`} className={buttonStyles({ size: "sm" })}>
+                          View details
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </article>
                 </StaggerItem>

@@ -6,6 +6,7 @@ import { SiteLayout } from "@/components/layout/site-layout";
 import { AboutPage } from "@/pages/about";
 import { BharatArmyPage } from "@/pages/about/bharat-army";
 import { CareersPage } from "@/pages/about/careers";
+import { ClientsPage } from "@/pages/about/clients";
 import { LeadershipPage } from "@/pages/about/leadership";
 import { SportEventsPage } from "@/pages/about/sport-events";
 import { AdminLoginPage } from "@/pages/admin-login";
@@ -23,12 +24,15 @@ import { AdminTournamentsPage } from "@/pages/admin/tournaments";
 import { AdminUsersPage } from "@/pages/admin/users";
 import { BaplPage } from "@/pages/bapl";
 import { BaplTournamentsPage } from "@/pages/bapl-tournaments";
+import { BusinessVerticalDetailPage } from "@/pages/business-vertical-detail";
+import { BusinessVerticalsPage } from "@/pages/business-verticals";
 import { ContactPage } from "@/pages/contact";
 import { DashboardPage } from "@/pages/dashboard";
 import { DashboardIdCardPage } from "@/pages/dashboard-id-card";
 import { DashboardProfilePage } from "@/pages/dashboard-profile";
 import { EventDetailPage } from "@/pages/event-detail";
 import { HomePage } from "@/pages/home";
+import { ImagesPage } from "@/pages/images";
 import { LeagueDetailPage } from "@/pages/league-detail";
 import { LoginPage } from "@/pages/login";
 import { NewsPage } from "@/pages/news";
@@ -36,8 +40,8 @@ import { NewsDetailPage } from "@/pages/news-detail";
 import { NotFoundPage } from "@/pages/not-found";
 import { RegisterPage } from "@/pages/register";
 import { ServiceDetailPage } from "@/pages/services/service-detail";
+import { CricketToursPage } from "@/pages/services/cricket-tours";
 import { ServicesPage } from "@/pages/services";
-import { TeamsPage } from "@/pages/teams";
 import { TournamentDetailPage } from "@/pages/tournament-detail";
 import { TournamentsPage } from "@/pages/tournaments";
 import { VerifyIdPage } from "@/pages/verify-id";
@@ -75,15 +79,19 @@ export default function App() {
 
         <Route path="tournaments" element={<TournamentsPage />} />
         <Route path="tournaments/:slug" element={<TournamentDetailPage />} />
-        <Route path="teams" element={<TeamsPage />} />
 
         <Route path="about" element={<AboutPage />} />
         <Route path="about/sport-events" element={<SportEventsPage />} />
         <Route path="about/leadership" element={<LeadershipPage />} />
+        <Route path="about/clients" element={<ClientsPage />} />
         <Route path="about/bharat-army" element={<BharatArmyPage />} />
         <Route path="about/careers" element={<CareersPage />} />
 
+        <Route path="business-verticals" element={<BusinessVerticalsPage />} />
+        <Route path="business-verticals/:slug" element={<BusinessVerticalDetailPage />} />
+
         <Route path="services" element={<ServicesPage />} />
+        <Route path="services/cricket-tours" element={<CricketToursPage />} />
         <Route path="services/:slug" element={<ServiceDetailPage />} />
 
         <Route path="bapl" element={<BaplPage />} />
@@ -92,6 +100,7 @@ export default function App() {
 
         <Route path="news" element={<NewsPage />} />
         <Route path="news/:slug" element={<NewsDetailPage />} />
+        <Route path="images" element={<ImagesPage />} />
         <Route path="events/:slug" element={<EventDetailPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="verify/:userId" element={<VerifyIdPage />} />

@@ -110,7 +110,6 @@ export function DashboardPage() {
     { label: "My profile", to: "/dashboard/profile", description: "Update details, photo and kit sizes." },
     { label: "My ID card", to: "/dashboard/id-card", description: "View, print or save your player ID." },
     { label: "Browse tournaments", to: "/bapl/tournaments", description: "Find an open competition near you." },
-    { label: "Browse teams", to: "/teams", description: "Find a team and request to join." },
     { label: "News & events", to: "/news", description: "Read match stories and upcoming events." },
     { label: "Contact support", to: "/contact", description: "Reach our tournament operations desk." },
   ];
@@ -259,10 +258,9 @@ export function DashboardPage() {
                     <SectionHeading eyebrow="Your squads" title="Your teams" className="mb-5" />
                     <div className="grid gap-4 sm:grid-cols-2">
                       {myTeams.map((team, index) => (
-                        <Link
+                        <div
                           key={team.id}
-                          to="/teams"
-                          className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink"
+                          className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5"
                         >
                           <TeamCrest
                             name={team.name}
@@ -277,8 +275,7 @@ export function DashboardPage() {
                               {team.city}
                             </p>
                           </div>
-                          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-ink" />
-                        </Link>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -287,9 +284,11 @@ export function DashboardPage() {
                     <SectionHeading eyebrow="Your squads" title="Your teams" className="mb-5" />
                     <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
                       <p className="font-display text-xl font-bold text-ink">You have not joined a team yet</p>
-                      <p className="mt-1 text-sm text-ink-soft">Browse the team directory and send a join request.</p>
-                      <Link to="/teams" className={buttonStyles({ size: "sm", className: "mt-4" })}>
-                        Browse teams
+                      <p className="mt-1 text-sm text-ink-soft">
+                        Join a tournament to create or join a squad, and it will appear here.
+                      </p>
+                      <Link to="/tournaments" className={buttonStyles({ size: "sm", className: "mt-4" })}>
+                        Browse tournaments
                       </Link>
                     </div>
                   </div>

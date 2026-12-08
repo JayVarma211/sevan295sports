@@ -351,6 +351,7 @@ export const news = pgTable(
     title: text("title").notNull(),
     slug: text("slug").notNull().unique(),
     category: text("category").notNull().default("News"),
+    tournamentId: text("tournament_id").references(() => tournaments.id, { onDelete: "set null" }),
     excerpt: text("excerpt"),
     body: text("body"),
     imageUrl: text("image_url"),
@@ -359,7 +360,11 @@ export const news = pgTable(
     authorId: text("author_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
   },
-  (table) => [index("idx_news_published").on(table.publishedAt), index("idx_news_published_flag").on(table.published)],
+  (table) => [
+    index("idx_news_published").on(table.publishedAt),
+    index("idx_news_published_flag").on(table.published),
+    index("idx_news_tournament").on(table.tournamentId),
+  ],
 );
 
 export const notifications = pgTable(

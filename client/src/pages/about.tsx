@@ -1,4 +1,16 @@
-import { ArrowRight, Award, CheckCircle2, Quote, ShieldCheck, Trophy, Users } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Globe2,
+  Handshake,
+  Lightbulb,
+  Target,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
@@ -6,59 +18,114 @@ import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { CtaStrip } from "@/components/ui/cta-strip";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { aboutValues, leadership } from "@/lib/site-data";
+import { leadership } from "@/lib/site-data";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { Reveal, StaggerGroup, StaggerItem } from "@/motion";
-
-const aboutStats = [
-  { value: "25+", label: "Host Cities" },
-  { value: "150+", label: "Events Managed" },
-  { value: "500+", label: "Teams Hosted" },
-  { value: "2018", label: "Established" },
-];
-
-const aboutValueIcons = [ShieldCheck, Users, Award, Trophy];
+import { Reveal } from "@/motion";
 
 const checkpoints = [
-  "Professional tournament operations for clubs, academies and corporates",
-  "Structured fixtures, certified umpiring and match-day reporting",
-  "A community-first approach to growing the game at every level",
+  "World-class cricket tournaments and corporate sporting events",
+  "Strategic planning, professional execution and operational excellence",
+  "In-house broadcasting, digital marketing and sports technology",
 ];
 
+const principles: { title: string; description: string; icon: LucideIcon }[] = [
+  {
+    title: "Professional standards",
+    description: "Strategic planning, professional execution and uncompromising quality across every event.",
+    icon: Award,
+  },
+  {
+    title: "Player-first",
+    description: "A truly player-first approach that puts participant experience at the centre of every decision.",
+    icon: Users,
+  },
+  {
+    title: "Innovation",
+    description: "In-house broadcasting, digital marketing and sports technology that move the experience forward.",
+    icon: Lightbulb,
+  },
+  {
+    title: "Inclusive ecosystem",
+    description: "A sporting ecosystem where everyone, regardless of age, gender or ability, can play and compete.",
+    icon: Handshake,
+  },
+];
+
+const focusAreas = [
+  "Cricket tournaments",
+  "Corporate leagues",
+  "Event services",
+  "Broadcasting",
+  "Digital marketing",
+  "Sports technology",
+];
+
+function FounderPortrait() {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-line bg-ink">
+      {!imageFailed ? (
+        <img
+          src="/images/about/ankit-shah.jpg"
+          alt="Ankit Shah, Founder and Director of Acticos Sports and Events"
+          className="h-full w-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <>
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(183,242,77,0.18),transparent_55%)]"
+          />
+          <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-center text-white">
+            <span className="grid h-24 w-24 place-items-center rounded-full border border-white/15 bg-white/[0.05] font-display text-3xl font-extrabold text-accent">
+              AS
+            </span>
+            <div>
+              <p className="font-display text-xl font-bold">Ankit Shah</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
+                Founder &amp; Director
+              </p>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AboutPage() {
+  const team = leadership.filter((person) => person.name !== "Ankit Shah").slice(0, 3);
+
   return (
     <>
       <PageHero
-        eyebrow="About ACTICOS Sports and Events"
-        title="Built for the love of the game"
-        description="We organise, score and elevate cricket tournaments so players get a professional stage and supporters get a game worth following."
+        eyebrow="About Us"
+        title="Sports management & event experiences"
+        description="A sports management and event experiences company with a core expertise in organising world-class cricket tournaments and sporting events."
         backgroundImage={editorialCricketImage(1)}
-        breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us" }]}
-      >
-        <div className="grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-          {aboutStats.map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3.5">
-              <p className="tabular-nums font-display text-2xl font-bold text-white">{stat.value}</p>
-              <p className="mt-0.5 text-xs font-medium text-white/65">
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </PageHero>
+        breadcrumb={[{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }, { label: "About Us" }]}
+      />
 
       <section className="bg-surface py-14 lg:py-20">
-        <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-          <div>
+        <Container className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-7">
             <SectionHeading
-              eyebrow="Our story"
-              title="From local grounds to a national platform"
-              description="ACTICOS Sports and Events started with a simple frustration: great Mumbai cricket was being run on spreadsheets and chat threads. We built the operations backbone to change that."
+              eyebrow="About Us"
+              title="Cricket-first. Professionally delivered."
+              description="We specialise in creating exceptional sporting experiences through strategic planning, professional execution and innovative event management."
             />
-            <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
-              Today we work with clubs, academies, corporates and communities across 25+ cities — handling fixtures,
-              venues, certified officials, match-day operations and the digital experience around every match.
-            </p>
+            <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
+              <p>
+                Acticos Sports &amp; Events is a sports management and event experiences company with a core expertise
+                in organising world-class cricket tournaments and sporting events.
+              </p>
+              <p>
+                From corporate cricket leagues to large-scale tournaments, we bring together passion, precision and
+                excellence to deliver events that inspire players, engage audiences and create lasting impressions.
+              </p>
+            </div>
             <ul className="mt-6 space-y-3">
               {checkpoints.map((point) => (
                 <li key={point} className="flex items-start gap-3 text-sm text-ink">
@@ -69,7 +136,7 @@ export function AboutPage() {
             </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/services" className={buttonStyles({ size: "md" })}>
-                Explore Services
+                Explore services
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/about/leadership" className={buttonStyles({ variant: "outline", size: "md" })}>
@@ -78,38 +145,136 @@ export function AboutPage() {
             </div>
           </div>
 
-          <Reveal>
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-ink p-8 text-white sm:p-10">
+          <Reveal className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
               <img
                 src={editorialCricketImage(0)}
-                alt="ACTICOS cricket tournament night match"
+                alt="Acticos cricket tournament under floodlights"
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40"
+                className="aspect-[4/5] w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-ink/90 via-ink/80 to-ink/65" aria-hidden />
-              <div className="relative">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent"
+              />
+              <div className="absolute bottom-6 left-6 right-6 text-white">
                 <p className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
                   <Trophy className="h-3.5 w-3.5" />
-                  Since 2018
+                  Player-first cricket
                 </p>
-                <p className="mt-6 font-display text-3xl font-bold leading-tight tracking-[-0.02em]">
-                  “Every local match deserves a professional stage.”
+                <p className="mt-2 font-display text-2xl font-bold leading-tight">
+                  Professional stages for every level of the game.
                 </p>
-                <div className="mt-6 flex items-center gap-3">
-                  <Quote className="h-6 w-6 text-accent" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">Bharat Army founding team</p>
-                    <p className="text-xs text-white/60">ACTICOS Sports and Events</p>
-                  </div>
+              </div>
+            </div>
+          </Reveal>
+        </Container>
+      </section>
+
+      <section className="border-b border-white/10 bg-ink py-14 text-white lg:py-20">
+        <Container>
+          <SectionHeading
+            dark
+            eyebrow="What drives us"
+            title="A clear vision. A player-first mission."
+            description="We are building a sporting ecosystem where quality, professionalism and the player experience come first."
+          />
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+            {[
+              {
+                icon: Globe2,
+                label: "Our Vision",
+                text: "To establish Acticos as a globally recognised sports and events brand, setting new benchmarks in sporting excellence, event innovation and audience experiences.",
+              },
+              {
+                icon: Target,
+                label: "Our Mission",
+                text: "To conceptualise, develop and deliver exceptional sporting experiences through innovation, professionalism and operational excellence, creating lasting value for players, partners, brands and sporting communities.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.label} className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 sm:p-7">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-ink">
+                    <Icon className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <h3 className="mt-5 font-display text-2xl font-bold tracking-[-0.02em] text-white">{item.label}</h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-white/70 sm:text-base">{item.text}</p>
                 </div>
-                <div className="mt-7 grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
-                  {aboutStats.slice(0, 3).map((stat) => (
-                    <div key={stat.label}>
-                      <p className="tabular-nums font-display text-2xl font-bold text-accent">{stat.value}</p>
-                      <p className="text-xs text-white/65">{stat.label}</p>
-                    </div>
-                  ))}
+              );
+            })}
+          </div>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {principles.map((principle) => {
+              const Icon = principle.icon;
+              return (
+                <div key={principle.title} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                  <Icon className="h-5 w-5 text-accent" strokeWidth={1.8} />
+                  <p className="mt-3 text-sm font-bold text-white">{principle.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-white/60">{principle.description}</p>
                 </div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-line bg-surface py-14 lg:py-20">
+        <Container className="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+          <Reveal className="lg:col-span-5">
+            <FounderPortrait />
+          </Reveal>
+
+          <Reveal delay={0.08} className="lg:col-span-7">
+            <SectionHeading
+              eyebrow="The visionary behind Acticos"
+              title="Ankit Shah"
+              description="Founder & Director | Acticos Sports & Events"
+              className="mb-5"
+            />
+
+            <div className="mt-2 space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
+              <p>
+                Driven by an entrepreneurial mindset and an enduring passion for cricket, Ankit Shah&apos;s journey
+                reflects a unique blend of business leadership and sporting ambition.
+              </p>
+              <p>
+                A Chemical Engineering graduate, Ankit began his career as a Project Engineer with a Swiss-based
+                engineering company, gaining three years of professional experience before establishing Acticos
+                International Pvt. Ltd., specialising in chemical raw materials and speciality ingredients
+                distribution.
+              </p>
+              <p>
+                His passion for cricket led him to found BAPL, bringing a new dimension to Mumbai&apos;s amateur
+                cricketing community. However, differences in long-term vision, strategic priorities and expectations
+                around quality and player experience meant that the brand was unable to fully align with his vision.
+                This led him to take a step back and independently establish Acticos Sports &amp; Events, built on the
+                principles of uncompromising quality, professional standards and a truly player-first approach.
+              </p>
+              <p>
+                Today, Acticos aims to bridge the gap between recreational and professional cricket through
+                professionally managed tournaments, end-to-end event services, in-house broadcasting, digital
+                marketing and sports technology solutions.
+              </p>
+              <p>
+                His vision is to create an inclusive sporting ecosystem where everyone, regardless of age, gender or
+                ability, has the opportunity to play, compete and experience the sport they love.
+              </p>
+            </div>
+
+            <div className="mt-7 rounded-2xl border border-line bg-white p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">Focus areas</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {focusAreas.map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink"
+                  >
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
           </Reveal>
@@ -119,35 +284,9 @@ export function AboutPage() {
       <section className="border-t border-line bg-white py-14 lg:py-20">
         <Container>
           <SectionHeading
-            eyebrow="What drives us"
-            title="Values that show up on match day"
-            description="Not posters on a wall — the standards we enforce on every fixture, registration and partnership."
-          />
-          <StaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {aboutValues.map((value, index) => {
-              const Icon = aboutValueIcons[index % aboutValueIcons.length];
-              return (
-                <StaggerItem key={value.title}>
-                  <div className="flex h-full flex-col rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-ink/40">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-accent">
-                      <Icon className="h-5 w-5" strokeWidth={1.8} />
-                    </span>
-                    <h3 className="mt-5 font-display text-xl font-bold text-ink">{value.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{value.description}</p>
-                  </div>
-                </StaggerItem>
-              );
-            })}
-          </StaggerGroup>
-        </Container>
-      </section>
-
-      <section className="border-t border-line bg-surface py-14 lg:py-20">
-        <Container>
-          <SectionHeading
             eyebrow="Leadership"
             title="The people behind the platform"
-            description="A cricket-obsessed team running operations, technology and match-day logistics."
+            description="The people building Acticos Sports & Events and growing participation across Mumbai and India."
             action={
               <Link
                 to="/about/leadership"
@@ -159,18 +298,26 @@ export function AboutPage() {
             }
           />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {leadership.slice(0, 3).map((person) => (
+            {team.map((person) => (
               <div
                 key={person.name}
-                className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink/40"
+                className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-ink/40"
               >
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-ink font-display text-xl font-bold text-accent">
-                  {person.initials}
-                </span>
+                {person.image ? (
+                  <img
+                    src={person.image}
+                    alt={person.name}
+                    loading="lazy"
+                    className="h-14 w-14 shrink-0 rounded-xl border border-line object-cover"
+                  />
+                ) : (
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-ink font-display text-xl font-bold text-accent">
+                    {person.initials}
+                  </span>
+                )}
                 <div>
                   <p className="font-display text-lg font-bold text-ink">{person.name}</p>
                   <p className="text-xs font-semibold text-ink-soft">{person.role}</p>
-                  <p className="mt-1 text-xs text-ink-soft/80">{person.city}</p>
                 </div>
               </div>
             ))}

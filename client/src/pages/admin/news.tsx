@@ -12,7 +12,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type EventItem, type EventInput, type NewsItem } from "@/lib/api";
+import { api, type EventItem, type EventInput, type NewsItem, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { resizeImageFile } from "@/lib/image";
@@ -23,6 +23,7 @@ type Tab = "news" | "events";
 type NewsForm = {
   title: string;
   category: string;
+  tournamentId: string;
   excerpt: string;
   body: string;
   imageUrl: string;
@@ -44,6 +45,7 @@ type EventForm = {
 const emptyNews: NewsForm = {
   title: "",
   category: "Tournament",
+  tournamentId: "",
   excerpt: "",
   body: "",
   imageUrl: "",
@@ -68,6 +70,7 @@ export function AdminNewsPage() {
   const [tab, setTab] = useState<Tab>("news");
   const [news, setNews] = useState<NewsItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -90,16 +93,18 @@ export function AdminNewsPage() {
     let active = true;
     if (!token) return;
     setLoading(true);
-    Promise.all([api.adminNews(token), api.adminEvents(token)])
-      .then(([nextNews, nextEvents]) => {
+    Promise.all([api.adminNews(token), api.adminEvents(token), api.tournaments().catch(() => [])])
+      .then(([nextNews, nextEvents, nextTournaments]) => {
         if (!active) return;
         setNews(nextNews);
         setEvents(nextEvents);
+        setTournaments(nextTournaments);
       })
       .catch(() => {
         if (!active) return;
         setNews([]);
         setEvents([]);
+        setTournaments([]);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -126,6 +131,7 @@ export function AdminNewsPage() {
     setNewsForm({
       title: item.title,
       category: item.category,
+      tournamentId: item.tournamentId ?? "",
       excerpt: item.excerpt ?? "",
       body: item.body ?? "",
       imageUrl: item.imageUrl ?? "",
@@ -165,6 +171,7 @@ export function AdminNewsPage() {
     const payload = {
       title: newsForm.title.trim(),
       category: newsForm.category.trim() || "News",
+      tournamentId: newsForm.tournamentId || null,
       excerpt: newsForm.excerpt.trim() || undefined,
       body: newsForm.body.trim() || undefined,
       imageUrl: newsForm.imageUrl || undefined,
@@ -316,11 +323,12 @@ export function AdminNewsPage() {
               <EmptyState label="No news articles" description="Create your first article to publish it on the public site." />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm md:min-w-[700px]">
+                <table className="w-full text-left text-sm md:min-w-[860px]">
                   <thead className={adminTableHeadClass}>
                     <tr>
                       <th className="px-5 py-3 font-semibold">Article</th>
                       <th className="px-3 py-3 font-semibold">Category</th>
+                      <th className="hidden px-3 py-3 font-semibold lg:table-cell">Tournament</th>
                       <th className="hidden px-3 py-3 font-semibold md:table-cell">Published</th>
                       {canManage ? <th className="px-5 py-3 text-right font-semibold">Actions</th> : null}
                     </tr>
@@ -339,6 +347,11 @@ export function AdminNewsPage() {
                           <span className="rounded-md bg-accent/25 px-2.5 py-1 text-[11px] font-semibold text-ink ring-1 ring-accent/50">
                             {item.category}
                           </span>
+                        </td>
+                        <td className="hidden px-3 py-3.5 text-ink-soft lg:table-cell">
+                          {item.tournamentId
+                            ? tournaments.find((tournament) => tournament.id === item.tournamentId)?.name ?? "—"
+                            : "All tournaments"}
                         </td>
                         <td className="hidden px-3 py-3.5 text-ink-soft tabular-nums md:table-cell">
                           {formatDateTime(item.publishedAt)}
@@ -514,17 +527,35 @@ export function AdminNewsPage() {
               />
             </div>
             <div>
-              <label htmlFor="news-date" className={adminLabelClass}>
-                Publish date
+              <label htmlFor="news-tournament" className={adminLabelClass}>
+                Tournament
               </label>
-              <input
-                id="news-date"
-                type="date"
-                value={newsForm.publishedAt}
-                onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })}
+              <select
+                id="news-tournament"
+                value={newsForm.tournamentId}
+                onChange={(event) => setNewsForm({ ...newsForm, tournamentId: event.target.value })}
                 className={adminFieldClass}
-              />
+              >
+                <option value="">All tournaments</option>
+                {tournaments.map((tournament) => (
+                  <option key={tournament.id} value={tournament.id}>
+                    {tournament.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+          <div>
+            <label htmlFor="news-date" className={adminLabelClass}>
+              Publish date
+            </label>
+            <input
+              id="news-date"
+              type="date"
+              value={newsForm.publishedAt}
+              onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })}
+              className={adminFieldClass}
+            />
           </div>
           <div>
             <label htmlFor="news-excerpt" className={adminLabelClass}>

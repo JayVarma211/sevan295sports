@@ -134,7 +134,7 @@ export function BharatArmyPage() {
             <SectionHeading
               eyebrow="Our story"
               title="Competitive leather-ball cricket, built for working players"
-              description="Founded in 2019 by Mr. Ankit, Mr. Viral, and Mr. Bhavesh in Mumbai."
+              description="Founded in 2019 by Ankit Shah, Viral and Bhavesh in Mumbai."
             />
             <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
               <p>

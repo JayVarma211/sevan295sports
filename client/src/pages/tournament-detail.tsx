@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { TeamCrest } from "@/components/home/team-crest";
 import { PageHero } from "@/components/layout/page-hero";
 import { JoinTournamentModal } from "@/components/shared/join-tournament-modal";
+import { StickerLogo } from "@/components/shared/sticker-logo";
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState, SkeletonBlock } from "@/components/ui/states";
@@ -12,7 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { api, type Player, type TournamentDetail, type TournamentRegistration } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { useSeo } from "@/lib/seo";
-import { tournamentImage } from "@/lib/tournament-images";
+import { tournamentImage, tournamentSticker } from "@/lib/tournament-images";
 
 export function TournamentDetailPage() {
   const { slug = "" } = useParams();
@@ -164,6 +165,7 @@ export function TournamentDetailPage() {
     { label: "Dates", value: tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate) },
     { label: "Venue", value: [tournament.venueName ?? tournament.groundName ?? "Venue TBA", tournament.venueCity].filter(Boolean).join(", ") },
   ];
+  const tournamentLogo = tournament.imageUrl || tournamentSticker(tournament.slug, tournament.name);
 
   return (
     <>
@@ -171,12 +173,22 @@ export function TournamentDetailPage() {
         eyebrow={tournament.tournamentType ?? "Tournament"}
         title={tournament.name}
         description={tournament.description ?? "Competition specifications, participating squads, and entry details."}
-        backgroundImage={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
+        titleClassName="text-[32px] leading-[1.06] sm:text-[42px] lg:text-[46px] lg:whitespace-nowrap"
+        backgroundImage={tournamentImage(tournament.slug, tournament.name)}
         breadcrumb={[
           { label: "Home", to: "/" },
           { label: "Tournaments", to: "/tournaments" },
           { label: tournament.name },
         ]}
+        aside={
+          tournamentLogo ? (
+            <StickerLogo
+              src={tournamentLogo}
+              alt={`${tournament.name} logo`}
+              removeBackground={Boolean(tournament.imageUrl)}
+            />
+          ) : undefined
+        }
       />
 
       <section className="bg-bg py-14 lg:py-20">

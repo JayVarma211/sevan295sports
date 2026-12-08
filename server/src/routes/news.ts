@@ -64,6 +64,7 @@ newsRoutes.post(
         title: payload.title,
         slug: uniqueSlug(payload.title),
         category: payload.category,
+        tournamentId: payload.tournamentId ?? null,
         excerpt: payload.excerpt ?? null,
         body: payload.body ?? null,
         imageUrl: payload.imageUrl ?? null,

@@ -10,16 +10,18 @@ const footerColumns = [
     links: [
       { label: "Tournaments", to: "/tournaments" },
       { label: "BAPL", to: "/bapl" },
-      { label: "Teams", to: "/teams" },
       { label: "News & Events", to: "/news" },
+      { label: "Images", to: "/images" },
     ],
   },
   {
     title: "Company",
     links: [
       { label: "About Us", to: "/about" },
+      { label: "Business Verticals", to: "/business-verticals" },
       { label: "Our Services", to: "/services" },
       { label: "Leadership", to: "/about/leadership" },
+      { label: "Our Clients", to: "/about/clients" },
       { label: "Careers", to: "/about/careers" },
     ],
   },
@@ -56,13 +58,17 @@ export function Footer() {
             </p>
 
             <div className="mt-6 space-y-2 text-sm text-white/75">
-              <a href="mailto:hello@seven295sports.com" className="block transition hover:text-accent">
-                hello@seven295sports.com
+              <a href="mailto:acticossportsandevents@gmail.com" className="block transition hover:text-accent">
+                acticossportsandevents@gmail.com
               </a>
-              <a href="tel:+919876543210" className="block transition hover:text-accent">
-                +91 98765 43210
+              <a href="tel:+919930344130" className="block transition hover:text-accent">
+                +91 99303 44130
               </a>
-              <p className="text-white/60">Andheri East, Mumbai 400069</p>
+              <p className="text-white/60 leading-relaxed">
+                B-202, Raj Heights, MG Road, Vora Colony,
+                <br />
+                Kandivali West, Mumbai 400067
+              </p>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-5 text-xs font-semibold text-white/60">

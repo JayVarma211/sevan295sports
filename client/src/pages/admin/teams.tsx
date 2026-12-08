@@ -8,6 +8,7 @@ import {
   adminFieldClass,
   adminLabelClass,
   adminSearchClass,
+  adminSelectPillClass,
   adminTableHeadClass,
 } from "@/components/admin/admin-ui";
 import { TeamCrest } from "@/components/home/team-crest";
@@ -69,6 +70,7 @@ export function AdminTeamsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState("");
+  const [tournamentFilter, setTournamentFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Team | null>(null);
   const [form, setForm] = useState<TeamForm>(emptyForm);
@@ -96,15 +98,20 @@ export function AdminTeamsPage() {
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return teams;
-    return teams.filter(
-      (team) =>
+    return teams.filter((team) => {
+      const matchesTournament =
+        tournamentFilter === "all" ||
+        (tournamentFilter === "unassigned" ? !team.tournamentId : team.tournamentId === tournamentFilter);
+      if (!matchesTournament) return false;
+      if (!term) return true;
+      return (
         team.name.toLowerCase().includes(term) ||
         team.city.toLowerCase().includes(term) ||
         (team.captainName ?? "").toLowerCase().includes(term) ||
-        (team.tournamentName ?? "").toLowerCase().includes(term),
-    );
-  }, [teams, query]);
+        (team.tournamentName ?? "").toLowerCase().includes(term)
+      );
+    });
+  }, [teams, query, tournamentFilter]);
 
   const squadCount = (teamId: string) => players.filter((player) => player.teamId === teamId).length;
   const captainPlayer = useMemo(
@@ -272,17 +279,34 @@ export function AdminTeamsPage() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-ink-soft">
-          <span className="tabular-nums font-semibold text-ink">{teams.length}</span> teams registered
+          <span className="tabular-nums font-semibold text-ink">{visible.length}</span>{" "}
+          {tournamentFilter === "all" && !query.trim() ? "teams registered" : "teams shown"}
         </p>
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search team, city, tournament or captain"
-            className={adminSearchClass}
-          />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <select
+            value={tournamentFilter}
+            onChange={(event) => setTournamentFilter(event.target.value)}
+            className={adminSelectPillClass}
+            aria-label="Filter teams by tournament"
+          >
+            <option value="all">All tournaments</option>
+            <option value="unassigned">Unassigned teams</option>
+            {tournaments.map((tournament) => (
+              <option key={tournament.id} value={tournament.id}>
+                {tournament.name}
+              </option>
+            ))}
+          </select>
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search team, city, tournament or captain"
+              className={adminSearchClass}
+            />
+          </div>
         </div>
       </div>
 
@@ -295,7 +319,7 @@ export function AdminTeamsPage() {
         ) : visible.length === 0 ? (
           <div className="p-12 text-center">
             <p className="font-display text-xl font-bold text-ink">No teams found</p>
-            <p className="mt-1.5 text-sm text-ink-soft">Try a different search or add a new team.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">Try a different tournament, search or add a new team.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

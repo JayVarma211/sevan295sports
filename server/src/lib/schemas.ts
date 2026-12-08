@@ -234,6 +234,7 @@ export const matchUpdateSchema = z.object({
 const newsBase = z.object({
   title: z.string().min(4).max(180),
   category: z.string().min(2).max(60).default("News"),
+  tournamentId: z.string().max(60).nullish(),
   excerpt: z.string().max(400).optional(),
   body: z.string().max(20000).optional(),
   imageUrl: z.string().max(600000).optional(),

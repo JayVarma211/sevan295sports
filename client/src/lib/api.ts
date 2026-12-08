@@ -257,8 +257,11 @@ export type Player = {
   emergencyContactNumber?: string | null;
   mcaRegistered?: boolean;
   photoUrl?: string | null;
+  avatarUrl?: string | null;
   teamId?: string | null;
   teamName?: string | null;
+  tournamentId?: string | null;
+  tournamentName?: string | null;
 };
 
 export type PlayerInput = {
@@ -390,6 +393,7 @@ export type NewsItem = {
   title: string;
   slug: string;
   category: string;
+  tournamentId: string | null;
   excerpt: string | null;
   body: string | null;
   imageUrl: string | null;
@@ -775,13 +779,31 @@ export const api = {
 
   createNews: (
     token: string,
-    input: { title: string; category: string; excerpt?: string; body?: string; imageUrl?: string; published?: boolean; publishedAt?: string },
+    input: {
+      title: string;
+      category: string;
+      tournamentId?: string | null;
+      excerpt?: string;
+      body?: string;
+      imageUrl?: string;
+      published?: boolean;
+      publishedAt?: string;
+    },
   ) => request<NewsItem>("/api/news", { method: "POST", body: input, token }),
 
   updateNews: (
     token: string,
     id: string,
-    input: { title?: string; category?: string; excerpt?: string; body?: string; imageUrl?: string; published?: boolean; publishedAt?: string },
+    input: {
+      title?: string;
+      category?: string;
+      tournamentId?: string | null;
+      excerpt?: string;
+      body?: string;
+      imageUrl?: string;
+      published?: boolean;
+      publishedAt?: string;
+    },
   ) => request<NewsItem>(`/api/news/${id}`, { method: "PATCH", body: input, token }),
 
   deleteNews: (token: string, id: string) =>

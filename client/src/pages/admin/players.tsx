@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, Download, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Download, Eye, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 
 import {
   AdminModal,
@@ -14,7 +14,7 @@ import {
 import { buttonStyles } from "@/components/ui/button";
 import { api, type Player, type PlayerInput, type Team } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { initials } from "@/lib/format";
+import { formatDate, initials } from "@/lib/format";
 import { resizeImageFile } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
@@ -94,6 +94,7 @@ export function AdminPlayersPage() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"registered" | "captains">("registered");
   const [modalOpen, setModalOpen] = useState(false);
+  const [inspecting, setInspecting] = useState<Player | null>(null);
   const [editing, setEditing] = useState<Player | null>(null);
   const [form, setForm] = useState<PlayerForm>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
@@ -133,7 +134,8 @@ export function AdminPlayersPage() {
         player.name.toLowerCase().includes(term) ||
         (player.email ?? "").toLowerCase().includes(term) ||
         (player.phone ?? "").toLowerCase().includes(term) ||
-        (player.teamName ?? "").toLowerCase().includes(term),
+        (player.teamName ?? "").toLowerCase().includes(term) ||
+        (player.tournamentName ?? "").toLowerCase().includes(term),
     );
   }, [captains, players, query, tab]);
 
@@ -246,7 +248,7 @@ export function AdminPlayersPage() {
       [
         "Full Name",
         "Email",
-        "CricHeroes Regis No.",
+        "Mobile",
         "Date of Birth",
         "Blood Group",
         "Instagram",
@@ -337,13 +339,13 @@ export function AdminPlayersPage() {
             </button>
           ))}
         </div>
-        <div className="relative w-full lg:w-72">
+        <div className="relative w-full lg:w-80">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name, email or team"
+            placeholder="Search name, email or mobile"
             className={adminSearchClass}
           />
         </div>
@@ -362,75 +364,156 @@ export function AdminPlayersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm md:min-w-[820px]">
+            <table className="w-full text-left text-sm md:min-w-[680px]">
               <thead className={adminTableHeadClass}>
                 <tr>
                   <th className="px-5 py-3.5">Player</th>
-                  <th className="px-3 py-3.5">Team</th>
-                  <th className="px-3 py-3.5">Playing style</th>
-                  <th className="hidden px-3 py-3.5 md:table-cell">Jersey</th>
-                  <th className="hidden px-3 py-3.5 lg:table-cell">CricHeroes No.</th>
-                  <th className="px-3 py-3.5">MCA</th>
+                  <th className="px-3 py-3.5">Mobile</th>
+                  <th className="px-3 py-3.5">Tournament</th>
                   {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {visible.map((player) => (
-                  <tr key={player.id} className="transition-colors hover:bg-surface/65">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        {player.photoUrl ? (
-                          <img src={player.photoUrl} alt={player.name} className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
-                        ) : (
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-accent">
-                            {initials(player.name)}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 font-semibold text-ink">
-                            {player.name}
-                            {isCaptain(player) ? (
-                              <span className="rounded-md border border-ink/15 bg-accent/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink">
-                                Captain
-                              </span>
-                            ) : null}
-                          </p>
-                          <p className="truncate text-xs text-ink-soft">{player.email ?? "No email"}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5 text-ink-soft">{player.teamName ?? "—"}</td>
-                    <td className="px-3 py-3.5">
-                      <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", roleTone(player.role))}>
-                        {styleLabel(player.role)}
-                      </span>
-                    </td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft md:table-cell">{player.jerseyNumber ?? "—"}</td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft lg:table-cell">{player.phone ?? "—"}</td>
-                    <td className="px-3 py-3.5">
-                      <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", player.mcaRegistered ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-line bg-surface text-ink-soft")}>
-                        {player.mcaRegistered ? "Yes" : "No"}
-                      </span>
-                    </td>
-                    {canManage ? (
+                {visible.map((player) => {
+                  const avatar = player.photoUrl || player.avatarUrl;
+                  return (
+                    <tr key={player.id} className="transition-colors hover:bg-surface/65">
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1">
-                          <button type="button" onClick={() => openEdit(player)} aria-label={`Edit ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button type="button" onClick={() => void handleDelete(player)} aria-label={`Delete ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                        <div className="flex items-center gap-3">
+                          {avatar ? (
+                            <img src={avatar} alt={player.name} className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
+                          ) : (
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-accent">
+                              {initials(player.name)}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-1.5 font-semibold text-ink">
+                              {player.name}
+                              {isCaptain(player) ? (
+                                <span className="rounded-md border border-ink/15 bg-accent/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink">
+                                  Captain
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="truncate text-xs text-ink-soft">{player.email ?? "No email"}</p>
+                          </div>
                         </div>
                       </td>
-                    ) : null}
-                  </tr>
-                ))}
+                      <td className="tabular-nums px-3 py-3.5 text-ink-soft">{player.phone ?? "—"}</td>
+                      <td className="px-3 py-3.5 text-ink-soft">{player.tournamentName ?? "—"}</td>
+                      {canManage ? (
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setInspecting(player)}
+                              aria-label={`Inspect ${player.name}`}
+                              className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                            <button type="button" onClick={() => openEdit(player)} aria-label={`Edit ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button type="button" onClick={() => void handleDelete(player)} aria-label={`Delete ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      <AdminModal
+        open={Boolean(inspecting)}
+        title="Player profile"
+        description="Full player details, contact information and kit preferences."
+        onClose={() => setInspecting(null)}
+        size="lg"
+      >
+        {inspecting ? (
+          <div className="space-y-5">
+            <div className="flex items-center gap-4 rounded-2xl bg-ink p-4 text-white sm:p-5">
+              {inspecting.photoUrl || inspecting.avatarUrl ? (
+                <img
+                  src={inspecting.photoUrl || inspecting.avatarUrl || ""}
+                  alt={inspecting.name}
+                  className="h-16 w-16 shrink-0 rounded-2xl border border-white/15 object-cover"
+                />
+              ) : (
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-ink">
+                  {initials(inspecting.name)}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-display text-2xl font-bold">{inspecting.name}</p>
+                <p className="truncate text-sm text-white/65">{inspecting.email ?? "No email"}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className={cn("rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider", roleTone(inspecting.role))}>
+                    {styleLabel(inspecting.role)}
+                  </span>
+                  {isCaptain(inspecting) ? (
+                    <span className="rounded-md border border-accent/40 bg-accent/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+                      Captain
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ["Mobile", inspecting.phone ?? "—"],
+                ["Tournament", inspecting.tournamentName ?? "—"],
+                ["Team", inspecting.teamName ?? "—"],
+                ["Date of birth", inspecting.dateOfBirth ? formatDate(inspecting.dateOfBirth) : "—"],
+                ["Blood group", inspecting.bloodGroup ?? "—"],
+                ["Jersey number", inspecting.jerseyNumber ?? "—"],
+                ["Name on jersey", inspecting.jerseyName ?? "—"],
+                ["Sleeve type", inspecting.sleeveType ?? "—"],
+                ["T-shirt size", inspecting.tshirtSize ?? "—"],
+                ["Track pant size", inspecting.trackPantSize ?? "—"],
+                ["Instagram", inspecting.instagram ?? "—"],
+                ["Emergency contact", inspecting.emergencyContactName ?? "—"],
+                ["Emergency number", inspecting.emergencyContactNumber ?? "—"],
+                ["MCA registered", inspecting.mcaRegistered ? "Yes" : "No"],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-line bg-surface p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">{label}</p>
+                  <p className="mt-1 break-words text-sm font-semibold text-ink">{value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+              <button type="button" onClick={() => setInspecting(null)} className={buttonStyles({ variant: "outline", size: "md" })}>
+                Close
+              </button>
+              {canManage ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = inspecting;
+                    setInspecting(null);
+                    if (current) openEdit(current);
+                  }}
+                  className={buttonStyles({ size: "md" })}
+                >
+                  <Pencil className="h-4 w-4" />
+                  Edit profile
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </AdminModal>
 
       <AdminModal
         open={modalOpen}
@@ -457,8 +540,8 @@ export function AdminPlayersPage() {
               <input id="pl-email" type="email" value={form.email} onChange={(event) => update("email", event.target.value)} placeholder="player@example.com" className={adminFieldClass} />
             </div>
             <div>
-              <label htmlFor="pl-phone" className={adminLabelClass}>CricHeroes Regis. No.</label>
-              <input id="pl-phone" type="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} placeholder="7045878466" className={adminFieldClass} />
+              <label htmlFor="pl-phone" className={adminLabelClass}>Mobile number</label>
+              <input id="pl-phone" type="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} placeholder="+91 98765 43210" className={adminFieldClass} />
             </div>
             <div>
               <label htmlFor="pl-dob" className={adminLabelClass}>Date of birth</label>
