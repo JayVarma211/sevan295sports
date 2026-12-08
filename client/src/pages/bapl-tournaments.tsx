@@ -205,6 +205,7 @@ export function BaplTournamentsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Find your division"
         title="Can't find the right tournament?"
         description="Tell us your format, city and squad level — we will connect you with the right division."
         primaryLabel="Contact us"

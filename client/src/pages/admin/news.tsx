@@ -24,7 +24,6 @@ type NewsForm = {
   title: string;
   category: string;
   tournamentId: string;
-  excerpt: string;
   body: string;
   imageUrl: string;
   published: boolean;
@@ -46,7 +45,6 @@ const emptyNews: NewsForm = {
   title: "",
   category: "Tournament",
   tournamentId: "",
-  excerpt: "",
   body: "",
   imageUrl: "",
   published: true,
@@ -132,7 +130,6 @@ export function AdminNewsPage() {
       title: item.title,
       category: item.category,
       tournamentId: item.tournamentId ?? "",
-      excerpt: item.excerpt ?? "",
       body: item.body ?? "",
       imageUrl: item.imageUrl ?? "",
       published: item.published,
@@ -172,7 +169,6 @@ export function AdminNewsPage() {
       title: newsForm.title.trim(),
       category: newsForm.category.trim() || "News",
       tournamentId: newsForm.tournamentId || null,
-      excerpt: newsForm.excerpt.trim() || undefined,
       body: newsForm.body.trim() || undefined,
       imageUrl: newsForm.imageUrl || undefined,
       published: newsForm.published,
@@ -341,7 +337,7 @@ export function AdminNewsPage() {
                       >
                         <td className="px-5 py-3.5">
                           <p className="font-semibold text-ink">{item.title}</p>
-                          <p className="line-clamp-1 text-xs text-ink-soft">{item.excerpt ?? "—"}</p>
+                          <p className="line-clamp-1 text-xs text-ink-soft">{item.body ?? "—"}</p>
                         </td>
                         <td className="px-3 py-3.5">
                           <span className="rounded-md bg-accent/25 px-2.5 py-1 text-[11px] font-semibold text-ink ring-1 ring-accent/50">
@@ -555,18 +551,6 @@ export function AdminNewsPage() {
               value={newsForm.publishedAt}
               onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })}
               className={adminFieldClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="news-excerpt" className={adminLabelClass}>
-              Excerpt
-            </label>
-            <textarea
-              id="news-excerpt"
-              rows={2}
-              value={newsForm.excerpt}
-              onChange={(event) => setNewsForm({ ...newsForm, excerpt: event.target.value })}
-              className={adminTextareaClass}
             />
           </div>
           <div>

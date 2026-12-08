@@ -56,7 +56,11 @@ export function ServicesPage() {
         <Container>
           <SectionHeading
             eyebrow="Service lines"
-            title="Built around how cricket actually runs"
+            title={
+              <>
+                Built around how cricket <span className="text-flame-700">actually runs</span>
+              </>
+            }
             description="Choose a single discipline or hand over the entire season — officiating, grounds, production and broadcast. Our Donate Your Gear programme turns unused kit into opportunity."
           />
 
@@ -181,6 +185,7 @@ export function ServicesPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Plan your season"
         title="Need a custom tournament plan?"
         description="Mix and match services, plan a tour or ask our operations desk to run your entire season end to end."
         primaryLabel="Contact our team"

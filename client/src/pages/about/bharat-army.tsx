@@ -294,6 +294,7 @@ export function BharatArmyPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Join the club"
         title="Join the Bharat Army Family"
         description="Enquire for annual membership and step back onto the turf for competitive weekend leather-ball cricket."
         primaryLabel="Enquire for Membership"

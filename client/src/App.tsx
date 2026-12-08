@@ -19,6 +19,7 @@ import { AdminMatchesPage } from "@/pages/admin/matches";
 import { AdminNewsPage } from "@/pages/admin/news";
 import { AdminPlayersPage } from "@/pages/admin/players";
 import { AdminRegistrationsPage } from "@/pages/admin/registrations";
+import { AdminSettingsPage } from "@/pages/admin/settings";
 import { AdminTeamsPage } from "@/pages/admin/teams";
 import { AdminTournamentsPage } from "@/pages/admin/tournaments";
 import { AdminUsersPage } from "@/pages/admin/users";
@@ -34,6 +35,7 @@ import { EventDetailPage } from "@/pages/event-detail";
 import { HomePage } from "@/pages/home";
 import { ImagesPage } from "@/pages/images";
 import { LeagueDetailPage } from "@/pages/league-detail";
+import { PrivacyPolicyPage, TermsOfServicePage } from "@/pages/legal";
 import { LoginPage } from "@/pages/login";
 import { NewsPage } from "@/pages/news";
 import { NewsDetailPage } from "@/pages/news-detail";
@@ -70,6 +72,7 @@ export default function App() {
         <Route path="news" element={<AdminNewsPage />} />
         <Route path="inquiries" element={<AdminInquiriesPage />} />
         <Route path="users" element={<AdminUsersPage />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
         <Route path="audit" element={<AdminAuditPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
@@ -103,6 +106,8 @@ export default function App() {
         <Route path="images" element={<ImagesPage />} />
         <Route path="events/:slug" element={<EventDetailPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="terms-of-service" element={<TermsOfServicePage />} />
         <Route path="verify/:userId" element={<VerifyIdPage />} />
 
         <Route path="login" element={<LoginPage />} />

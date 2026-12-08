@@ -44,7 +44,12 @@ export function BusinessVerticalsPage() {
             <div className="lg:col-span-7">
               <SectionHeading
                 eyebrow="Our Business Verticals"
-                title="Integrated solutions in sport, technology, broadcast and events."
+                title={
+                  <>
+                    Integrated solutions in sport, technology,{" "}
+                    <span className="text-flame-700">broadcast and events.</span>
+                  </>
+                }
                 description="At Acticos Sports & Events, we operate across four specialised business verticals, delivering integrated solutions in sports, technology, broadcasting and event management. Each vertical is designed to provide professional, innovative and end-to-end services that enhance experiences for corporates, brands, sports organisations and sporting communities."
               />
             </div>
@@ -92,6 +97,7 @@ export function BusinessVerticalsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="One group, four teams"
         title="Not sure which vertical you need?"
         description="Tell us what you are planning and we will point you to the right team — or build a combined plan across the group."
         primaryLabel="Start a conversation"

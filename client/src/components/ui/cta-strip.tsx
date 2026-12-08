@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/container";
 import { Reveal } from "@/motion";
 
 export function CtaStrip({
+  eyebrow = "Next step",
   title,
   description,
   primaryLabel = "Get in touch",
@@ -13,6 +14,7 @@ export function CtaStrip({
   secondaryLabel,
   secondaryTo,
 }: {
+  eyebrow?: string;
   title: string;
   description: string;
   primaryLabel?: string;
@@ -26,7 +28,10 @@ export function CtaStrip({
         <Reveal>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/70">Get started</p>
+              <p className="inline-flex items-center gap-2 text-[13px] font-semibold tracking-[-0.01em] text-ink/75">
+                <span aria-hidden className="inline-block h-[2px] w-4 rounded-full bg-ink" />
+                {eyebrow}
+              </p>
               <h2 className="mt-2 font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[38px]">
                 {title}
               </h2>

@@ -462,6 +462,12 @@ export const mediaImages = pgTable("media_images", {
   createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
 });
 
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
+});
+
 export const events = pgTable(
   "events",
   {

@@ -1,6 +1,9 @@
-const DEFAULT_API = import.meta.env.PROD ? "" : "http://localhost:8790";
+const CURRENT_PRODUCTION_API = "https://sevan295sports.vercel.app";
+const configuredApi = import.meta.env.VITE_API_URL?.trim();
+const isLegacyApi = Boolean(configuredApi && /digitalmrk990|workers\.dev/i.test(configuredApi));
+const DEFAULT_API = import.meta.env.PROD ? CURRENT_PRODUCTION_API : "http://localhost:8790";
 
-export const API_BASE = (import.meta.env.VITE_API_URL ?? DEFAULT_API).replace(/\/+$/, "");
+export const API_BASE = (configuredApi && !isLegacyApi ? configuredApi : DEFAULT_API).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -13,7 +16,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string | null;
 };
@@ -58,6 +61,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      cache: "no-store",
     });
     if (isHealthCheck) apiReachableUntil = Date.now() + API_RECHECK_MS;
   } catch {
@@ -451,6 +455,13 @@ export type MediaImage = {
   createdAt: string;
 };
 
+export type FooterSettings = {
+  email: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2: string;
+};
+
 export type AdminStats = {
   players: number;
   teams: number;
@@ -816,6 +827,11 @@ export const api = {
 
   deleteMedia: (token: string, id: string) =>
     request<{ id: string }>(`/api/media/${id}`, { method: "DELETE", token }),
+
+  footerSettings: () => request<FooterSettings>("/api/settings/footer"),
+
+  updateFooterSettings: (token: string, input: FooterSettings) =>
+    request<FooterSettings>("/api/settings/footer", { method: "PUT", body: input, token }),
 
   fees: (token: string, params: { tournamentId?: string; status?: string } = {}) =>
     request<TournamentFee[]>(`/api/fees${queryString(params)}`, { token }),

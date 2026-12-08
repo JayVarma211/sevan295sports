@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Camera, ImagePlus, Loader2, X } from "lucide-react";
+import { ArrowRight, Camera, Download, ImagePlus, Loader2, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PageHero } from "@/components/layout/page-hero";
@@ -11,6 +11,26 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { api, type MediaImage } from "@/lib/api";
 import { editorialCricketImage } from "@/lib/tournament-images";
 import { EASE_EDITORIAL, StaggerGroup, StaggerItem } from "@/motion";
+
+async function downloadImage(url: string, name: string) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Download failed");
+    const blob = await response.blob();
+    const extension = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+    const fileName = `${name.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || "acticos-image"}.${extension}`;
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  } catch {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
 
 export function ImagesPage() {
   const [images, setImages] = useState<MediaImage[]>([]);
@@ -67,7 +87,11 @@ export function ImagesPage() {
         <Container>
           <SectionHeading
             eyebrow="From the ground"
-            title="Moments from every event"
+            title={
+              <>
+                Glimpses from <span className="text-flame-700">every moment</span>
+              </>
+            }
             description="A running gallery of tournament days, corporate events, community activities and the people who make them happen."
           />
 
@@ -95,24 +119,35 @@ export function ImagesPage() {
             <StaggerGroup className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {images.map((image) => (
                 <StaggerItem key={image.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(image)}
-                    className="group block w-full overflow-hidden rounded-2xl border border-line bg-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-ink/40 hover:shadow-[0_22px_45px_-30px_rgba(10,10,10,0.32)]"
-                  >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink">
-                      <img
-                        src={image.url}
-                        alt={image.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between gap-3 px-5 py-4">
-                      <p className="truncate text-sm font-semibold text-ink">{image.name}</p>
-                      <ImagePlus className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:text-ink" />
-                    </div>
-                  </button>
+                  <div className="group relative">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(image)}
+                      className="block w-full overflow-hidden rounded-2xl border border-line bg-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-ink/40 hover:shadow-[0_22px_45px_-30px_rgba(10,10,10,0.32)]"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink">
+                        <img
+                          src={image.url}
+                          alt={image.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-3 px-5 py-4">
+                        <p className="truncate text-sm font-semibold text-ink">{image.name}</p>
+                        <ImagePlus className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:text-ink" />
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void downloadImage(image.url, image.name)}
+                      aria-label={`Download ${image.name}`}
+                      className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-ink/80 px-3 text-[11px] font-semibold text-white backdrop-blur transition hover:bg-ink"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </button>
+                  </div>
                 </StaggerItem>
               ))}
             </StaggerGroup>
@@ -150,13 +185,24 @@ export function ImagesPage() {
                 <X className="h-4 w-4" />
               </button>
               <img src={selected.url} alt={selected.name} className="max-h-[78vh] w-full object-contain" />
-              <p className="border-t border-white/10 px-5 py-4 text-sm font-semibold text-white">{selected.name}</p>
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
+                <p className="min-w-0 truncate text-sm font-semibold text-white">{selected.name}</p>
+                <button
+                  type="button"
+                  onClick={() => void downloadImage(selected.url, selected.name)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-ink transition hover:bg-accent-dark"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
       <CtaStrip
+        eyebrow="Capture the day"
         title="Planning something worth photographing?"
         description="Leagues, tours, corporate festivals or a community day — tell us what is coming and we will help you stage it."
         primaryLabel="Start a conversation"

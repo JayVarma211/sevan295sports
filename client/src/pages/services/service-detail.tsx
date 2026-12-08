@@ -377,6 +377,7 @@ export function ServiceDetailPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Start a brief"
         title={
           service.slug === "donate-your-gear"
             ? "Ready to give your gear a second innings?"

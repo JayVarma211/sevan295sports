@@ -136,6 +136,7 @@ export function TournamentsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Tournament operations"
         title="Want your tournament managed end to end?"
         description="Run your open club or corporate competition with structured fixtures, curated turf grounds, and certified officials."
         primaryLabel="Talk to our team"

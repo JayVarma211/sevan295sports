@@ -277,6 +277,7 @@ export function LeagueDetailPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Join the league"
         title={`Ready for ${league.code}?`}
         description="Tell us your team, city and preferred format — we will help you find the right league."
         primaryLabel="Register interest"

@@ -101,6 +101,16 @@ const routes: Record<string, RouteEntry> = {
     title: "Contact Us",
     description: "Contact ACTICOS Sports and Events for tournament registration, corporate cricket events and partnerships.",
   },
+  "/privacy-policy": {
+    title: "Privacy Policy",
+    description:
+      "How Acticos Sports and Events collects, uses, shares and protects personal information across its website and events.",
+  },
+  "/terms-of-service": {
+    title: "Terms of Service",
+    description:
+      "The terms that apply when you use the Acticos Sports and Events website, register a team or take part in an event.",
+  },
   "/login": {
     title: "Login",
     description: "Login to your ACTICOS Sports and Events account to manage your team, profile and tournaments.",

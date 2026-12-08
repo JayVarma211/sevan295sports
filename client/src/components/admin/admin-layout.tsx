@@ -13,6 +13,7 @@ import {
   Minimize,
   Newspaper,
   ScrollText,
+  Settings,
   ShieldCheck,
   Trophy,
   UserRound,
@@ -68,6 +69,12 @@ const navGroups: AdminNavGroup[] = [
     label: "System",
     items: [
       { label: "Users & Roles", to: "/admin/users", icon: ShieldCheck, roles: ["super_admin"] },
+      {
+        label: "Site Settings",
+        to: "/admin/settings",
+        icon: Settings,
+        roles: ["super_admin", "tournament_admin"],
+      },
       { label: "Audit Logs", to: "/admin/audit", icon: ScrollText, roles: ["super_admin"] },
     ],
   },

@@ -285,6 +285,7 @@ export function BaplPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Partner with BAPL"
         title="Want to host a BAPL leg?"
         description="Grounds, academies and clubs can partner with us to bring a BAPL tournament to their city."
         primaryLabel="Partner with us"

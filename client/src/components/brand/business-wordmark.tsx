@@ -1,16 +1,19 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Renders an Acti* business vertical wordmark: "Acti" in lime green and the
- * suffix (CAST, SCORE, EVENTS, SPORTS) in black on light surfaces.
+ * Renders an Acti* business vertical wordmark: "Acti" in ink and the suffix
+ * (CAST, SCORE, EVENTS, SPORTS) in lime green. Pass prefixClassName="text-white"
+ * on dark surfaces.
  */
 export function BusinessWordmark({
   name,
   className,
+  prefixClassName,
   suffixClassName,
 }: {
   name: string;
   className?: string;
+  prefixClassName?: string;
   suffixClassName?: string;
 }) {
   const suffix = name.startsWith("Acti") ? name.slice(4) : name;
@@ -18,8 +21,8 @@ export function BusinessWordmark({
 
   return (
     <span className={cn("font-display font-extrabold tracking-[-0.02em]", className)}>
-      <span className="text-flame-600">{prefix}</span>
-      <span className={cn("text-ink", suffixClassName)}>{suffix}</span>
+      <span className={cn("text-ink", prefixClassName)}>{prefix}</span>
+      <span className={cn("text-flame-600", suffixClassName)}>{suffix}</span>
     </span>
   );
 }

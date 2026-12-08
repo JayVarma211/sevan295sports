@@ -410,6 +410,7 @@ export function SportEventsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Host with us"
         title="Ready to host your next sporting event?"
         description="Share your format, squad size and preferred dates — our team will build the plan, the operations and the experience around it."
         primaryLabel="Plan your event"

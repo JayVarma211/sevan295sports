@@ -290,5 +290,12 @@ export const mediaCreateSchema = z.object({
   category: z.string().min(1).max(40).default("general"),
 });
 
+export const footerSettingsSchema = z.object({
+  email: z.string().email().max(160),
+  phone: z.string().min(5).max(40),
+  addressLine1: z.string().min(1).max(200),
+  addressLine2: z.string().max(200).default(""),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

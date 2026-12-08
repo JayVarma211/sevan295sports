@@ -113,7 +113,11 @@ export function AboutPage() {
           <div className="lg:col-span-7">
             <SectionHeading
               eyebrow="About Us"
-              title="Cricket-first. Professionally delivered."
+              title={
+                <>
+                  Cricket-first. <span className="text-flame-700">Professionally delivered.</span>
+                </>
+              }
               description="We specialise in creating exceptional sporting experiences through strategic planning, professional execution and innovative event management."
             />
             <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
@@ -148,8 +152,8 @@ export function AboutPage() {
           <Reveal className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
               <img
-                src={editorialCricketImage(0)}
-                alt="Acticos cricket tournament under floodlights"
+                src="/images/editorial/premium-cricket-tournament.jpg"
+                alt="Batter playing a shot in a premium Acticos cricket tournament"
                 loading="lazy"
                 className="aspect-[4/5] w-full object-cover"
               />
@@ -326,6 +330,7 @@ export function AboutPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Host with Acticos"
         title="Want to host a tournament with us?"
         description="Corporate leagues, maidan cups or destination tours — tell us what you have in mind and we will build the plan."
         primaryLabel="Start a conversation"

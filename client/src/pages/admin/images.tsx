@@ -284,8 +284,8 @@ export function AdminImagesPage() {
             </div>
           </div>
           {url ? (
-            <div className="overflow-hidden rounded-xl border border-line">
-              <img src={url} alt="Preview" className="h-40 w-full object-cover" />
+            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+              <img src={url} alt="Preview" className="max-h-64 w-full object-contain" />
             </div>
           ) : null}
           <div className="flex items-center justify-end gap-3 border-t border-line pt-4">

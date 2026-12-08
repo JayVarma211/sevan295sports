@@ -122,6 +122,7 @@ export function CareersPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Join the team"
         title="No perfect role listed?"
         description="Tell us what you do best. We are always glad to meet people who love sport and crisp execution."
         primaryLabel="Send your profile"

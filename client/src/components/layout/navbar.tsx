@@ -92,14 +92,59 @@ const tailLinks: NavItem[] = [
 ];
 
 function DesktopNavGroup({ group }: { group: NavGroup }) {
+  const [open, setOpen] = useState(false);
   const [expandedChild, setExpandedChild] = useState<string | null>(null);
   const location = useLocation();
   const isActive = location.pathname === group.to || location.pathname.startsWith(`${group.to}/`);
 
+  const close = () => {
+    setOpen(false);
+    setExpandedChild(null);
+  };
+
+  useEffect(() => {
+    close();
+    // Close when the route changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = () => close();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && !document.getElementById(`nav-group-${group.label}`)?.contains(target)) close();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, group.label]);
+
   return (
-    <div className="group relative">
+    <div
+      id={`nav-group-${group.label}`}
+      className="group relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={close}
+      onFocus={() => setOpen(true)}
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (!next || !event.currentTarget.contains(next)) close();
+      }}
+    >
       <NavLink
         to={group.to}
+        aria-expanded={open}
+        onClick={close}
         className={cn(
           "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-2 text-[13px] font-semibold tracking-[-0.01em] transition-colors xl:px-3 xl:text-[14px]",
           isActive ? "text-ink" : "text-ink-soft hover:text-ink",
@@ -113,10 +158,15 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
           />
         ) : null}
         <span>{group.label}</span>
-        <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
+        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} />
       </NavLink>
 
-      <div className="invisible absolute left-0 top-full z-50 w-72 translate-y-1 pt-2 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+      <div
+        className={cn(
+          "absolute left-0 top-full z-50 w-72 pt-2 transition-all duration-200 ease-out",
+          open ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0",
+        )}
+      >
         <div className="divide-y divide-line rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-24px_rgba(10,10,10,0.2)]">
           {group.items.map((item) => {
             const hasChildren = Boolean(item.children?.length);
@@ -127,6 +177,7 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                 <Link
                   key={item.label}
                   to={item.to}
+                  onClick={close}
                   className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-ink transition hover:bg-surface"
                 >
                   <span className="min-w-0">
@@ -156,22 +207,24 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                 <Link
                   to={item.to}
                   aria-expanded={isExpanded}
+                  onClick={close}
                   className={cn(
                     "flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-left text-[13px] font-medium transition",
                     isExpanded ? "bg-surface text-ink" : "text-ink hover:bg-surface",
                   )}
                 >
-                  <span className="min-w-0 flex-1">{item.label}</span>
+                  <span className="min-w-0 flex-1 text-flame-800">{item.label}</span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 -rotate-90 text-ink-soft" />
                 </Link>
 
                 {isExpanded ? (
-                  <div className="absolute left-full top-0 z-50 pl-1.5">
-                    <div className="w-72 divide-y divide-line rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-24px_rgba(10,10,10,0.22)]">
+                  <div className="absolute right-full top-0 z-50 pr-1.5 xl:left-full xl:right-auto xl:pl-1.5 xl:pr-0">
+                    <div className="w-72 divide-y divide-line rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-24px_rgba(10,10,10,0.22)] xl:w-80">
                       {item.children?.map((child) => (
                         <Link
                           key={child.label}
                           to={child.to}
+                          onClick={close}
                           className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-[13px] text-ink transition hover:bg-surface"
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
@@ -190,7 +243,9 @@ function DesktopNavGroup({ group }: { group: NavGroup }) {
                               </span>
                             )}
                             <span className="min-w-0">
-                              <span className="block truncate text-[13px] font-semibold text-ink">{child.label}</span>
+                              <span className="block break-words text-[13px] font-semibold leading-snug text-ink">
+                                {child.label}
+                              </span>
                               {child.description ? (
                                 <span className="block truncate text-[11px] text-ink-soft">{child.description}</span>
                               ) : null}

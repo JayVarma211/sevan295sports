@@ -21,19 +21,19 @@ type CapabilityPillar = {
 const pillars: CapabilityPillar[] = [
   {
     number: "01",
-    title: "World-class cricket tournaments",
+    title: "Premium cricket tournament",
     description: "Professionally managed open, corporate and community tournaments with structured formats and fixtures.",
-    image: EDITORIAL_PHOTOS.tournamentPlanning,
-    imageAlt: "Cricket players competing on a curated turf pitch during a daytime tournament",
+    image: "/images/editorial/premium-cricket-tournament.jpg",
+    imageAlt: "Premium cricket tournament in progress on a curated turf ground",
     icon: Trophy,
     to: "/tournaments",
   },
   {
     number: "02",
-    title: "Corporate cricket leagues",
+    title: "Corporate sports tournament",
     description: "Turnkey corporate sporting events built for engagement, hospitality and team spirit.",
-    image: EDITORIAL_PHOTOS.corporateCricket,
-    imageAlt: "Corporate cricket team huddle in matching jerseys prior to match start",
+    image: "/images/editorial/corporate-leagues.jpg",
+    imageAlt: "Corporate cricket league teams huddled together before a match",
     icon: Building2,
     to: "/services/corporate-sports-events",
   },
@@ -50,8 +50,8 @@ const pillars: CapabilityPillar[] = [
     number: "04",
     title: "Broadcast, digital & sports tech",
     description: "In-house production, digital marketing and technology that extend every event.",
-    image: EDITORIAL_PHOTOS.heroStadium,
-    imageAlt: "Floodlit cricket stadium prepared for a professionally produced match",
+    image: "/images/editorial/broadcast-digital.jpg",
+    imageAlt: "Floodlit cricket stadium prepared for live broadcast production",
     icon: RadioTower,
     to: "/business-verticals",
   },
@@ -68,7 +68,11 @@ export function WhatWeDo() {
           <div className="lg:col-span-7">
             <SectionHeading
               eyebrow="What We Do"
-              title="Precision Planning. Memorable Execution."
+              title={
+                <>
+                  Precision Planning. <span className="text-flame-700">Memorable Execution.</span>
+                </>
+              }
               className="mb-0"
             />
           </div>

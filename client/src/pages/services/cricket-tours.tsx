@@ -106,6 +106,7 @@ export function CricketToursPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Choose your tour"
         title="Need help choosing a tour?"
         description="Share your squad size, preferred months and budget — we will suggest the right destination and build the full itinerary."
         primaryLabel="Talk to our team"

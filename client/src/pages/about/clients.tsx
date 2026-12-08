@@ -30,7 +30,11 @@ export function ClientsPage() {
         <Container>
           <SectionHeading
             eyebrow="Trusted by"
-            title="Brands that play with us"
+            title={
+              <>
+                Brands that <span className="text-flame-700">play with us</span>
+              </>
+            }
             description="We have successfully conducted numerous sporting events and employee engagement activities for leading corporates and organisations, creating memorable experiences and fostering teamwork through sports and events."
           />
 
@@ -93,6 +97,7 @@ export function ClientsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Play with us"
         title="Put your team on the field"
         description="Tell us your squad size, dates and city — we will build a corporate sports day your people will talk about for months."
         primaryLabel="Talk to our team"

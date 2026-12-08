@@ -1,8 +1,17 @@
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Logo } from "@/components/brand/logo";
 import { Container } from "@/components/ui/container";
+import { api, type FooterSettings } from "@/lib/api";
+
+const defaultFooter: FooterSettings = {
+  email: "acticossportsandevents@gmail.com",
+  phone: "+91 99303 44130",
+  addressLine1: "B-202, Raj Heights, MG Road, Vora Colony,",
+  addressLine2: "Kandivali West, Mumbai 400067",
+};
 
 const footerColumns = [
   {
@@ -44,6 +53,26 @@ const socials = [
 ];
 
 export function Footer() {
+  const [contact, setContact] = useState<FooterSettings>(defaultFooter);
+
+  useEffect(() => {
+    let active = true;
+    const loadFooter = () => {
+      api
+        .footerSettings()
+        .then((next) => {
+          if (active) setContact(next);
+        })
+        .catch(() => undefined);
+    };
+    loadFooter();
+    window.addEventListener("acticos:data-updated", loadFooter);
+    return () => {
+      active = false;
+      window.removeEventListener("acticos:data-updated", loadFooter);
+    };
+  }, []);
+
   return (
     <footer className="relative overflow-hidden border-t border-white/10 bg-ink text-white/75">
       <Container className="py-16 lg:py-20">
@@ -58,16 +87,20 @@ export function Footer() {
             </p>
 
             <div className="mt-6 space-y-2 text-sm text-white/75">
-              <a href="mailto:acticossportsandevents@gmail.com" className="block transition hover:text-accent">
-                acticossportsandevents@gmail.com
+              <a href={`mailto:${contact.email}`} className="block transition hover:text-accent">
+                {contact.email}
               </a>
-              <a href="tel:+919930344130" className="block transition hover:text-accent">
-                +91 99303 44130
+              <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="block transition hover:text-accent">
+                {contact.phone}
               </a>
               <p className="text-white/60 leading-relaxed">
-                B-202, Raj Heights, MG Road, Vora Colony,
-                <br />
-                Kandivali West, Mumbai 400067
+                {contact.addressLine1}
+                {contact.addressLine2 ? (
+                  <>
+                    <br />
+                    {contact.addressLine2}
+                  </>
+                ) : null}
               </p>
             </div>
 
@@ -113,11 +146,11 @@ export function Footer() {
         <Container className="flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
           <p>© {new Date().getFullYear()} ACTICOS Sports and Events. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <Link to="/about" className="transition hover:text-white">
+            <Link to="/privacy-policy" className="transition hover:text-white">
               Privacy Policy
             </Link>
             <span aria-hidden>·</span>
-            <Link to="/about" className="transition hover:text-white">
+            <Link to="/terms-of-service" className="transition hover:text-white">
               Terms &amp; Conditions
             </Link>
           </div>

@@ -34,6 +34,8 @@ const staticRoutes = [
   "/news",
   "/images",
   "/contact",
+  "/privacy-policy",
+  "/terms-of-service",
 ];
 
 async function fetchList(path) {

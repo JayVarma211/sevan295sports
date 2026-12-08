@@ -66,9 +66,9 @@ export function BusinessVerticalDetailPage() {
             {vertical.category}
           </p>
 
-          <h1 className="mt-3 text-[46px] leading-none sm:text-[64px]">
-            <BusinessWordmark name={vertical.name} suffixClassName="text-white" />
-          </h1>
+            <h1 className="mt-3 text-[46px] leading-none sm:text-[64px]">
+              <BusinessWordmark name={vertical.name} prefixClassName="text-white" />
+            </h1>
           <p className="mt-3 text-lg font-semibold text-white sm:text-xl">{vertical.tagline}</p>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">{vertical.summary}</p>
 
@@ -218,8 +218,9 @@ export function BusinessVerticalDetailPage() {
       ) : null}
 
       <CtaStrip
-        title={`Ready to work with ${vertical.name}?`}
-        description="Share what you are planning and the team will come back with a clear scope, timeline and quote."
+        eyebrow={vertical.ctaEyebrow}
+        title={vertical.ctaTitle}
+        description={vertical.ctaDescription}
         primaryLabel={vertical.ctaLabel}
         primaryTo={vertical.to}
         secondaryLabel="All verticals"

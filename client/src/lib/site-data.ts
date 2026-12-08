@@ -286,6 +286,9 @@ export type BusinessVertical = {
   image: string;
   imageAlt: string;
   ctaLabel: string;
+  ctaEyebrow: string;
+  ctaTitle: string;
+  ctaDescription: string;
   to: string;
 };
 
@@ -308,7 +311,11 @@ export const businessVerticals: BusinessVertical[] = [
     ],
     image: "/images/verticals/acticast.jpg",
     imageAlt: "ActiCAST multi-camera cricket broadcast production with live match coverage and on-air replay desk",
-    ctaLabel: "Plan a broadcast",
+    ctaLabel: "Scope my broadcast",
+    ctaEyebrow: "Broadcast brief",
+    ctaTitle: "Live Stream your Event with us TODAY.",
+    ctaDescription:
+      "Tell us the venue, dates and coverage you need. We will return with the camera plan, crew, graphics and streaming scope.",
     to: "/contact",
   },
   {
@@ -329,8 +336,12 @@ export const businessVerticals: BusinessVertical[] = [
     ],
     image: "/images/verticals/actiscore.jpg",
     imageAlt: "ActiSCORE cricket scoring app showing a live match score, commentary and statistics on a phone",
-    ctaLabel: "Explore the scoring app",
-    to: "/tournaments",
+    ctaLabel: "Set up live scoring",
+    ctaEyebrow: "Scoring setup",
+    ctaTitle: "Start Scoring with us TODAY for your matches.",
+    ctaDescription:
+      "Share the format, team count and match calendar. We will map the scoring workflow, scorecards and live statistics.",
+    to: "/contact",
   },
   {
     slug: "actievents",
@@ -350,8 +361,12 @@ export const businessVerticals: BusinessVertical[] = [
     ],
     image: "/images/verticals/actievents.jpg",
     imageAlt: "ActiEVENTS corporate conference stage and event production collage",
-    ctaLabel: "Plan an event",
-    to: "/services/corporate-sports-events",
+    ctaLabel: "Brief our events team",
+    ctaEyebrow: "Event brief",
+    ctaTitle: "Plan your Event End-to-End with us TODAY.",
+    ctaDescription:
+      "Share the occasion, venue, guest count and date. We will return with the concept, production plan and a clear budget.",
+    to: "/contact",
   },
   {
     slug: "actisports",
@@ -371,8 +386,12 @@ export const businessVerticals: BusinessVertical[] = [
     ],
     image: "/images/verticals/actisports.jpg",
     imageAlt: "ActiSPORTS collage of cricket, football and pickleball athletes, a trophy, and sports venues",
-    ctaLabel: "Plan a sports programme",
-    to: "/services",
+    ctaLabel: "Build my sports plan",
+    ctaEyebrow: "Sports mandate",
+    ctaTitle: "Plan your Company's Sports event with us TODAY.",
+    ctaDescription:
+      "Tell us the sport, cities and calendar. We will build the league structure, officiating plan and operating model.",
+    to: "/contact",
   },
 ];
 

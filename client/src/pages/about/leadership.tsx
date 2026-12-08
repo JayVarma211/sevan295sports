@@ -88,6 +88,7 @@ export function LeadershipPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Meet the team"
         title="Work with the team behind the game"
         description="Hosting a league, club cup or corporate tournament? Tell us what you are planning and our team will build the plan with you."
         primaryLabel="Contact us"

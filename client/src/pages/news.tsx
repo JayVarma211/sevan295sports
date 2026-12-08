@@ -10,9 +10,14 @@ import { CtaStrip } from "@/components/ui/cta-strip";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { EmptyState, SkeletonBlock } from "@/components/ui/states";
 import { api, type EventItem, type NewsItem } from "@/lib/api";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { Reveal, StaggerGroup, StaggerItem } from "@/motion";
+import { StaggerGroup, StaggerItem } from "@/motion";
+
+function isPlaceholderStory(item: NewsItem) {
+  const text = `${item.title} ${item.excerpt ?? ""} ${item.body ?? ""}`.toLowerCase();
+  return /\bdemo\b|lorem ipsum|juqelgf|placeholder news|test news|sample news/.test(text);
+}
 
 function EventCard({ event, index }: { event: EventItem; index: number }) {
   const [expanded, setExpanded] = useState(false);
@@ -89,7 +94,7 @@ export function NewsPage() {
       Promise.all([api.news().catch(() => []), api.events().catch(() => [])])
         .then(([nextNews, nextEvents]) => {
           if (!active) return;
-          setNews(nextNews);
+          setNews(nextNews.filter((item) => !isPlaceholderStory(item)));
           setEvents(nextEvents);
         })
         .finally(() => {
@@ -107,9 +112,6 @@ export function NewsPage() {
     };
   }, []);
 
-  const [featured, ...rest] = news;
-  const featuredText = (featured?.excerpt || featured?.body || "").trim();
-
   return (
     <>
       <PageHero
@@ -123,8 +125,12 @@ export function NewsPage() {
       <section className="bg-surface py-14 lg:py-20">
         <Container>
           {loading ? (
-            <SkeletonBlock className="h-80 rounded-2xl" />
-          ) : !featured ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <SkeletonBlock key={item} className="h-96 rounded-2xl" />
+              ))}
+            </div>
+          ) : news.length === 0 ? (
             <EmptyState
               title="No news published yet"
               description="Check back soon for match recaps, standings reports and tournament updates."
@@ -132,8 +138,9 @@ export function NewsPage() {
           ) : (
             <>
               <SectionHeading
-                eyebrow="Featured"
-                title="Top story"
+                eyebrow="Newsroom"
+                title="Latest stories"
+                description="Match reports, squad announcements and club features from across Mumbai."
                 action={
                   <Link
                     to="/contact"
@@ -143,79 +150,21 @@ export function NewsPage() {
                   </Link>
                 }
               />
-
-              <Reveal>
-                <article className="relative overflow-hidden rounded-2xl border border-white/10 bg-ink text-white">
-                  <img
-                    src={featured.imageUrl || editorialCricketImage(0)}
-                    alt={featured.title}
-                    className="absolute inset-0 h-full w-full object-cover opacity-40"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/80 to-ink/60" />
-                  <div className="relative p-7 sm:p-12">
-                    <div className="max-w-3xl">
-                      <div className="flex flex-wrap items-center gap-3 text-xs">
-                        <span className="font-semibold text-accent">{featured.category}</span>
-                        <span aria-hidden className="text-white/35">
-                          ·
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-white/70">
-                          <CalendarDays className="h-3.5 w-3.5" />
-                          {formatDateTime(featured.publishedAt)}
-                        </span>
-                      </div>
-                      <h2 className="mt-5 font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] sm:text-5xl">
-                        {featured.title}
-                      </h2>
-                      {featuredText ? (
-                        <p className="mt-4 line-clamp-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
-                          {featuredText}
-                        </p>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveStory({
-                            item: featured,
-                            cover: featured.imageUrl || editorialCricketImage(0),
-                          })
-                        }
-                        className={buttonStyles({ variant: "accent", size: "md", className: "mt-7" })}
-                      >
-                        Read more
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              </Reveal>
+              <StaggerGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {news.map((item, index) => (
+                  <StaggerItem key={item.id}>
+                    <NewsStoryCard
+                      item={item}
+                      index={index}
+                      onReadMore={(story, cover) => setActiveStory({ item: story, cover })}
+                    />
+                  </StaggerItem>
+                ))}
+              </StaggerGroup>
             </>
           )}
         </Container>
       </section>
-
-      {!loading && rest.length > 0 ? (
-        <section className="border-t border-line bg-white py-14 lg:py-20">
-          <Container>
-            <SectionHeading
-              eyebrow="Newsroom"
-              title="More from ACTICOS"
-              description="Match reports, squad announcements and club features from across Mumbai."
-            />
-            <StaggerGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((item, index) => (
-                <StaggerItem key={item.id}>
-                  <NewsStoryCard
-                    item={item}
-                    index={index + 1}
-                    onReadMore={(story, cover) => setActiveStory({ item: story, cover })}
-                  />
-                </StaggerItem>
-              ))}
-            </StaggerGroup>
-          </Container>
-        </section>
-      ) : null}
 
       <section className="border-t border-line bg-surface py-14 lg:py-20">
         <Container className="grid gap-10 lg:grid-cols-[0.85fr_1.45fr] lg:items-start">
@@ -246,6 +195,7 @@ export function NewsPage() {
       </section>
 
       <CtaStrip
+        eyebrow="Editorial desk"
         title="Have a story for us?"
         description="Match milestones, club honours or tournament highlights — share them with the editorial desk."
         primaryLabel="Share with us"
