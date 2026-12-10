@@ -278,7 +278,7 @@ export function AdminLayout() {
                 <CurrentIcon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-ink-soft">
+                <p className="hidden truncate text-[10px] font-bold uppercase tracking-[0.18em] text-ink-soft sm:block">
                   Admin console
                 </p>
                 <p className="truncate font-display text-sm font-bold text-ink">{currentNav?.label ?? "Dashboard"}</p>
@@ -298,11 +298,11 @@ export function AdminLayout() {
               type="button"
               onClick={toggleFullscreen}
               aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-              className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-white text-ink-soft transition hover:border-ink hover:text-ink"
+              className="hidden h-9 w-9 place-items-center rounded-xl border border-line bg-white text-ink-soft transition hover:border-ink hover:text-ink sm:grid"
             >
               {fullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </button>
-            <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3">
+            <div className="hidden items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3 sm:flex">
               <Avatar name={user?.name ?? "Admin"} src={user?.avatarUrl} className="h-7 w-7 text-[10px]" />
               <div className="hidden min-w-0 sm:block">
                 <p className="max-w-[130px] truncate text-xs font-semibold text-ink">{user?.name ?? "Admin"}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, FilterX, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
+import { AlertCircle, CalendarOff, FilterX, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
 
 import {
   AdminModal,
@@ -14,7 +14,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
 import { buttonStyles } from "@/components/ui/button";
-import { api, type MatchInput, type MatchSummary, type Team, type Tournament } from "@/lib/api";
+import { api, type BlackoutDate, type MatchInput, type MatchSummary, type Team, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateTime, titleCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ type MatchForm = {
   description: string;
   matchNumber: string;
   youtubeLiveUrl: string;
+  allowScheduleOverride: boolean;
 };
 
 const emptyForm: MatchForm = {
@@ -60,6 +61,7 @@ const emptyForm: MatchForm = {
   description: "",
   matchNumber: "",
   youtubeLiveUrl: "",
+  allowScheduleOverride: false,
 };
 
 function parseSchedule(value: string | null): { date: string; time: string; tbd: boolean } {
@@ -82,6 +84,12 @@ function scheduleLabel(value: string | null): string {
   if (/^tbd$/i.test(value.trim())) return "TBD";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return formatDate(value);
   return formatDateTime(value);
+}
+
+function matchDateKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : null;
 }
 
 function entryLabel(value: string) {
@@ -115,6 +123,7 @@ export function AdminMatchesPage() {
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [blackoutDates, setBlackoutDates] = useState<BlackoutDate[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -131,17 +140,24 @@ export function AdminMatchesPage() {
   const [editing, setEditing] = useState<MatchSummary | null>(null);
   const [form, setForm] = useState<MatchForm>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [serverConflict, setServerConflict] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([api.matches().catch(() => []), api.tournaments().catch(() => []), api.teams().catch(() => [])])
-      .then(([nextMatches, nextTournaments, nextTeams]) => {
+    Promise.all([
+      api.matches().catch(() => []),
+      api.tournaments().catch(() => []),
+      api.teams().catch(() => []),
+      canManage && token ? api.allBlackoutDates(token).catch(() => [] as BlackoutDate[]) : Promise.resolve([] as BlackoutDate[]),
+    ])
+      .then(([nextMatches, nextTournaments, nextTeams, nextBlackouts]) => {
         if (!active) return;
         setMatches(nextMatches);
         setTournaments(nextTournaments);
         setTeams(nextTeams);
+        setBlackoutDates(nextBlackouts);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -149,7 +165,7 @@ export function AdminMatchesPage() {
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [canManage, reloadKey, token]);
 
   const tournamentName = (id: string | null) => (id ? tournaments.find((tournament) => tournament.id === id)?.name ?? "—" : "General");
 
@@ -227,6 +243,7 @@ export function AdminMatchesPage() {
       tournamentId: tournamentFilter !== "all" && tournamentFilter !== "general" ? tournamentFilter : "",
     });
     setFormError(null);
+    setServerConflict(null);
     setModalOpen(true);
   };
 
@@ -248,13 +265,130 @@ export function AdminMatchesPage() {
       description: match.description ?? "",
       matchNumber: match.matchNumber ?? "",
       youtubeLiveUrl: match.youtubeLiveUrl ?? "",
+      allowScheduleOverride: false,
     });
     setFormError(null);
+    setServerConflict(null);
     setModalOpen(true);
   };
 
   const update = <K extends keyof MatchForm>(key: K, value: MatchForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const selectedTournament = useMemo(
+    () => (form.tournamentId ? tournaments.find((tournament) => tournament.id === form.tournamentId) ?? null : null),
+    [form.tournamentId, tournaments],
+  );
+
+  const scheduleIssues = useMemo(() => {
+    const issues: string[] = [];
+    const ids = [form.homeTeamId, form.awayTeamId].filter(Boolean);
+    if (ids.length === 0) return issues;
+    const dateKey = form.dateTbd ? null : form.date;
+    const nameOf = (id: string) => teams.find((team) => team.id === id)?.name ?? "Team";
+
+    // Captain-declared blackout dates.
+    if (dateKey) {
+      for (const row of blackoutDates.filter((item) => item.date === dateKey && ids.includes(item.teamId))) {
+        issues.push(
+          `${row.teamName ?? nameOf(row.teamId)} has a blackout date on ${formatDate(dateKey)}${
+            row.reason ? ` (${row.reason})` : ""
+          }.`,
+        );
+      }
+    }
+
+    // Tournament limit on matches per team.
+    if (form.entryType === "match" && selectedTournament && selectedTournament.maxMatchesPerTeam > 0) {
+      for (const id of ids) {
+        const count = matches.filter(
+          (match) =>
+            match.tournamentId === selectedTournament.id &&
+            match.entryType === "match" &&
+            match.status !== "cancelled" &&
+            match.id !== editing?.id &&
+            (match.homeTeamId === id || match.awayTeamId === id),
+        ).length;
+        if (count >= selectedTournament.maxMatchesPerTeam) {
+          issues.push(
+            `${nameOf(id)} already has ${count} ${count === 1 ? "match" : "matches"} in ${
+              selectedTournament.name
+            }; the limit is ${selectedTournament.maxMatchesPerTeam} per team.`,
+          );
+        }
+      }
+    }
+
+    // Repeated opponents must be allowed by the tournament.
+    if (
+      form.entryType === "match" &&
+      selectedTournament &&
+      !selectedTournament.allowRepeatedOpponents &&
+      form.homeTeamId &&
+      form.awayTeamId
+    ) {
+      const repeated = matches.some(
+        (match) =>
+          match.tournamentId === selectedTournament.id &&
+          match.entryType === "match" &&
+          match.status !== "cancelled" &&
+          match.id !== editing?.id &&
+          ((match.homeTeamId === form.homeTeamId && match.awayTeamId === form.awayTeamId) ||
+            (match.homeTeamId === form.awayTeamId && match.awayTeamId === form.homeTeamId)),
+      );
+      if (repeated) {
+        issues.push(
+          `${nameOf(form.homeTeamId)} and ${nameOf(form.awayTeamId)} have already played each other in ${
+            selectedTournament.name
+          }; repeated opponents are not allowed for this tournament.`,
+        );
+      }
+    }
+
+    // A team cannot play at two different grounds on the same day.
+    const newGround = form.location.trim();
+    if (dateKey && newGround) {
+      for (const match of matches) {
+        if (match.id === editing?.id || match.status === "cancelled") continue;
+        if ((match.scheduledAt ?? "").slice(0, 10) !== dateKey) continue;
+        const existingGround = (match.location ?? match.venueName ?? "").trim();
+        if (!existingGround || existingGround.toLowerCase() === newGround.toLowerCase()) continue;
+        for (const id of ids) {
+          if (match.homeTeamId !== id && match.awayTeamId !== id) continue;
+          issues.push(
+            `${nameOf(id)} already has a match on ${formatDate(dateKey)} at ${existingGround}; they cannot also play at ${newGround} on the same day.`,
+          );
+        }
+      }
+    }
+
+    return [...new Set(issues)];
+  }, [
+    blackoutDates,
+    editing?.id,
+    form.awayTeamId,
+    form.date,
+    form.dateTbd,
+    form.entryType,
+    form.homeTeamId,
+    form.location,
+    matches,
+    selectedTournament,
+    teams,
+  ]);
+
+  const handleTournamentChange = (value: string) => {
+    const tournament = tournaments.find((item) => item.id === value) ?? null;
+    setForm((current) => ({
+      ...current,
+      tournamentId: value,
+      format: tournament?.format ?? current.format,
+      location:
+        current.location ||
+        tournament?.groundName ||
+        (tournament?.venueName ? `${tournament.venueName}${tournament.venueCity ? `, ${tournament.venueCity}` : ""}` : ""),
+    }));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -268,8 +402,15 @@ export function AdminMatchesPage() {
       setFormError("Choose a date (or set TBD) before adding a time.");
       return;
     }
+    if (scheduleIssues.length > 0 && !form.allowScheduleOverride) {
+      setFormError(
+        `Schedule conflict: ${scheduleIssues.join(" ")} Tick "Schedule anyway" below to override.`,
+      );
+      return;
+    }
     setSaving(true);
     setFormError(null);
+    setServerConflict(null);
 
     const homeName = teams.find((team) => team.id === form.homeTeamId)?.name;
     const awayName = teams.find((team) => team.id === form.awayTeamId)?.name;
@@ -295,6 +436,7 @@ export function AdminMatchesPage() {
       description: form.description.trim() || null,
       matchNumber: form.matchNumber || null,
       youtubeLiveUrl: form.youtubeLiveUrl.trim() || null,
+      allowScheduleOverride: form.allowScheduleOverride,
     };
 
     try {
@@ -302,8 +444,11 @@ export function AdminMatchesPage() {
       else await api.createMatch(token, payload);
       setModalOpen(false);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
-      setFormError(caught instanceof Error ? caught.message : "Unable to save schedule entry.");
+      const message = caught instanceof Error ? caught.message : "Unable to save schedule entry.";
+      setFormError(message);
+      if (/schedule conflict/i.test(message)) setServerConflict(message);
     } finally {
       setSaving(false);
     }
@@ -316,6 +461,7 @@ export function AdminMatchesPage() {
     try {
       await api.deleteMatch(token, match.id);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : "Unable to delete schedule entry.");
     }
@@ -424,21 +570,21 @@ export function AdminMatchesPage() {
 
           <div className="sm:col-span-2">
             <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date range</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(event) => setDateFrom(event.target.value)}
                 aria-label="From date"
-                className={adminFieldClass}
+                className={cn(adminFieldClass, "min-w-0 flex-1")}
               />
-              <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">to</span>
+              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-ink-soft">to</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(event) => setDateTo(event.target.value)}
                 aria-label="To date"
-                className={adminFieldClass}
+                className={cn(adminFieldClass, "min-w-0 flex-1")}
               />
             </div>
           </div>
@@ -496,11 +642,28 @@ export function AdminMatchesPage() {
                 {visible.map((match) => {
                   const teamsLine = match.homeTeamName || match.awayTeamName ? `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}` : null;
                   const subtitle = [match.title?.trim() ? teamsLine : null, match.matchNumber].filter(Boolean).join(" · ") || match.format;
+                  const rowDate = matchDateKey(match.scheduledAt);
+                  const rowBlackouts = rowDate
+                    ? blackoutDates.filter(
+                        (row) =>
+                          row.date === rowDate &&
+                          (row.teamId === match.homeTeamId || row.teamId === match.awayTeamId),
+                      )
+                    : [];
                   return (
                     <tr key={match.id} className="transition-colors hover:bg-surface/65">
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-ink">{fixtureTitle(match)}</p>
                         <p className="text-xs text-ink-soft">{subtitle}</p>
+                        {rowBlackouts.length > 0 ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <CalendarOff className="h-3 w-3" />
+                            Blackout:{" "}
+                            {rowBlackouts
+                              .map((row) => row.teamName ?? teams.find((team) => team.id === row.teamId)?.name ?? "Team")
+                              .join(", ")}
+                          </span>
+                        ) : null}
                         {match.youtubeLiveUrl ? (
                           <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
                             <Youtube className="h-3 w-3" />
@@ -596,10 +759,20 @@ export function AdminMatchesPage() {
 
           <div>
             <label htmlFor="mt-tournament" className={adminLabelClass}>Tournament</label>
-            <select id="mt-tournament" value={form.tournamentId} onChange={(event) => update("tournamentId", event.target.value)} className={adminFieldClass}>
+            <select id="mt-tournament" value={form.tournamentId} onChange={(event) => handleTournamentChange(event.target.value)} className={adminFieldClass}>
               <option value="">-- General / All Tournaments --</option>
               {tournaments.map((tournament) => <option key={tournament.id} value={tournament.id}>{tournament.name}</option>)}
             </select>
+            {selectedTournament ? (
+              <p className="mt-1.5 text-xs text-ink-soft">
+                {selectedTournament.format} · {selectedTournament.oversPerMatch} overs · {selectedTournament.ballType} ·{" "}
+                {selectedTournament.maxMatchesPerTeam > 0
+                  ? `${selectedTournament.maxMatchesPerTeam} match${selectedTournament.maxMatchesPerTeam === 1 ? "" : "es"} per team`
+                  : "Unlimited matches per team"}
+                {selectedTournament.allowRepeatedOpponents ? " · repeats allowed" : " · no repeated opponents"}
+                {selectedTournament.groundName ? ` · ${selectedTournament.groundName}` : ""}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -705,6 +878,35 @@ export function AdminMatchesPage() {
               className={adminTextareaClass}
             />
           </div>
+
+          {scheduleIssues.length > 0 || serverConflict ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+              <p className="inline-flex items-center gap-2 text-sm font-bold">
+                <CalendarOff className="h-4 w-4" />
+                Scheduling conflict
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs font-medium">
+                {scheduleIssues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+                {scheduleIssues.length === 0 && serverConflict ? (
+                  <li>{serverConflict.replace(/^Schedule conflict:\s*/i, "")}</li>
+                ) : null}
+              </ul>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={form.allowScheduleOverride}
+                  onChange={(event) => {
+                    update("allowScheduleOverride", event.target.checked);
+                    setFormError(null);
+                  }}
+                  className="h-4 w-4 accent-ink"
+                />
+                Schedule anyway (admin override)
+              </label>
+            </div>
+          ) : null}
 
           <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
             <button

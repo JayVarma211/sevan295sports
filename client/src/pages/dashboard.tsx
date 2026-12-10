@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
+  CalendarOff,
   LogOut,
   MapPin,
   Radio,
@@ -24,6 +25,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { SkeletonBlock } from "@/components/ui/states";
 import {
   api,
+  type BlackoutDate,
   type MatchSummary,
   type MyTournament,
   type Player,
@@ -39,6 +41,7 @@ export function DashboardPage() {
   const [tournaments, setTournaments] = useState<ApiTournament[]>([]);
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [teams, setTeams] = useState<ApiTeam[]>([]);
+  const [blackoutDates, setBlackoutDates] = useState<BlackoutDate[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [myTournaments, setMyTournaments] = useState<MyTournament[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,6 +78,34 @@ export function DashboardPage() {
     };
   }, [reloadKey, token]);
 
+  useEffect(() => {
+    let active = true;
+    if (!token || !user) {
+      setBlackoutDates([]);
+      return;
+    }
+
+    const captainTeams = teams.filter(
+      (team) => team.captainName && team.captainName.trim().toLowerCase() === user.name.trim().toLowerCase(),
+    );
+    if (captainTeams.length === 0) {
+      setBlackoutDates([]);
+      return;
+    }
+
+    Promise.all(captainTeams.map((team) => api.teamBlackoutDates(token, team.id).catch(() => [] as BlackoutDate[])))
+      .then((groups) => {
+        if (active) setBlackoutDates(groups.flat());
+      })
+      .catch(() => {
+        if (active) setBlackoutDates([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [teams, token, user]);
+
   if (!user) return null;
 
   const activeTournaments = tournaments.filter((item) => item.status === "upcoming" || item.status === "live");
@@ -88,6 +119,10 @@ export function DashboardPage() {
       team.id === myPlayer?.teamId,
   );
   const myTeam = myTeams.find((team) => team.id === myPlayer?.teamId) ?? myTeams[0] ?? null;
+  const captainTeams = teams.filter(
+    (team) => team.captainName && team.captainName.trim().toLowerCase() === user.name.trim().toLowerCase(),
+  );
+  const myBlackoutDates = myTeam ? blackoutDates.filter((row) => row.teamId === myTeam.id) : [];
   const myMatches = myTeam
     ? matches.filter(
         (match) =>
@@ -107,6 +142,9 @@ export function DashboardPage() {
   ];
 
   const quickActions = [
+    ...(captainTeams.length > 0
+      ? [{ label: "Blackout dates", to: "/dashboard/blackout-dates", description: "Mark dates your team cannot play." }]
+      : []),
     { label: "My profile", to: "/dashboard/profile", description: "Update details, photo and kit sizes." },
     { label: "My ID card", to: "/dashboard/id-card", description: "View, print or save your player ID." },
     { label: "Browse tournaments", to: "/bapl/tournaments", description: "Find an open competition near you." },
@@ -219,7 +257,13 @@ export function DashboardPage() {
                   <SectionHeading eyebrow="Schedule" title={myTeam ? "My matches" : "Upcoming matches"} className="mb-5" />
                   {scheduleMatches.length > 0 ? (
                     <div className="space-y-3">
-                      {scheduleMatches.slice(0, 3).map((match) => (
+                      {scheduleMatches.slice(0, 3).map((match) => {
+                        const matchDate = match.scheduledAt?.slice(0, 10) ?? null;
+                        const blackout =
+                          myTeam && matchDate
+                            ? myBlackoutDates.find((row) => row.date === matchDate) ?? null
+                            : null;
+                        return (
                         <div
                           key={match.id}
                           className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -228,6 +272,12 @@ export function DashboardPage() {
                             <p className="font-display text-lg font-bold text-ink">
                               {match.title?.trim() || `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`}
                             </p>
+                            {blackout ? (
+                              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                                <CalendarOff className="h-3.5 w-3.5" />
+                                Blackout date{blackout.reason ? ` · ${blackout.reason}` : ""}
+                              </p>
+                            ) : null}
                             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
                               <span className="inline-flex items-center gap-1.5">
                                 <CalendarDays className="h-3.5 w-3.5" />
@@ -244,7 +294,8 @@ export function DashboardPage() {
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-line bg-white p-6 text-sm text-ink-soft">
@@ -257,26 +308,48 @@ export function DashboardPage() {
                   <div>
                     <SectionHeading eyebrow="Your squads" title="Your teams" className="mb-5" />
                     <div className="grid gap-4 sm:grid-cols-2">
-                      {myTeams.map((team, index) => (
-                        <div
-                          key={team.id}
-                          className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5"
-                        >
-                          <TeamCrest
-                            name={team.name}
-                            short={team.shortName}
-                            tone={index % 2 === 0 ? "gold" : "navy"}
-                            className="h-14 w-12"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate font-display text-xl font-bold text-ink">{team.name}</p>
-                            <p className="text-xs text-ink-soft">
-                              {team.captainName && team.captainName.toLowerCase() === user.name.toLowerCase() ? "Captain" : "Player"} ·{" "}
-                              {team.city}
-                            </p>
+                      {myTeams.map((team, index) => {
+                        const isCaptainTeam =
+                          Boolean(team.captainName) &&
+                          team.captainName!.trim().toLowerCase() === user.name.trim().toLowerCase();
+                        const teamBlackouts = blackoutDates.filter((row) => row.teamId === team.id);
+                        return (
+                          <div
+                            key={team.id}
+                            className="rounded-2xl border border-line bg-white p-5"
+                          >
+                            <div className="flex items-center gap-4">
+                              <TeamCrest
+                                name={team.name}
+                                short={team.shortName}
+                                tone={index % 2 === 0 ? "gold" : "navy"}
+                                className="h-14 w-12"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate font-display text-xl font-bold text-ink">{team.name}</p>
+                                <p className="text-xs text-ink-soft">
+                                  {isCaptainTeam ? "Captain" : "Player"} · {team.city}
+                                </p>
+                              </div>
+                            </div>
+                            {isCaptainTeam ? (
+                              <Link
+                                to="/dashboard/blackout-dates"
+                                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink hover:underline"
+                              >
+                                <CalendarOff className="h-3.5 w-3.5" />
+                                Manage blackout dates
+                                {teamBlackouts.length > 0 ? (
+                                  <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                                    {teamBlackouts.length}
+                                  </span>
+                                ) : null}
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Link>
+                            ) : null}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ) : (

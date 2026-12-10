@@ -39,18 +39,26 @@ export function ImagesPage() {
 
   useEffect(() => {
     let active = true;
-    api
-      .media()
-      .then((rows) => {
-        if (!active) return;
-        setImages(rows.filter((row) => !["logos", "players"].includes(row.category.toLowerCase())));
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const load = () => {
+      setLoading(true);
+      api
+        .media()
+        .then((rows) => {
+          if (!active) return;
+          setImages(rows.filter((row) => !["logos", "players"].includes(row.category.toLowerCase())));
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    load();
+    window.addEventListener("acticos:data-updated", load);
+    window.addEventListener("focus", load);
     return () => {
       active = false;
+      window.removeEventListener("acticos:data-updated", load);
+      window.removeEventListener("focus", load);
     };
   }, []);
 

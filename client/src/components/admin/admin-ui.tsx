@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { EASE_EDITORIAL } from "@/motion";
 
 export const adminFieldClass =
-  "h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink focus:bg-white";
+  "h-10 w-full min-w-0 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink focus:bg-white";
 
 export const adminSearchClass =
-  "h-10 w-full rounded-full border border-line bg-white pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink";
+  "h-10 w-full min-w-0 rounded-full border border-line bg-white pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink";
 
 export const adminSelectPillClass =
-  "h-10 rounded-full border border-line bg-white px-4 text-sm text-ink outline-none transition-colors focus:border-ink";
+  "h-10 max-w-full rounded-full border border-line bg-white px-4 text-sm text-ink outline-none transition-colors focus:border-ink";
 
 export const adminLabelClass = "mb-1.5 block text-xs font-semibold text-ink";
 
@@ -49,11 +49,11 @@ export function AdminPageHeader({
 }) {
   return (
     <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="min-w-0">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">
           {eyebrow}
         </p>
-        <h1 className="mt-1.5 font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-3xl">
+        <h1 className="mt-1.5 break-words font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-3xl">
           {title}
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-soft">{description}</p>

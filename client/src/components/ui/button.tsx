@@ -6,7 +6,7 @@ type ButtonVariant = "primary" | "accent" | "outline" | "outline-dark" | "white"
 type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "group/button relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-55 active:scale-[0.98]";
+  "group/button relative inline-flex max-w-full items-center justify-center gap-2 overflow-hidden rounded-full text-center font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-55 active:scale-[0.98]";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-ink text-white hover:bg-accent hover:text-ink",

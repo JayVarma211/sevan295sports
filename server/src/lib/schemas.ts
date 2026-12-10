@@ -42,6 +42,15 @@ export const teamJoinRequestStatusSchema = z.object({
   adminNote: z.string().max(1000).optional(),
 });
 
+export const blackoutDateCreateSchema = z.object({
+  date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date")
+    .refine((value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()), "Choose a valid date"),
+  reason: z.string().trim().max(200).optional(),
+});
+
 export const tournamentRegisterSchema = z.object({
   teamId: z.string().optional(),
   message: z.string().max(1000).optional(),
@@ -207,6 +216,7 @@ const matchBase = z.object({
   tossDecision: z.enum(["bat", "bowl"]).optional(),
   resultText: z.string().max(300).nullish(),
   youtubeLiveUrl: youtubeLiveUrlSchema,
+  allowScheduleOverride: z.boolean().optional(),
 });
 
 export const matchCreateSchema = matchBase;
@@ -229,6 +239,7 @@ export const matchUpdateSchema = z.object({
   tossDecision: z.enum(["bat", "bowl"]).optional(),
   resultText: z.string().max(300).nullish(),
   youtubeLiveUrl: youtubeLiveUrlSchema,
+  allowScheduleOverride: z.boolean().optional(),
 });
 
 const newsBase = z.object({

@@ -224,6 +224,7 @@ export function AdminPlayersPage() {
       else await api.createPlayer(token, payload);
       setModalOpen(false);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : "Unable to save player.");
     } finally {
@@ -238,6 +239,7 @@ export function AdminPlayersPage() {
     try {
       await api.deletePlayer(token, player.id);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : "Unable to delete player.");
     }

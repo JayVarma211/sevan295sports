@@ -200,6 +200,24 @@ export const teamJoinRequests = pgTable(
   ],
 );
 
+export const teamBlackoutDates = pgTable(
+  "team_blackout_dates",
+  {
+    id: text("id").primaryKey(),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    reason: text("reason"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
+  },
+  (table) => [
+    uniqueIndex("idx_team_blackout_dates_team_date_unique").on(table.teamId, table.date),
+    index("idx_team_blackout_dates_date").on(table.date),
+  ],
+);
+
 export const tournaments = pgTable(
   "tournaments",
   {
@@ -542,6 +560,7 @@ export type PlayerProfile = typeof playerProfiles.$inferSelect;
 export type ProfileEditRequest = typeof profileEditRequests.$inferSelect;
 export type Tournament = typeof tournaments.$inferSelect;
 export type Team = typeof teams.$inferSelect;
+export type TeamBlackoutDate = typeof teamBlackoutDates.$inferSelect;
 export type TeamJoinRequest = typeof teamJoinRequests.$inferSelect;
 export type Player = typeof players.$inferSelect;
 export type Venue = typeof venues.$inferSelect;

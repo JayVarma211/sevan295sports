@@ -14,11 +14,6 @@ import { formatDate } from "@/lib/format";
 import { editorialCricketImage } from "@/lib/tournament-images";
 import { StaggerGroup, StaggerItem } from "@/motion";
 
-function isPlaceholderStory(item: NewsItem) {
-  const text = `${item.title} ${item.excerpt ?? ""} ${item.body ?? ""}`.toLowerCase();
-  return /\bdemo\b|lorem ipsum|juqelgf|placeholder news|test news|sample news/.test(text);
-}
-
 function EventCard({ event, index }: { event: EventItem; index: number }) {
   const [expanded, setExpanded] = useState(false);
   const description = (event.description ?? "").trim();
@@ -94,7 +89,7 @@ export function NewsPage() {
       Promise.all([api.news().catch(() => []), api.events().catch(() => [])])
         .then(([nextNews, nextEvents]) => {
           if (!active) return;
-          setNews(nextNews.filter((item) => !isPlaceholderStory(item)));
+          setNews(nextNews);
           setEvents(nextEvents);
         })
         .finally(() => {

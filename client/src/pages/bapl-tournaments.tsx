@@ -55,20 +55,27 @@ export function BaplTournamentsPage() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    api
-      .tournaments()
-      .then((data) => {
-        if (alive) setItems(data);
-      })
-      .catch(() => {
-        if (alive) setItems([]);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
+    const load = () => {
+      setLoading(true);
+      api
+        .tournaments()
+        .then((data) => {
+          if (alive) setItems(data);
+        })
+        .catch(() => {
+          if (alive) setItems([]);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+    };
+    load();
+    window.addEventListener("acticos:data-updated", load);
+    window.addEventListener("focus", load);
     return () => {
       alive = false;
+      window.removeEventListener("acticos:data-updated", load);
+      window.removeEventListener("focus", load);
     };
   }, []);
 

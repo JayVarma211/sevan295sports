@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand/logo";
 import { BusinessWordmark } from "@/components/brand/business-wordmark";
 import { buttonStyles } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { api, type League, type Tournament } from "@/lib/api";
+import { api, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { initials, roleLabel } from "@/lib/format";
 import { businessVerticals } from "@/lib/site-data";
@@ -498,7 +498,6 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
-  const [leagues, setLeagues] = useState<League[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const location = useLocation();
 
@@ -537,11 +536,10 @@ export function Navbar() {
   useEffect(() => {
     let active = true;
     const loadNavData = () => {
-      Promise.all([api.leagues(), api.tournaments()])
-        .then(([leagueRows, tournamentRows]) => {
-          if (!active) return;
-          setLeagues(leagueRows);
-          setTournaments(tournamentRows);
+      api
+        .tournaments()
+        .then((rows) => {
+          if (active) setTournaments(rows);
         })
         .catch(() => undefined);
     };
@@ -556,45 +554,13 @@ export function Navbar() {
   }, [location.pathname]);
 
   const navGroups = useMemo<NavGroup[]>(() => {
-    const childrenFor = (category: string) => {
-      const categoryLeagues = leagues.filter((league) => league.category === category);
-      const categoryTournaments = tournaments.filter(
-        (t) => (t.category ?? t.leagueCategory ?? "open") === category,
-      );
-
-      const tournamentItems: NavItem[] = categoryTournaments.map((t) => ({
-        label: t.name,
-        to: `/tournaments/${t.slug}`,
-        description: t.venueCity ?? t.format,
-        logo: t.imageUrl || tournamentSticker(t.slug, t.name),
-      }));
-
-      const uncoveredLeagues: NavItem[] = categoryLeagues
-        .filter(
-          (l) =>
-            !categoryTournaments.some(
-              (t) =>
-                t.leagueId === l.id ||
-                t.name.toLowerCase().includes(l.name.toLowerCase()) ||
-                t.name.toLowerCase().startsWith(l.code.toLowerCase()),
-            ),
-        )
-        .map((l) => ({
-          label: l.name,
-          to: `/bapl/leagues/${l.slug}`,
-          description: l.code,
-          logo: l.logoUrl || tournamentSticker(l.slug, l.name),
-        }));
-
-      return [...tournamentItems, ...uncoveredLeagues];
-    };
-
+    // Keep the two permanent category options. Only real tournaments are listed
+    // inside them, so deleted/fake tournaments never reappear here.
     const categories = Array.from(
       new Set([
         "open",
         "corporate",
-        ...leagues.map((league) => league.category),
-        ...tournaments.map((t) => t.category ?? t.leagueCategory ?? "open"),
+        ...tournaments.map((tournament) => tournament.category ?? tournament.leagueCategory ?? "open"),
       ]),
     ).sort((a, b) => {
       if (a === "open") return -1;
@@ -605,7 +571,14 @@ export function Navbar() {
     const leagueItems: NavChild[] = categories.map((category) => ({
       label: leagueCategoryLabel(category),
       to: `/bapl/tournaments?category=${encodeURIComponent(category)}`,
-      children: childrenFor(category),
+      children: tournaments
+        .filter((tournament) => (tournament.category ?? tournament.leagueCategory ?? "open") === category)
+        .map((tournament) => ({
+          label: tournament.name,
+          to: `/tournaments/${tournament.slug}`,
+          description: tournament.venueCity ?? tournament.format,
+          logo: tournament.imageUrl || tournamentSticker(tournament.slug, tournament.name),
+        })),
     }));
 
     return [
@@ -616,7 +589,7 @@ export function Navbar() {
         items: leagueItems,
       },
     ];
-  }, [leagues, tournaments]);
+  }, [tournaments]);
 
   useEffect(() => {
     setMobileOpen(false);

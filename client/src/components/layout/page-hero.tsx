@@ -77,7 +77,7 @@ export function PageHero({
             ) : null}
             <h1
               className={cn(
-                "mt-3 text-balance font-display text-[36px] font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-[52px] lg:text-[60px]",
+                "mt-3 break-words text-balance font-display text-[36px] font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-[52px] lg:text-[60px]",
                 titleClassName,
               )}
             >

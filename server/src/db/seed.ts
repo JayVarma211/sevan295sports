@@ -56,15 +56,6 @@ const venues: [string, string, string, string, number][] = [
   ["venue-hyderabad", "Rajiv Gandhi Stadium", "Hyderabad", "Uppal, Hyderabad", 39000],
 ];
 
-const news: [string, string, string, string, string, string][] = [
-  ["n1", "Summer Cup 2025 registrations are now open", "summer-cup-2025-registrations-open", "Tournament", "16 teams. Three weeks of cricket. One champion. Register your squad before 05 June.", "2025-05-18T09:00:00Z"],
-  ["n2", "Champions League crosses 1,000 live viewers", "champions-league-1000-live-viewers", "Live", "Match-day coverage and real-time updates are bringing more fans to every game.", "2025-05-14T12:00:00Z"],
-  ["n3", "Bharat Army Cricket Club expands to 40 cities", "bharat-army-expands-40-cities", "Community", "The club fan-first cricket network is now active in 40 cities across India.", "2025-05-09T10:00:00Z"],
-  ["n4", "Domestic tour announced: Mumbai to Hyderabad", "domestic-tour-mumbai-hyderabad", "Tour", "A six-match T20 trail across three cities is open for club and academy teams.", "2025-05-02T11:00:00Z"],
-  ["n5", "New match-day standards for all ACTICOS events", "new-match-day-standards", "Announcement", "Every fixture will use the updated operations, reporting and audit workflow.", "2025-04-26T08:30:00Z"],
-  ["n6", "Community Cup finale breaks participation records", "community-cup-finale-records", "Community", "24 teams, 36 matches and a packed final at the Hyderabad community ground.", "2025-04-21T17:00:00Z"],
-];
-
 export async function seedDatabase(pool: Pool, force = false): Promise<boolean> {
   if (!force) {
     const existing = await pool.query<{ total: string }>("SELECT COUNT(*)::text AS total FROM users");
@@ -106,20 +97,9 @@ export async function seedDatabase(pool: Pool, force = false): Promise<boolean> 
     [venues.map((r) => r[0]), venues.map((r) => r[1]), venues.map((r) => r[2]), venues.map((r) => r[3]), venues.map((r) => r[4])],
   );
 
-  await pool.query(
-    `INSERT INTO news (id, title, slug, category, excerpt, published_at, author_id)
-     SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
-     ON CONFLICT (id) DO NOTHING`,
-    [
-      news.map((r) => r[0]),
-      news.map((r) => r[1]),
-      news.map((r) => r[2]),
-      news.map((r) => r[3]),
-      news.map((r) => r[4]),
-      news.map((r) => r[5]),
-      news.map(() => "u-admin"),
-    ],
-  );
+  // Demo news/events are intentionally NOT seeded: content created or removed
+  // through the admin panel must stay exactly as the admin left it, and must
+  // never be re-created by a seed/deploy.
 
   await pool.query(
     `INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, details)

@@ -240,6 +240,15 @@ export type Team = {
   organizationName?: string | null;
 };
 
+export type BlackoutDate = {
+  id: string;
+  teamId: string;
+  teamName?: string | null;
+  date: string;
+  reason: string | null;
+  createdAt: string;
+};
+
 export type Player = {
   id: string;
   name: string;
@@ -331,6 +340,7 @@ export type MatchInput = {
   scheduledAt?: string | null;
   resultText?: string | null;
   youtubeLiveUrl?: string | null;
+  allowScheduleOverride?: boolean;
 };
 
 export type HelpChatMessage = {
@@ -716,6 +726,18 @@ export const api = {
   match: (id: string) => request<MatchSummary>(`/api/matches/${id}`),
 
   teams: () => request<Team[]>("/api/teams"),
+
+  allBlackoutDates: (token: string) =>
+    request<BlackoutDate[]>("/api/teams/blackout-dates", { token }),
+
+  teamBlackoutDates: (token: string, teamId: string) =>
+    request<BlackoutDate[]>(`/api/teams/${teamId}/blackout-dates`, { token }),
+
+  addBlackoutDate: (token: string, teamId: string, input: { date: string; reason?: string }) =>
+    request<BlackoutDate>(`/api/teams/${teamId}/blackout-dates`, { method: "POST", body: input, token }),
+
+  deleteBlackoutDate: (token: string, teamId: string, id: string) =>
+    request<{ id: string }>(`/api/teams/${teamId}/blackout-dates/${id}`, { method: "DELETE", token }),
 
   players: () => request<Player[]>("/api/players"),
 

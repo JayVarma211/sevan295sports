@@ -190,6 +190,14 @@ export function AdminTournamentsPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
+    if (!form.name.trim()) {
+      setFormError("Enter a tournament name.");
+      return;
+    }
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
+      setFormError("The end date cannot be before the start date.");
+      return;
+    }
     setSaving(true);
     setFormError(null);
 
@@ -512,7 +520,10 @@ export function AdminTournamentsPage() {
             <div>
               <label htmlFor="tn-max-matches" className={adminLabelClass}>Max matches per team</label>
               <input id="tn-max-matches" type="number" min={0} max={100} value={form.maxMatchesPerTeam} onChange={(event) => update("maxMatchesPerTeam", event.target.value)} placeholder="0" className={adminFieldClass} />
-              <p className="mt-1 text-[11px] text-ink-soft">0 = unlimited</p>
+              <p className="mt-1 text-[11px] text-ink-soft">
+                0 = unlimited (teams can play multiple matches). Set 1 to allow only one match per team; scheduling a
+                second match is blocked.
+              </p>
             </div>
             <div>
               <label htmlFor="tn-prize" className={adminLabelClass}>Prize pool</label>

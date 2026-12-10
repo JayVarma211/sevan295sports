@@ -3,9 +3,27 @@ import { and, desc, eq, getTableColumns, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client.js";
-import { organizations, playerProfiles, players, teamJoinRequests, teamPlayers, teams, tournamentTeams, tournaments, users } from "../db/schema.js";
+import {
+  organizations,
+  playerProfiles,
+  players,
+  teamBlackoutDates,
+  teamJoinRequests,
+  teamPlayers,
+  teams,
+  tournamentTeams,
+  tournaments,
+  users,
+} from "../db/schema.js";
 import { logAudit } from "../lib/audit.js";
-import { teamCreateSchema, teamJoinRequestSchema, teamJoinRequestStatusSchema, teamUpdateSchema } from "../lib/schemas.js";
+import { todayKey } from "../lib/blackout.js";
+import {
+  blackoutDateCreateSchema,
+  teamCreateSchema,
+  teamJoinRequestSchema,
+  teamJoinRequestStatusSchema,
+  teamUpdateSchema,
+} from "../lib/schemas.js";
 import { missingProfileFields } from "../lib/profile-status.js";
 import { uniqueSlug } from "../lib/slug.js";
 import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
@@ -14,6 +32,16 @@ import type { AppEnv } from "../types.js";
 export const teamRoutes = new Hono<AppEnv>();
 
 const MANAGE_ROLES = ["super_admin", "tournament_admin", "team_manager"] as const;
+
+function isAdmin(user: { roles: string[] }): boolean {
+  return user.roles.some((role) => (ADMIN_ROLES as readonly string[]).includes(role));
+}
+
+function isTeamCaptain(team: { captainName: string | null }, user: { name: string }): boolean {
+  return Boolean(
+    team.captainName && team.captainName.trim().toLowerCase() === user.name.trim().toLowerCase(),
+  );
+}
 
 teamRoutes.get("/", async (c) => {
   const db = createDb(c.env.DB);
@@ -81,6 +109,143 @@ teamRoutes.get("/join-requests", requireAuth, requireRoles(...ADMIN_ROLES), asyn
     .orderBy(desc(teamJoinRequests.requestedAt))
     .execute();
   return c.json({ success: true, data: rows });
+});
+
+teamRoutes.get("/blackout-dates", requireAuth, requireRoles(...ADMIN_ROLES), async (c) => {
+  const db = createDb(c.env.DB);
+  const rows = await db
+    .select({
+      id: teamBlackoutDates.id,
+      teamId: teamBlackoutDates.teamId,
+      teamName: teams.name,
+      date: teamBlackoutDates.date,
+      reason: teamBlackoutDates.reason,
+      createdAt: teamBlackoutDates.createdAt,
+    })
+    .from(teamBlackoutDates)
+    .innerJoin(teams, eq(teamBlackoutDates.teamId, teams.id))
+    .orderBy(teamBlackoutDates.date)
+    .execute();
+  return c.json({ success: true, data: rows });
+});
+
+teamRoutes.get("/:id/blackout-dates", requireAuth, async (c) => {
+  const teamId = c.req.param("id");
+  const user = c.get("user");
+  const db = createDb(c.env.DB);
+
+  const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1).then((rows) => rows[0]);
+  if (!team) {
+    return c.json({ success: false, error: { message: "Team not found" } }, 404);
+  }
+  if (!isAdmin(user) && !isTeamCaptain(team, user)) {
+    return c.json({ success: false, error: { message: "Only the team captain can view blackout dates" } }, 403);
+  }
+
+  const rows = await db
+    .select({
+      id: teamBlackoutDates.id,
+      teamId: teamBlackoutDates.teamId,
+      teamName: teams.name,
+      date: teamBlackoutDates.date,
+      reason: teamBlackoutDates.reason,
+      createdAt: teamBlackoutDates.createdAt,
+    })
+    .from(teamBlackoutDates)
+    .innerJoin(teams, eq(teamBlackoutDates.teamId, teams.id))
+    .where(eq(teamBlackoutDates.teamId, teamId))
+    .orderBy(teamBlackoutDates.date)
+    .execute();
+  return c.json({ success: true, data: rows });
+});
+
+teamRoutes.post(
+  "/:id/blackout-dates",
+  requireAuth,
+  zValidator("json", blackoutDateCreateSchema),
+  async (c) => {
+    const teamId = c.req.param("id");
+    const user = c.get("user");
+    const payload = c.req.valid("json");
+    const db = createDb(c.env.DB);
+
+    const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1).then((rows) => rows[0]);
+    if (!team) {
+      return c.json({ success: false, error: { message: "Team not found" } }, 404);
+    }
+    if (!isAdmin(user) && !isTeamCaptain(team, user)) {
+      return c.json({ success: false, error: { message: "Only the team captain can add blackout dates" } }, 403);
+    }
+    if (!isAdmin(user) && payload.date < todayKey()) {
+      return c.json({ success: false, error: { message: "Blackout dates must be today or later" } }, 400);
+    }
+
+    const existing = await db
+      .select({ id: teamBlackoutDates.id })
+      .from(teamBlackoutDates)
+      .where(and(eq(teamBlackoutDates.teamId, teamId), eq(teamBlackoutDates.date, payload.date)))
+      .limit(1)
+      .then((rows) => rows[0]);
+    if (existing) {
+      return c.json({ success: false, error: { message: "This date is already marked as a blackout date" } }, 409);
+    }
+
+    const id = crypto.randomUUID();
+    const created = await db.transaction(async (tx) => {
+      const t = tx as unknown as typeof db;
+      const [row] = await t
+        .insert(teamBlackoutDates)
+        .values({
+          id,
+          teamId,
+          date: payload.date,
+          reason: payload.reason?.trim() || null,
+          createdBy: user.id,
+        })
+        .returning();
+
+      await logAudit(t, user.id, "create", "team_blackout_date", id, {
+        teamId,
+        date: payload.date,
+      });
+      return row;
+    });
+
+    return c.json({ success: true, data: { ...created, teamName: team.name } }, 201);
+  },
+);
+
+teamRoutes.delete("/:id/blackout-dates/:blackoutId", requireAuth, async (c) => {
+  const teamId = c.req.param("id");
+  const blackoutId = c.req.param("blackoutId");
+  const user = c.get("user");
+  const db = createDb(c.env.DB);
+
+  const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1).then((rows) => rows[0]);
+  if (!team) {
+    return c.json({ success: false, error: { message: "Team not found" } }, 404);
+  }
+  if (!isAdmin(user) && !isTeamCaptain(team, user)) {
+    return c.json({ success: false, error: { message: "Only the team captain can remove blackout dates" } }, 403);
+  }
+
+  const deleted = await db.transaction(async (tx) => {
+    const t = tx as unknown as typeof db;
+    const [row] = await t
+      .delete(teamBlackoutDates)
+      .where(and(eq(teamBlackoutDates.id, blackoutId), eq(teamBlackoutDates.teamId, teamId)))
+      .returning({ id: teamBlackoutDates.id, date: teamBlackoutDates.date });
+    if (!row) return null;
+
+    await logAudit(t, user.id, "delete", "team_blackout_date", row.id, { teamId, date: row.date });
+    return row;
+  });
+
+  if (!deleted) {
+    return c.json({ success: false, error: { message: "Blackout date not found" } }, 404);
+  }
+
+  return c.json({ success: true, data: deleted });
 });
 
 teamRoutes.get("/:idOrSlug", async (c) => {

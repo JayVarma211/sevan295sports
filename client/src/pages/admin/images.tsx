@@ -86,6 +86,7 @@ export function AdminImagesPage() {
       });
       setModalOpen(false);
       await load();
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : "Unable to add image.");
     } finally {
@@ -99,6 +100,7 @@ export function AdminImagesPage() {
     try {
       await api.deleteMedia(token, image.id);
       setImages((rows) => rows.filter((row) => row.id !== image.id));
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to delete image.");
     }

@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, UserRound } from "lucide-react";
+import { CalendarOff, CreditCard, LayoutDashboard, UserRound } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { Container } from "@/components/ui/container";
@@ -8,6 +8,7 @@ const items = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard, end: true },
   { label: "My Profile", to: "/dashboard/profile", icon: UserRound, end: false },
   { label: "My ID Card", to: "/dashboard/id-card", icon: CreditCard, end: false },
+  { label: "Blackout Dates", to: "/dashboard/blackout-dates", icon: CalendarOff, end: false },
 ];
 
 export function DashboardNav() {

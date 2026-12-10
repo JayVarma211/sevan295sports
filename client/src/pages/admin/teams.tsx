@@ -187,6 +187,7 @@ export function AdminTeamsPage() {
       else await api.createTeam(token, payload);
       setModalOpen(false);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : "Unable to save team.");
     } finally {
@@ -201,6 +202,7 @@ export function AdminTeamsPage() {
     try {
       await api.deleteTeam(token, team.id);
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : "Unable to delete team.");
     }
@@ -214,6 +216,7 @@ export function AdminTeamsPage() {
       await api.resolveTeamJoinRequest(token, request.id, status);
       setJoinRequests((rows) => rows.filter((row) => row.id !== request.id));
       setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : "Unable to update the join request.");
     } finally {

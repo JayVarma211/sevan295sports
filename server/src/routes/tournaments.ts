@@ -13,6 +13,14 @@ import type { AppEnv } from "../types.js";
 
 export const tournamentRoutes = new Hono<AppEnv>();
 
+function validateTournamentDates(startDate: string, endDate: string): string | null {
+  const start = new Date(startDate).getTime();
+  const end = new Date(endDate).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return "Enter valid start and end dates";
+  if (end < start) return "The end date cannot be before the start date";
+  return null;
+}
+
 tournamentRoutes.get("/", async (c) => {
   const db = createDb(c.env.DB);
   const status = c.req.query("status");
@@ -373,6 +381,11 @@ tournamentRoutes.post(
     const user = c.get("user");
     const id = crypto.randomUUID();
 
+    const dateError = validateTournamentDates(payload.startDate, payload.endDate);
+    if (dateError) {
+      return c.json({ success: false, error: { message: dateError } }, 400);
+    }
+
     const created = await db.transaction(async (tx) => {
       const t = tx as unknown as typeof db;
       const [tournament] = await t
@@ -423,6 +436,24 @@ tournamentRoutes.patch(
     const id = c.req.param("id");
     const payload = c.req.valid("json");
     const db = createDb(c.env.DB);
+
+    const existing = await db
+      .select({ startDate: tournaments.startDate, endDate: tournaments.endDate })
+      .from(tournaments)
+      .where(eq(tournaments.id, id))
+      .limit(1)
+      .then((rows) => rows[0]);
+    if (!existing) {
+      return c.json({ success: false, error: { message: "Tournament not found" } }, 404);
+    }
+
+    const dateError = validateTournamentDates(
+      payload.startDate ?? existing.startDate,
+      payload.endDate ?? existing.endDate,
+    );
+    if (dateError) {
+      return c.json({ success: false, error: { message: dateError } }, 400);
+    }
 
     const updated = await db.transaction(async (tx) => {
       const t = tx as unknown as typeof db;

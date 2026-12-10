@@ -1,6 +1,10 @@
+import { eq } from "drizzle-orm";
+
 import { serverConfig } from "../config.js";
 import { createDb, createPool } from "./client.js";
-import { leagues, news, tournaments, venues } from "./schema.js";
+import { leagues, news, siteSettings, tournaments, venues } from "./schema.js";
+
+const IMPORT_MARKER_KEY = "legacy_import_completed";
 
 const LEGACY_API = process.env.LEGACY_API_BASE ?? "https://seven295sports-api.digitalmrk990.workers.dev";
 
@@ -81,7 +85,7 @@ type LegacyNews = {
 const pool = createPool(serverConfig.databaseUrlUnpooled);
 const db = createDb(pool);
 
-try {
+async function importLegacy() {
   const [legacyLeagues, legacyTournaments, legacyVenues, legacyNews] = await Promise.all([
     fetchRows<LegacyLeague>("leagues"),
     fetchRows<LegacyTournament>("tournaments"),
@@ -177,6 +181,28 @@ try {
   console.log(
     `Imported ${legacyLeagues.length} leagues, ${legacyTournaments.length} tournaments, ${legacyVenues.length} venues and ${legacyNews.length} news items.`,
   );
+}
+
+try {
+  // The legacy import is a one-time migration. Running it again used to
+  // re-create rows the admin had deleted, so the completion marker makes it a
+  // hard no-op after the first successful run.
+  const existing = await db
+    .select({ key: siteSettings.key })
+    .from(siteSettings)
+    .where(eq(siteSettings.key, IMPORT_MARKER_KEY))
+    .limit(1)
+    .then((rows) => rows[0]);
+
+  if (existing) {
+    console.log("[import-legacy] Import already completed once. Skipping so admin-deleted data is not restored.");
+  } else {
+    await importLegacy();
+    await db
+      .insert(siteSettings)
+      .values({ key: IMPORT_MARKER_KEY, value: new Date().toISOString() })
+      .onConflictDoUpdate({ target: siteSettings.key, set: { value: new Date().toISOString() } });
+  }
 } finally {
   await pool.end();
 }

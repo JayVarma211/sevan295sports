@@ -120,7 +120,7 @@ export function HelpChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-3 z-[70] sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-4 right-3 z-[60] sm:bottom-6 sm:right-6">
       {open ? (
         <section
           id="acticos-help-chat"

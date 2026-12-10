@@ -43,6 +43,13 @@
       "when": 1796731040938,
       "tag": "0005_tired_leech",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796882109166,
+      "tag": "0006_wooden_thanos",
+      "breakpoints": true
     }
   ]
 }

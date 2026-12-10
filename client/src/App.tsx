@@ -29,6 +29,7 @@ import { BusinessVerticalDetailPage } from "@/pages/business-vertical-detail";
 import { BusinessVerticalsPage } from "@/pages/business-verticals";
 import { ContactPage } from "@/pages/contact";
 import { DashboardPage } from "@/pages/dashboard";
+import { DashboardBlackoutDatesPage } from "@/pages/dashboard-blackout-dates";
 import { DashboardIdCardPage } from "@/pages/dashboard-id-card";
 import { DashboardProfilePage } from "@/pages/dashboard-profile";
 import { EventDetailPage } from "@/pages/event-detail";
@@ -133,6 +134,14 @@ export default function App() {
           element={
             <RequireAuth>
               <DashboardIdCardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="dashboard/blackout-dates"
+          element={
+            <RequireAuth>
+              <DashboardBlackoutDatesPage />
             </RequireAuth>
           }
         />
