@@ -11,7 +11,7 @@ import {
   adminSearchClass,
   adminTableHeadClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type ContactInquiry } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
@@ -161,10 +161,10 @@ export function AdminInquiriesPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((inquiry, index) => (
+                {visible.map((inquiry) => (
                   <tr
                     key={inquiry.id}
-                    className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                    className={"transition-colors hover:bg-surface/60"}
                   >
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-ink">{inquiry.name}</p>
@@ -209,9 +209,9 @@ export function AdminInquiriesPage() {
         onClose={() => setSelected(null)}
       >
         {selected ? (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-line bg-surface p-4">
-              <p className="text-base font-semibold text-ink">{selected.name}</p>
+          <div className="space-y-5">
+            <div>
+              <p className="text-base font-medium text-ink">{selected.name}</p>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
                 <Mail className="h-3.5 w-3.5" />
                 {selected.email}
@@ -224,12 +224,12 @@ export function AdminInquiriesPage() {
               ) : null}
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">Subject</p>
+              <p className="text-xs text-ink-soft">Subject</p>
               <p className="mt-1 text-sm text-ink">{selected.subject ?? "General enquiry"}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">Message</p>
-              <p className="mt-1 whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink">
+              <p className="text-xs text-ink-soft">Message</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-ink">
                 {selected.message}
               </p>
             </div>
@@ -250,7 +250,7 @@ export function AdminInquiriesPage() {
                 ))}
               </select>
             </div>
-            <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setSelected(null)}

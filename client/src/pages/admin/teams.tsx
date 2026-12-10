@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, Crown, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Crown, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2, Trophy, Upload, Users } from "lucide-react";
 
 import {
   AdminModal,
   AdminPageHeader,
   adminCardClass,
   adminFieldClass,
+  adminFilterTabClass,
   adminLabelClass,
   adminSearchClass,
   adminSelectPillClass,
-  adminTableHeadClass,
 } from "@/components/admin/admin-ui";
 import { TeamCrest } from "@/components/home/team-crest";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type Player, type Team, type TeamInput, type TeamJoinRequest, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { resizeSquareImageFile } from "@/lib/image";
@@ -27,11 +27,57 @@ const styleLabels: Record<string, string> = {
 
 const styleLabel = (role: string) => styleLabels[role] ?? role;
 
+function SquadAvatar({ name, src }: { name: string; src?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        onError={() => setFailed(true)}
+        className="h-9 w-9 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-accent">
+      {initials}
+    </span>
+  );
+}
+
 function autoShortName(name: string) {
   const words = name.replace(/[^a-zA-Z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) return words.map((word) => word[0]).join("").toUpperCase().slice(0, 6);
   const single = (words[0] ?? "TM").replace(/[^a-zA-Z0-9]/g, "");
   return single.slice(0, 3).padEnd(2, "X").toUpperCase();
+}
+
+function TeamLogo({ team, index, className }: { team: Team; index: number; className?: string }) {
+  if (team.logoUrl) {
+    return (
+      <img
+        src={team.logoUrl}
+        alt={`${team.name} logo`}
+        loading="lazy"
+        className={cn("shrink-0 object-contain", className)}
+      />
+    );
+  }
+  return (
+    <TeamCrest
+      name={team.name}
+      short={team.shortName}
+      tone={index % 2 === 0 ? "gold" : "navy"}
+      className={cn("shrink-0", className)}
+    />
+  );
 }
 
 type TeamForm = {
@@ -71,8 +117,11 @@ export function AdminTeamsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState("");
   const [tournamentFilter, setTournamentFilter] = useState("all");
+  const [teamTab, setTeamTab] = useState<"all" | "active" | "inactive">("all");
+  const [showSearch, setShowSearch] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Team | null>(null);
+  const [squadTeam, setSquadTeam] = useState<Team | null>(null);
   const [form, setForm] = useState<TeamForm>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -99,6 +148,10 @@ export function AdminTeamsPage() {
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return teams.filter((team) => {
+      const matchesTab =
+        teamTab === "all" ||
+        (teamTab === "active" ? Boolean(team.tournamentId) : !team.tournamentId);
+      if (!matchesTab) return false;
       const matchesTournament =
         tournamentFilter === "all" ||
         (tournamentFilter === "unassigned" ? !team.tournamentId : team.tournamentId === tournamentFilter);
@@ -111,9 +164,24 @@ export function AdminTeamsPage() {
         (team.tournamentName ?? "").toLowerCase().includes(term)
       );
     });
-  }, [teams, query, tournamentFilter]);
+  }, [teams, query, tournamentFilter, teamTab]);
+
+  const tabCounts = useMemo(
+    () => ({
+      all: teams.length,
+      active: teams.filter((team) => Boolean(team.tournamentId)).length,
+      inactive: teams.filter((team) => !team.tournamentId).length,
+    }),
+    [teams],
+  );
 
   const squadCount = (teamId: string) => players.filter((player) => player.teamId === teamId).length;
+  const squadPlayers = useMemo(() => {
+    if (!squadTeam) return [];
+    return players
+      .filter((player) => player.teamId === squadTeam.id)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [players, squadTeam]);
   const captainCandidates = useMemo(
     () => (editing ? players.filter((player) => player.teamId === editing.id) : []),
     [editing, players],
@@ -231,16 +299,107 @@ export function AdminTeamsPage() {
     }
   };
 
+  const handleDownloadSquadExcel = async () => {
+    if (!squadTeam || squadPlayers.length === 0) return;
+    setActionError(null);
+    try {
+      const XLSX = await import("xlsx");
+      const generatedAt = new Date();
+      const captainName = (squadTeam.captainName ?? "").trim().toLowerCase();
+      const header: (string | number)[][] = [
+        ["ACTICOS Sports and Events"],
+        ["Team Squad"],
+        ["Team", squadTeam.name],
+        ["Tournament", squadTeam.tournamentName ?? "—"],
+        ["Captain", squadTeam.captainName ?? "—"],
+        ["Players", squadPlayers.length],
+        ["Generated", generatedAt.toLocaleString("en-IN")],
+        [],
+        [
+          "Name",
+          "Role",
+          "Captain",
+          "Jersey No",
+          "Name on Jersey",
+          "T-shirt Size",
+          "Track Pant Size",
+          "Sleeve",
+          "Date of Birth",
+          "Blood Group",
+          "Mobile",
+          "Email",
+          "MCA Registered",
+        ],
+      ];
+      const rows = squadPlayers.map((player) => [
+        player.name,
+        styleLabel(player.role),
+        player.name.trim().toLowerCase() === captainName ? "Yes" : "No",
+        player.jerseyNumber ?? "",
+        player.jerseyName ?? "",
+        player.tshirtSize ?? "",
+        player.trackPantSize ?? "",
+        player.sleeveType ?? "",
+        player.dateOfBirth ?? "",
+        player.bloodGroup ?? "",
+        player.phone ?? "",
+        player.email ?? "",
+        player.mcaRegistered ? "Yes" : "No",
+      ]);
+      const sheet = XLSX.utils.aoa_to_sheet([...header, ...rows]);
+      sheet["!cols"] = [28, 14, 10, 10, 15, 14, 16, 12, 14, 12, 15, 32, 15].map((width) => ({ wch: width }));
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, sheet, "Squad");
+      const fileName = `${squadTeam.name.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "team"}-squad-${generatedAt
+        .toISOString()
+        .slice(0, 10)}.xlsx`;
+      XLSX.writeFile(workbook, fileName);
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "Unable to generate the Excel file.");
+    }
+  };
+
+  const renderTeamActions = (team: Team, className?: string) => {
+    if (!canManage) return null;
+    return (
+      <div className={cn("flex items-center gap-2", className)}>
+        <button
+          type="button"
+          onClick={() => openEdit(team)}
+          aria-label={`Edit ${team.name}`}
+          title="Edit team"
+          className="grid h-9 w-9 place-items-center rounded-full bg-surface text-ink-soft transition-colors hover:bg-surface-strong hover:text-ink"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete(team)}
+          aria-label={`Delete ${team.name}`}
+          title="Delete team"
+          className="grid h-9 w-9 place-items-center rounded-full bg-red-50 text-red-500 transition-colors hover:bg-red-100 hover:text-red-600"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1480px]">
+    <div className={cn("mx-auto w-full max-w-[1480px]", canManage && "pb-24 xl:pb-0")}>
       <AdminPageHeader
+        icon={<Users className="h-5 w-5" />}
         title="Teams Management"
         description="Manage team profiles, tournament assignments, captains and squad records."
         actions={
           canManage ? (
-            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
+            <button
+              type="button"
+              onClick={openCreate}
+              className={cn(buttonStyles({ size: "md" }), "hidden xl:inline-flex")}
+            >
               <Plus className="h-4 w-4" />
-              New team
+              New Team
             </button>
           ) : null
         }
@@ -254,30 +413,30 @@ export function AdminTeamsPage() {
       ) : null}
 
       {canManage && joinRequests.length > 0 ? (
-        <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+        <section className="mt-5 rounded-xl bg-amber-50/70 p-4 sm:p-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold text-ink">Team join requests</h2>
+              <h2 className="font-display text-lg font-semibold text-ink">Team join requests</h2>
               <p className="mt-1 text-xs text-amber-800">Approve a player to add them to the team squad.</p>
             </div>
-            <span className="tabular-nums w-fit rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-900">
+            <span className="tabular-nums w-fit rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
               {joinRequests.length} pending
             </span>
           </div>
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-4">
             {joinRequests.map((request) => (
-              <div key={request.id} className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div key={request.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-semibold text-ink">{request.playerName ?? "Player"} → {request.teamName ?? "Team"}</p>
+                  <p className="font-medium text-ink">{request.playerName ?? "Player"} → {request.teamName ?? "Team"}</p>
                   <p className="text-xs text-ink-soft">{request.playerEmail ?? request.userEmail ?? ""}</p>
                   <p className="mt-1 text-xs text-ink-soft">{request.message || "No message provided."}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" disabled={requestActionId === request.id} onClick={() => void resolveJoinRequest(request, "approved")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">
+                  <button type="button" disabled={requestActionId === request.id} onClick={() => void resolveJoinRequest(request, "approved")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-60">
                     {requestActionId === request.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                     Approve
                   </button>
-                  <button type="button" disabled={requestActionId === request.id} onClick={() => void resolveJoinRequest(request, "rejected")} className="h-9 rounded-full border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60">
+                  <button type="button" disabled={requestActionId === request.id} onClick={() => void resolveJoinRequest(request, "rejected")} className="h-9 rounded-lg border border-red-200 bg-white px-4 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60">
                     Reject
                   </button>
                 </div>
@@ -287,16 +446,39 @@ export function AdminTeamsPage() {
         </section>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-soft">
-          <span className="tabular-nums font-semibold text-ink">{visible.length}</span>{" "}
-          {tournamentFilter === "all" && !query.trim() ? "teams registered" : "teams shown"}
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {([
+            ["all", "All Teams"],
+            ["active", "Active"],
+            ["inactive", "Inactive"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTeamTab(key)}
+              title={
+                key === "active"
+                  ? "Teams assigned to a tournament"
+                  : key === "inactive"
+                    ? "Teams not assigned to a tournament"
+                    : undefined
+              }
+              className={cn(adminFilterTabClass(teamTab === key), "shrink-0")}
+            >
+              {label}
+              <span className={cn("ml-1.5 tabular-nums text-[11px]", teamTab === key ? "text-white/65" : "text-ink-soft")}>
+                {tabCounts[key]}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="hidden items-center gap-2 xl:flex">
           <select
             value={tournamentFilter}
             onChange={(event) => setTournamentFilter(event.target.value)}
-            className={adminSelectPillClass}
+            className={cn(adminSelectPillClass, "w-56")}
             aria-label="Filter teams by tournament"
           >
             <option value="all">All tournaments</option>
@@ -307,112 +489,168 @@ export function AdminTeamsPage() {
               </option>
             ))}
           </select>
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+          <div className="relative w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search team, city, tournament or captain"
+              placeholder="Search team name"
               className={adminSearchClass}
             />
           </div>
         </div>
+
+        <div className="flex items-center gap-2 xl:hidden">
+          <select
+            value={tournamentFilter}
+            onChange={(event) => setTournamentFilter(event.target.value)}
+            className={cn(adminSelectPillClass, "min-w-0 flex-1")}
+            aria-label="Filter teams by tournament"
+          >
+            <option value="all">All tournaments</option>
+            <option value="unassigned">Unassigned teams</option>
+            {tournaments.map((tournament) => (
+              <option key={tournament.id} value={tournament.id}>
+                {tournament.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setShowSearch((open) => !open)}
+            aria-label="Search teams"
+            aria-expanded={showSearch || Boolean(query)}
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-ink hover:text-ink"
+          >
+            <Search className="h-4 w-4" />
+            {query ? <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ink" /> : null}
+          </button>
+        </div>
       </div>
 
-      <div className={cn("mt-5 overflow-hidden", adminCardClass)}>
-        {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
-            Loading teams…
+      {(showSearch || query) ? (
+        <div className="relative mt-2 xl:hidden">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search team name"
+            className={adminSearchClass}
+            autoFocus
+          />
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className={cn("mt-5 flex items-center justify-center p-14 text-sm text-ink-soft", adminCardClass)}>
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
+          Loading teams…
+        </div>
+      ) : visible.length === 0 ? (
+        <div className={cn("mt-5 p-12 text-center", adminCardClass)}>
+          <p className="font-display text-xl font-bold text-ink">No teams found</p>
+          <p className="mt-1.5 text-sm text-ink-soft">Try a different tournament, search or add a new team.</p>
+        </div>
+      ) : (
+        <div className="mt-5 space-y-2.5">
+          <div className="hidden items-center gap-4 px-5 pb-1 text-xs text-ink-soft xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_100px_100px]">
+            <span>Team</span>
+            <span>Assigned tournament</span>
+            <span>Captain</span>
+            <span>Squad</span>
+            <span className="text-right">Actions</span>
           </div>
-        ) : visible.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="font-display text-xl font-bold text-ink">No teams found</p>
-            <p className="mt-1.5 text-sm text-ink-soft">Try a different tournament, search or add a new team.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm md:min-w-[860px]">
-              <thead className={adminTableHeadClass}>
-                <tr>
-                  <th className="px-5 py-3.5">Team</th>
-                  <th className="px-3 py-3.5">City</th>
-                  <th className="px-3 py-3.5">Assigned tournament</th>
-                  <th className="px-3 py-3.5">Captain</th>
-                  <th className="hidden px-3 py-3.5 lg:table-cell">Squad</th>
-                  <th className="hidden px-3 py-3.5 lg:table-cell">Record</th>
-                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {visible.map((team, index) => (
-                  <tr key={team.id} className="transition-colors hover:bg-surface/65">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        {team.logoUrl ? (
-                          <img
-                            src={team.logoUrl}
-                            alt={`${team.name} logo`}
-                            loading="lazy"
-                            className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14"
-                          />
-                        ) : (
-                          <TeamCrest name={team.name} short={team.shortName} tone={index % 2 === 0 ? "gold" : "navy"} className="h-12 w-11 shrink-0 sm:h-14 sm:w-12" />
-                        )}
-                        <div>
-                          <p className="font-semibold text-ink">{team.name}</p>
-                          <p className="text-xs text-ink-soft">{team.shortName}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5 text-ink-soft">{team.city}</td>
-                    <td className="px-3 py-3.5 text-ink-soft">{team.tournamentName ?? "Not assigned"}</td>
-                    <td className="px-3 py-3.5">
-                      {team.captainName ? (
-                        <span className="inline-flex items-center gap-1.5 text-ink">
-                          <Crown className="h-3.5 w-3.5 text-accent-dark" />
-                          {team.captainName}
-                        </span>
-                      ) : (
-                        <span className="text-ink-soft">—</span>
-                      )}
-                    </td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft lg:table-cell">
-                      {squadCount(team.id)}/{team.maxPlayers}
-                    </td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft lg:table-cell">
-                      {team.wins}W · {team.losses}L
-                    </td>
-                    {canManage ? (
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(team)}
-                            aria-label={`Edit ${team.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(team)}
-                            aria-label={`Delete ${team.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+
+          {visible.map((team, index) => (
+            <article key={team.id} className={cn(adminCardClass, "p-4 xl:px-5 xl:py-4")}>
+              {/* Mobile / tablet card */}
+              <div className="flex items-center gap-3 xl:hidden">
+                <TeamLogo team={team} index={index} className="h-14 w-14" />
+                <span className="my-1 w-px shrink-0 self-stretch bg-accent/70" />
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setSquadTeam(team)}
+                    title="View squad"
+                    className="block max-w-full truncate text-left font-semibold text-ink transition-colors hover:text-accent-dark hover:underline"
+                  >
+                    {team.name}
+                  </button>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+                    <Trophy className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{team.tournamentName ?? "Not assigned"}</span>
+                  </p>
+                  {team.captainName ? (
+                    <span className="mt-1.5 inline-flex h-7 max-w-full items-center gap-1.5 rounded-md bg-accent/30 px-2 text-xs font-medium text-ink">
+                      <Crown className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{team.captainName}</span>
+                    </span>
+                  ) : null}
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-soft">
+                    <Users className="h-3.5 w-3.5 shrink-0" />
+                    <span className="tabular-nums">
+                      {squadCount(team.id)}/{team.maxPlayers} players
+                    </span>
+                  </p>
+                </div>
+                <div className="shrink-0">{renderTeamActions(team, "flex-col")}</div>
+              </div>
+
+              {/* Desktop row */}
+              <div className="hidden xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_100px_100px] xl:items-center xl:gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <TeamLogo team={team} index={index} className="h-14 w-14" />
+                  <span className="h-9 w-px shrink-0 bg-accent/70" />
+                  <button
+                    type="button"
+                    onClick={() => setSquadTeam(team)}
+                    title="View squad"
+                    className="block max-w-full truncate text-left font-semibold text-ink transition-colors hover:text-accent-dark hover:underline"
+                  >
+                    {team.name}
+                  </button>
+                </div>
+                <div className="flex min-w-0 items-center gap-2 text-sm text-ink-soft">
+                  <Trophy className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{team.tournamentName ?? "Not assigned"}</span>
+                </div>
+                <div className="min-w-0">
+                  {team.captainName ? (
+                    <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-md bg-accent/30 px-2 text-xs font-medium text-ink">
+                      <Crown className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{team.captainName}</span>
+                    </span>
+                  ) : (
+                    <span className="text-sm text-ink-soft">—</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 text-sm text-ink-soft">
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span className="tabular-nums">
+                    {squadCount(team.id)}/{team.maxPlayers}
+                  </span>
+                </div>
+                <div className="flex justify-end">{renderTeamActions(team)}</div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {canManage ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur xl:hidden">
+          <button
+            type="button"
+            onClick={openCreate}
+            className={buttonStyles({ size: "md", className: "w-full justify-center" })}
+          >
+            <Plus className="h-4 w-4" />
+            New Team
+          </button>
+        </div>
+      ) : null}
 
       <AdminModal
         open={modalOpen}
@@ -432,7 +670,7 @@ export function AdminTeamsPage() {
           <div>
             <p className={adminLabelClass}>Team logo</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-white">
                 {form.logoUrl ? (
                   <img src={form.logoUrl} alt="Team logo" className="h-full w-full object-cover" />
                 ) : (
@@ -454,7 +692,7 @@ export function AdminTeamsPage() {
                     <button
                       type="button"
                       onClick={() => update("logoUrl", "")}
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Remove
@@ -487,14 +725,14 @@ export function AdminTeamsPage() {
             </select>
           </div>
 
-          <div className="rounded-xl border border-line bg-surface p-4">
+          <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={cn(adminLabelClass, "mb-0 inline-flex items-center gap-1.5 text-[11px]")}>
                 <Crown className="h-3.5 w-3.5 text-ink" />
                 Assign team captain
               </span>
               {editing?.captainName ? (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">Active: {editing.captainName}</span>
+                <span className="text-xs text-ink-soft">Active: {editing.captainName}</span>
               ) : null}
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -539,22 +777,12 @@ export function AdminTeamsPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="tm-max" className={adminLabelClass}>Max players</label>
-              <input id="tm-max" type="number" min={1} max={100} required value={form.maxPlayers} onChange={(event) => update("maxPlayers", event.target.value)} className={adminFieldClass} />
-            </div>
-            <div>
-              <label htmlFor="tm-wins" className={adminLabelClass}>Wins</label>
-              <input id="tm-wins" type="number" min={0} max={1000} required value={form.wins} onChange={(event) => update("wins", event.target.value)} className={adminFieldClass} />
-            </div>
-            <div>
-              <label htmlFor="tm-losses" className={adminLabelClass}>Losses</label>
-              <input id="tm-losses" type="number" min={0} max={1000} required value={form.losses} onChange={(event) => update("losses", event.target.value)} className={adminFieldClass} />
-            </div>
+          <div>
+            <label htmlFor="tm-max" className={adminLabelClass}>Max players</label>
+            <input id="tm-max" type="number" min={1} max={100} required value={form.maxPlayers} onChange={(event) => update("maxPlayers", event.target.value)} className={adminFieldClass} />
           </div>
 
-          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-col-reverse items-stretch gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
@@ -568,6 +796,73 @@ export function AdminTeamsPage() {
             </button>
           </div>
         </form>
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(squadTeam)}
+        title={squadTeam ? `${squadTeam.name} — Squad` : "Team squad"}
+        description={
+          squadTeam
+            ? `${squadPlayers.length} ${squadPlayers.length === 1 ? "player" : "players"} · ${
+                squadTeam.tournamentName ?? "No tournament"
+              }`
+            : undefined
+        }
+        onClose={() => setSquadTeam(null)}
+        size="sm"
+      >
+        {squadTeam ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm">
+                <Crown className="h-4 w-4 text-accent-dark" />
+                <span className="text-ink-soft">Captain:</span>
+                <span className="font-medium text-ink">{squadTeam.captainName ?? "Not assigned"}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleDownloadSquadExcel()}
+                disabled={squadPlayers.length === 0}
+                className={buttonStyles({ variant: "outline", size: "sm" })}
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Download Excel
+              </button>
+            </div>
+
+            {squadPlayers.length === 0 ? (
+              <div className="rounded-lg bg-surface p-8 text-center text-sm text-ink-soft">
+                No players are assigned to this team yet.
+              </div>
+            ) : (
+              <ul className="max-h-[55vh] space-y-0.5 overflow-y-auto">
+                {squadPlayers.map((player) => {
+                  const avatar = player.photoUrl || player.avatarUrl;
+                  const isSkipper =
+                    player.name.trim().toLowerCase() ===
+                    (squadTeam.captainName ?? "").trim().toLowerCase();
+                  return (
+                    <li
+                      key={player.id}
+                      className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface"
+                    >
+                      <SquadAvatar name={player.name} src={avatar} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                        {player.name}
+                      </span>
+                      {isSkipper ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent/30 px-2 py-0.5 text-[10px] font-medium text-ink">
+                          <Crown className="h-2.5 w-2.5" />
+                          Captain
+                        </span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : null}
       </AdminModal>
     </div>
   );

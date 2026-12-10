@@ -3,11 +3,11 @@ import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 
 import {
   AdminPageHeader,
+  adminButtonStyles as buttonStyles,
   adminCardClass,
   adminFieldClass,
   adminLabelClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
 import { api, type FooterSettings } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -143,7 +143,7 @@ export function AdminSettingsPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-5">
+            <div className="mt-6 flex items-center justify-between gap-3 pt-2">
               <p className="text-xs text-ink-soft">These details appear in the footer on every page.</p>
               <button
                 type="submit"
@@ -156,10 +156,10 @@ export function AdminSettingsPage() {
             </div>
           </form>
 
-          <div className="rounded-2xl border border-white/10 bg-ink p-6 text-white">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Footer preview</p>
+          <div className="rounded-xl bg-ink p-6 text-white">
+            <p className="text-xs font-medium text-white/45">Footer preview</p>
             <div className="mt-5 space-y-2 text-sm text-white/75">
-              <p className="font-display text-base font-bold text-white">ACTICOS Sports and Events</p>
+              <p className="font-display text-base font-semibold text-white">ACTICOS Sports and Events</p>
               <a href={`mailto:${form.email}`} className="block break-words text-white/70">
                 {form.email}
               </a>
@@ -174,7 +174,7 @@ export function AdminSettingsPage() {
                 ) : null}
               </p>
             </div>
-            <div className="mt-6 border-t border-white/10 pt-4 text-[11px] text-white/40">
+            <div className="mt-6 text-[11px] text-white/40">
               Saved details are stored in the site database and served to every visitor.
             </div>
           </div>

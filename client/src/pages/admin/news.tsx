@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { AlertCircle, CalendarDays, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 
 import {
+  AdminDateInput,
   AdminModal,
   AdminPageHeader,
   adminCardClass,
@@ -11,7 +12,7 @@ import {
   adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type EventItem, type EventInput, type NewsItem, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -330,10 +331,10 @@ export function AdminNewsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {sortedNews.map((item, index) => (
+                    {sortedNews.map((item) => (
                       <tr
                         key={item.id}
-                        className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                        className={"transition-colors hover:bg-surface/60"}
                       >
                         <td className="px-5 py-3.5">
                           <p className="font-semibold text-ink">{item.title}</p>
@@ -396,10 +397,10 @@ export function AdminNewsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedEvents.map((item, index) => (
+                  {sortedEvents.map((item) => (
                     <tr
                       key={item.id}
-                      className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                      className={"transition-colors hover:bg-surface/60"}
                     >
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-ink">{item.title}</p>
@@ -480,7 +481,7 @@ export function AdminNewsPage() {
           <div>
             <p className={adminLabelClass}>Cover image</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">
                 {newsForm.imageUrl ? (
                   <img src={newsForm.imageUrl} alt="News cover" className="h-full w-full object-cover" />
                 ) : (
@@ -501,7 +502,7 @@ export function AdminNewsPage() {
                   <button
                     type="button"
                     onClick={() => setNewsForm({ ...newsForm, imageUrl: "" })}
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50"
+                    className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
@@ -545,12 +546,12 @@ export function AdminNewsPage() {
             <label htmlFor="news-date" className={adminLabelClass}>
               Publish date
             </label>
-            <input
+            <AdminDateInput
               id="news-date"
-              type="date"
               value={newsForm.publishedAt}
-              onChange={(event) => setNewsForm({ ...newsForm, publishedAt: event.target.value })}
-              className={adminFieldClass}
+              onChange={(value) => setNewsForm({ ...newsForm, publishedAt: value })}
+              ariaLabel="Published date"
+              placeholder="Select published date"
             />
           </div>
           <div>
@@ -605,7 +606,7 @@ export function AdminNewsPage() {
           <div>
             <p className={adminLabelClass}>Cover image</p>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">
                 {eventForm.imageUrl ? (
                   <img src={eventForm.imageUrl} alt="Event cover" className="h-full w-full object-cover" />
                 ) : (
@@ -626,7 +627,7 @@ export function AdminNewsPage() {
                   <button
                     type="button"
                     onClick={() => setEventForm({ ...eventForm, imageUrl: "" })}
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50"
+                    className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
@@ -664,24 +665,24 @@ export function AdminNewsPage() {
               <label htmlFor="event-start" className={adminLabelClass}>
                 Start date
               </label>
-              <input
+              <AdminDateInput
                 id="event-start"
-                type="date"
                 value={eventForm.startDate}
-                onChange={(event) => setEventForm({ ...eventForm, startDate: event.target.value })}
-                className={adminFieldClass}
+                onChange={(value) => setEventForm({ ...eventForm, startDate: value })}
+                ariaLabel="Event start date"
+                placeholder="Select start date"
               />
             </div>
             <div>
               <label htmlFor="event-end" className={adminLabelClass}>
                 End date
               </label>
-              <input
+              <AdminDateInput
                 id="event-end"
-                type="date"
                 value={eventForm.endDate}
-                onChange={(event) => setEventForm({ ...eventForm, endDate: event.target.value })}
-                className={adminFieldClass}
+                onChange={(value) => setEventForm({ ...eventForm, endDate: value })}
+                ariaLabel="Event end date"
+                placeholder="Select end date"
               />
             </div>
           </div>
@@ -748,7 +749,7 @@ function ModalError({ message }: { message: string }) {
 
 function ModalActions({ onCancel, saving, label }: { onCancel: () => void; saving: boolean; label: string }) {
   return (
-    <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+    <div className="flex items-center justify-end gap-3 pt-2">
       <button type="button" onClick={onCancel} className={buttonStyles({ variant: "outline", size: "md" })}>
         Cancel
       </button>
@@ -759,3 +760,4 @@ function ModalActions({ onCancel, saving, label }: { onCancel: () => void; savin
     </div>
   );
 }
+
