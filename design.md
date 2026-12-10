@@ -1,5 +1,9 @@
 # SEVEN295 Sports Platform --- Design Document
 
+> **Current implementation note:** live scoring, scorer access, scorecards,
+> player statistics and leaderboards have been removed from the shipped app.
+> This document remains as the original product/design reference.
+
 **File:** `design.md`\
 **Status:** Initial product and technical design\
 **Purpose:** Build the SEVEN295 Sports tournament and live-scoring platform.

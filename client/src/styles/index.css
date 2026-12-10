@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Editorial Sports-Tech Core Tokens */
+  --color-bg: #ffffff;
+  --color-surface: #f6f6f4;
+  --color-surface-strong: #eeeeec;
+  --color-ink: #0a0a0a;
+  --color-ink-soft: #5b5b57;
+  --color-line: #e7e7e3;
+  --color-accent: #b7f24d;
+  --color-accent-dark: #9cd92e;
+
+  --shadow-card: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --shadow-elevated: 0 12px 32px -16px rgba(10, 10, 10, 0.14);
+
+  /* Preserved tokens exclusively for untouched /admin/* & /admin/login views */
+  --color-navy-50: #f2f7ff;
+  --color-navy-100: #e2ecff;
+  --color-navy-200: #c5d9ff;
+  --color-navy-300: #93b7ff;
+  --color-navy-400: #5b8cff;
+  --color-navy-500: #2f6bff;
+  --color-navy-600: #1d4ed8;
+  --color-navy-700: #1e40af;
+  --color-navy-800: #172c63;
+  --color-navy-900: #0a1b40;
+  --color-navy-950: #04122e;
+  --color-mist: #f4f8ff;
+
+  --color-flame-50: #f8ffe8;
+  --color-flame-100: #efffd0;
+  --color-flame-200: #ddffa3;
+  --color-flame-300: #c9fb70;
+  --color-flame-400: #b7f24d;
+  --color-flame-500: #a3e635;
+  --color-flame-600: #84cc16;
+  --color-flame-700: #65a30d;
+  --color-flame-800: #4d7c0f;
+  --color-flame-900: #3f6212;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    max-width: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 100%;
+    /* Guard against a single wide child (date pickers, tables, long names)
+       pushing the whole page beyond the phone screen. `clip` is used instead
+       of `hidden` so sticky headers keep working. */
+    overflow-x: clip;
+  }
+
+  img,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background-color: #b7f24d;
+    color: #0a0a0a;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.marquee-track {
+  animation: ticker 36s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.carousel-track {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Preserved grid utility for untouched admin login shell */
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.08) 1px, transparent 1px);
+  background-size: 68px 68px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 76%);
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #id-card-print,
+  #id-card-print * {
+    visibility: visible;
+  }
+  #id-card-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 900px;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

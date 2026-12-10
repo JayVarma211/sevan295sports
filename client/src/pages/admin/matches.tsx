@@ -1,0 +1,928 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { AlertCircle, CalendarOff, FilterX, Loader2, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
+
+import {
+  AdminModal,
+  AdminPageHeader,
+  adminCardClass,
+  adminFieldClass,
+  adminFilterTabClass,
+  adminLabelClass,
+  adminSearchClass,
+  adminSelectPillClass,
+  adminTableHeadClass,
+  adminTextareaClass,
+} from "@/components/admin/admin-ui";
+import { buttonStyles } from "@/components/ui/button";
+import { api, type BlackoutDate, type MatchInput, type MatchSummary, type Team, type Tournament } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { formatDate, formatDateTime, titleCase } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const statusOptions = ["upcoming", "live", "completed", "postponed", "cancelled"] as const;
+const formatOptions = ["T20", "T10", "ODI"] as const;
+const filterStatuses = ["all", "upcoming", "live", "completed"] as const;
+const entryTypes = [
+  { value: "match", label: "Match" },
+  { value: "practice", label: "Practice" },
+  { value: "other", label: "Other" },
+] as const;
+
+type MatchForm = {
+  title: string;
+  entryType: string;
+  status: string;
+  tournamentId: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  date: string;
+  time: string;
+  dateTbd: boolean;
+  location: string;
+  format: string;
+  description: string;
+  matchNumber: string;
+  youtubeLiveUrl: string;
+  allowScheduleOverride: boolean;
+};
+
+const emptyForm: MatchForm = {
+  title: "",
+  entryType: "match",
+  status: "upcoming",
+  tournamentId: "",
+  homeTeamId: "",
+  awayTeamId: "",
+  date: "",
+  time: "",
+  dateTbd: false,
+  location: "",
+  format: "T20",
+  description: "",
+  matchNumber: "",
+  youtubeLiveUrl: "",
+  allowScheduleOverride: false,
+};
+
+function parseSchedule(value: string | null): { date: string; time: string; tbd: boolean } {
+  if (!value) return { date: "", time: "", tbd: false };
+  const trimmed = value.trim();
+  if (/^tbd$/i.test(trimmed)) return { date: "", time: "", tbd: true };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return { date: trimmed, time: "", tbd: false };
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return { date: "", time: "", tbd: false };
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return {
+    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+    tbd: false,
+  };
+}
+
+function scheduleLabel(value: string | null): string {
+  if (!value) return "TBC";
+  if (/^tbd$/i.test(value.trim())) return "TBD";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return formatDate(value);
+  return formatDateTime(value);
+}
+
+function matchDateKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : null;
+}
+
+function entryLabel(value: string) {
+  return entryTypes.find((type) => type.value === value)?.label ?? titleCase(value);
+}
+
+function entryTone(value: string) {
+  if (value === "practice") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (value === "other") return "border-sky-200 bg-sky-50 text-sky-700";
+  return "border-ink/15 bg-accent/25 text-ink";
+}
+
+function statusTone(status: string) {
+  if (status === "live") return "border-red-200 bg-red-50 text-red-700";
+  if (status === "completed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (status === "postponed" || status === "cancelled") return "border-line bg-surface text-ink-soft";
+  return "border-ink/15 bg-accent/25 text-ink";
+}
+
+function fixtureTitle(match: MatchSummary) {
+  if (match.title?.trim()) return match.title;
+  if (match.homeTeamName || match.awayTeamName) {
+    return `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}`;
+  }
+  return entryLabel(match.entryType);
+}
+
+export function AdminMatchesPage() {
+  const { token, user } = useAuth();
+  const canManage = Boolean(user?.roles.some((role) => ["super_admin", "tournament_admin"].includes(role)));
+  const [matches, setMatches] = useState<MatchSummary[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [blackoutDates, setBlackoutDates] = useState<BlackoutDate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [tournamentFilter, setTournamentFilter] = useState("all");
+  const [teamFilter, setTeamFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [groundFilter, setGroundFilter] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<MatchSummary | null>(null);
+  const [form, setForm] = useState<MatchForm>(emptyForm);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [serverConflict, setServerConflict] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      api.matches().catch(() => []),
+      api.tournaments().catch(() => []),
+      api.teams().catch(() => []),
+      canManage && token ? api.allBlackoutDates(token).catch(() => [] as BlackoutDate[]) : Promise.resolve([] as BlackoutDate[]),
+    ])
+      .then(([nextMatches, nextTournaments, nextTeams, nextBlackouts]) => {
+        if (!active) return;
+        setMatches(nextMatches);
+        setTournaments(nextTournaments);
+        setTeams(nextTeams);
+        setBlackoutDates(nextBlackouts);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManage, reloadKey, token]);
+
+  const tournamentName = (id: string | null) => (id ? tournaments.find((tournament) => tournament.id === id)?.name ?? "—" : "General");
+
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const groundTerm = groundFilter.trim().toLowerCase();
+    return matches.filter((match) => {
+      const matchesStatus = statusFilter === "all" || match.status === statusFilter;
+      const matchesTournament =
+        tournamentFilter === "all" ||
+        (tournamentFilter === "general" ? !match.tournamentId : match.tournamentId === tournamentFilter);
+      const matchesTeam =
+        teamFilter === "all" || match.homeTeamId === teamFilter || match.awayTeamId === teamFilter;
+      const matchDate =
+        match.scheduledAt && /^\d{4}-\d{2}-\d{2}/.test(match.scheduledAt)
+          ? match.scheduledAt.slice(0, 10)
+          : null;
+      const matchesDate = !dateFilter || matchDate === dateFilter;
+      const matchesMonth = !monthFilter || Boolean(matchDate && matchDate.startsWith(monthFilter));
+      const matchesRange =
+        (!dateFrom || Boolean(matchDate && matchDate >= dateFrom)) &&
+        (!dateTo || Boolean(matchDate && matchDate <= dateTo));
+      const matchesGround =
+        !groundTerm ||
+        (match.location ?? "").toLowerCase().includes(groundTerm) ||
+        (match.venueName ?? "").toLowerCase().includes(groundTerm);
+      const matchesQuery =
+        !term ||
+        (match.title ?? "").toLowerCase().includes(term) ||
+        (match.homeTeamName ?? "").toLowerCase().includes(term) ||
+        (match.awayTeamName ?? "").toLowerCase().includes(term) ||
+        (match.location ?? "").toLowerCase().includes(term) ||
+        (match.venueName ?? "").toLowerCase().includes(term) ||
+        (match.matchNumber ?? "").toLowerCase().includes(term);
+      return (
+        matchesStatus &&
+        matchesTournament &&
+        matchesTeam &&
+        matchesDate &&
+        matchesMonth &&
+        matchesRange &&
+        matchesGround &&
+        matchesQuery
+      );
+    });
+  }, [
+    matches,
+    query,
+    statusFilter,
+    tournamentFilter,
+    teamFilter,
+    dateFilter,
+    monthFilter,
+    dateFrom,
+    dateTo,
+    groundFilter,
+  ]);
+
+  const clearFilters = () => {
+    setQuery("");
+    setStatusFilter("all");
+    setTournamentFilter("all");
+    setTeamFilter("all");
+    setDateFilter("");
+    setMonthFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setGroundFilter("");
+  };
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      ...emptyForm,
+      tournamentId: tournamentFilter !== "all" && tournamentFilter !== "general" ? tournamentFilter : "",
+    });
+    setFormError(null);
+    setServerConflict(null);
+    setModalOpen(true);
+  };
+
+  const openEdit = (match: MatchSummary) => {
+    const schedule = parseSchedule(match.scheduledAt);
+    setEditing(match);
+    setForm({
+      title: match.title ?? "",
+      entryType: match.entryType || "match",
+      status: match.status,
+      tournamentId: match.tournamentId ?? "",
+      homeTeamId: match.homeTeamId ?? "",
+      awayTeamId: match.awayTeamId ?? "",
+      date: schedule.date,
+      time: schedule.time,
+      dateTbd: schedule.tbd,
+      location: match.location ?? match.venueName ?? "",
+      format: match.format,
+      description: match.description ?? "",
+      matchNumber: match.matchNumber ?? "",
+      youtubeLiveUrl: match.youtubeLiveUrl ?? "",
+      allowScheduleOverride: false,
+    });
+    setFormError(null);
+    setServerConflict(null);
+    setModalOpen(true);
+  };
+
+  const update = <K extends keyof MatchForm>(key: K, value: MatchForm[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const selectedTournament = useMemo(
+    () => (form.tournamentId ? tournaments.find((tournament) => tournament.id === form.tournamentId) ?? null : null),
+    [form.tournamentId, tournaments],
+  );
+
+  const scheduleIssues = useMemo(() => {
+    const issues: string[] = [];
+    const ids = [form.homeTeamId, form.awayTeamId].filter(Boolean);
+    if (ids.length === 0) return issues;
+    const dateKey = form.dateTbd ? null : form.date;
+    const nameOf = (id: string) => teams.find((team) => team.id === id)?.name ?? "Team";
+
+    // Captain-declared blackout dates.
+    if (dateKey) {
+      for (const row of blackoutDates.filter((item) => item.date === dateKey && ids.includes(item.teamId))) {
+        issues.push(
+          `${row.teamName ?? nameOf(row.teamId)} has a blackout date on ${formatDate(dateKey)}${
+            row.reason ? ` (${row.reason})` : ""
+          }.`,
+        );
+      }
+    }
+
+    // Tournament limit on matches per team.
+    if (form.entryType === "match" && selectedTournament && selectedTournament.maxMatchesPerTeam > 0) {
+      for (const id of ids) {
+        const count = matches.filter(
+          (match) =>
+            match.tournamentId === selectedTournament.id &&
+            match.entryType === "match" &&
+            match.status !== "cancelled" &&
+            match.id !== editing?.id &&
+            (match.homeTeamId === id || match.awayTeamId === id),
+        ).length;
+        if (count >= selectedTournament.maxMatchesPerTeam) {
+          issues.push(
+            `${nameOf(id)} already has ${count} ${count === 1 ? "match" : "matches"} in ${
+              selectedTournament.name
+            }; the limit is ${selectedTournament.maxMatchesPerTeam} per team.`,
+          );
+        }
+      }
+    }
+
+    // Repeated opponents must be allowed by the tournament.
+    if (
+      form.entryType === "match" &&
+      selectedTournament &&
+      !selectedTournament.allowRepeatedOpponents &&
+      form.homeTeamId &&
+      form.awayTeamId
+    ) {
+      const repeated = matches.some(
+        (match) =>
+          match.tournamentId === selectedTournament.id &&
+          match.entryType === "match" &&
+          match.status !== "cancelled" &&
+          match.id !== editing?.id &&
+          ((match.homeTeamId === form.homeTeamId && match.awayTeamId === form.awayTeamId) ||
+            (match.homeTeamId === form.awayTeamId && match.awayTeamId === form.homeTeamId)),
+      );
+      if (repeated) {
+        issues.push(
+          `${nameOf(form.homeTeamId)} and ${nameOf(form.awayTeamId)} have already played each other in ${
+            selectedTournament.name
+          }; repeated opponents are not allowed for this tournament.`,
+        );
+      }
+    }
+
+    // A team cannot play at two different grounds on the same day.
+    const newGround = form.location.trim();
+    if (dateKey && newGround) {
+      for (const match of matches) {
+        if (match.id === editing?.id || match.status === "cancelled") continue;
+        if ((match.scheduledAt ?? "").slice(0, 10) !== dateKey) continue;
+        const existingGround = (match.location ?? match.venueName ?? "").trim();
+        if (!existingGround || existingGround.toLowerCase() === newGround.toLowerCase()) continue;
+        for (const id of ids) {
+          if (match.homeTeamId !== id && match.awayTeamId !== id) continue;
+          issues.push(
+            `${nameOf(id)} already has a match on ${formatDate(dateKey)} at ${existingGround}; they cannot also play at ${newGround} on the same day.`,
+          );
+        }
+      }
+    }
+
+    return [...new Set(issues)];
+  }, [
+    blackoutDates,
+    editing?.id,
+    form.awayTeamId,
+    form.date,
+    form.dateTbd,
+    form.entryType,
+    form.homeTeamId,
+    form.location,
+    matches,
+    selectedTournament,
+    teams,
+  ]);
+
+  const handleTournamentChange = (value: string) => {
+    const tournament = tournaments.find((item) => item.id === value) ?? null;
+    setForm((current) => ({
+      ...current,
+      tournamentId: value,
+      format: tournament?.format ?? current.format,
+      location:
+        current.location ||
+        tournament?.groundName ||
+        (tournament?.venueName ? `${tournament.venueName}${tournament.venueCity ? `, ${tournament.venueCity}` : ""}` : ""),
+    }));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token) return;
+    if (form.homeTeamId && form.homeTeamId === form.awayTeamId) {
+      setFormError("Team A and Team B must be different.");
+      return;
+    }
+    if (!form.date && form.time && !form.dateTbd) {
+      setFormError("Choose a date (or set TBD) before adding a time.");
+      return;
+    }
+    if (scheduleIssues.length > 0 && !form.allowScheduleOverride) {
+      setFormError(
+        `Schedule conflict: ${scheduleIssues.join(" ")} Tick "Schedule anyway" below to override.`,
+      );
+      return;
+    }
+    setSaving(true);
+    setFormError(null);
+    setServerConflict(null);
+
+    const homeName = teams.find((team) => team.id === form.homeTeamId)?.name;
+    const awayName = teams.find((team) => team.id === form.awayTeamId)?.name;
+    const typeLabel = entryLabel(form.entryType);
+    const defaultTitle =
+      homeName && awayName
+        ? `${homeName} vs ${awayName}`
+        : homeName
+          ? `${homeName} · ${typeLabel}`
+          : typeLabel;
+    const scheduledAt = form.dateTbd ? "TBD" : form.date ? (form.time ? `${form.date}T${form.time}` : form.date) : null;
+
+    const payload: MatchInput = {
+      title: form.title.trim() || defaultTitle,
+      entryType: form.entryType,
+      status: form.status,
+      tournamentId: form.tournamentId || null,
+      homeTeamId: form.homeTeamId || null,
+      awayTeamId: form.awayTeamId || null,
+      scheduledAt,
+      location: form.location.trim() || null,
+      format: form.format,
+      description: form.description.trim() || null,
+      matchNumber: form.matchNumber || null,
+      youtubeLiveUrl: form.youtubeLiveUrl.trim() || null,
+      allowScheduleOverride: form.allowScheduleOverride,
+    };
+
+    try {
+      if (editing) await api.updateMatch(token, editing.id, payload);
+      else await api.createMatch(token, payload);
+      setModalOpen(false);
+      setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Unable to save schedule entry.";
+      setFormError(message);
+      if (/schedule conflict/i.test(message)) setServerConflict(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (match: MatchSummary) => {
+    if (!token) return;
+    if (!window.confirm(`Delete "${fixtureTitle(match)}"?`)) return;
+    setActionError(null);
+    try {
+      await api.deleteMatch(token, match.id);
+      setReloadKey((key) => key + 1);
+      window.dispatchEvent(new Event("acticos:data-updated"));
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "Unable to delete schedule entry.");
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1480px]">
+      <AdminPageHeader
+        title="Matches & Schedule"
+        description="Schedule matches, practices and custom entries with teams, venues and timing."
+        actions={
+          canManage ? (
+            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
+              <Plus className="h-4 w-4" />
+              New match / schedule
+            </button>
+          ) : null
+        }
+      />
+
+      {actionError ? (
+        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          {actionError}
+        </div>
+      ) : null}
+
+      <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {filterStatuses.map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={adminFilterTabClass(statusFilter === status)}
+            >
+              {status === "all" ? "All" : titleCase(status)}
+              <span className={cn("ml-2 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
+                {status === "all" ? matches.length : matches.filter((match) => match.status === status).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <select
+            value={tournamentFilter}
+            onChange={(event) => setTournamentFilter(event.target.value)}
+            className={adminSelectPillClass}
+          >
+            <option value="all">All tournaments</option>
+            <option value="general">General / No tournament</option>
+            {tournaments.map((tournament) => (
+              <option key={tournament.id} value={tournament.id}>{tournament.name}</option>
+            ))}
+          </select>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search fixture, team or venue"
+              className={adminSearchClass}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-line bg-white p-3.5">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Team</span>
+            <select
+              value={teamFilter}
+              onChange={(event) => setTeamFilter(event.target.value)}
+              className={adminFieldClass}
+            >
+              <option value="all">All teams</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date</span>
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value)}
+              className={adminFieldClass}
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Month</span>
+            <input
+              type="month"
+              value={monthFilter}
+              onChange={(event) => setMonthFilter(event.target.value)}
+              className={adminFieldClass}
+            />
+          </label>
+
+          <div className="sm:col-span-2">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date range</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
+                aria-label="From date"
+                className={cn(adminFieldClass, "min-w-0 flex-1")}
+              />
+              <span className="text-center text-[10px] font-bold uppercase tracking-wider text-ink-soft">to</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
+                aria-label="To date"
+                className={cn(adminFieldClass, "min-w-0 flex-1")}
+              />
+            </div>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Ground</span>
+            <input
+              type="search"
+              value={groundFilter}
+              onChange={(event) => setGroundFilter(event.target.value)}
+              placeholder="Ground / venue"
+              className={adminFieldClass}
+            />
+          </label>
+
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={buttonStyles({ variant: "outline", size: "sm", className: "h-10 w-full justify-center" })}
+            >
+              <FilterX className="h-3.5 w-3.5" />
+              Clear filters
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className={cn("mt-6 overflow-hidden", adminCardClass)}>
+        {loading ? (
+          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
+            Loading schedule…
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="p-12 text-center">
+            <p className="font-display text-xl font-bold text-ink">No fixtures found</p>
+            <p className="mt-1.5 text-sm text-ink-soft">Try a different filter or add a new schedule entry.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm md:min-w-[900px]">
+              <thead className={adminTableHeadClass}>
+                <tr>
+                  <th className="px-5 py-3.5">Fixture / entry</th>
+                  <th className="px-3 py-3.5">Type</th>
+                  <th className="px-3 py-3.5">Tournament</th>
+                  <th className="px-3 py-3.5">Schedule</th>
+                  <th className="hidden px-3 py-3.5 xl:table-cell">Location</th>
+                  <th className="px-3 py-3.5">Status</th>
+                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {visible.map((match) => {
+                  const teamsLine = match.homeTeamName || match.awayTeamName ? `${match.homeTeamName ?? "TBC"} vs ${match.awayTeamName ?? "TBC"}` : null;
+                  const subtitle = [match.title?.trim() ? teamsLine : null, match.matchNumber].filter(Boolean).join(" · ") || match.format;
+                  const rowDate = matchDateKey(match.scheduledAt);
+                  const rowBlackouts = rowDate
+                    ? blackoutDates.filter(
+                        (row) =>
+                          row.date === rowDate &&
+                          (row.teamId === match.homeTeamId || row.teamId === match.awayTeamId),
+                      )
+                    : [];
+                  return (
+                    <tr key={match.id} className="transition-colors hover:bg-surface/65">
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-ink">{fixtureTitle(match)}</p>
+                        <p className="text-xs text-ink-soft">{subtitle}</p>
+                        {rowBlackouts.length > 0 ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <CalendarOff className="h-3 w-3" />
+                            Blackout:{" "}
+                            {rowBlackouts
+                              .map((row) => row.teamName ?? teams.find((team) => team.id === row.teamId)?.name ?? "Team")
+                              .join(", ")}
+                          </span>
+                        ) : null}
+                        {match.youtubeLiveUrl ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                            <Youtube className="h-3 w-3" />
+                            YouTube link
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", entryTone(match.entryType))}>
+                          {entryLabel(match.entryType)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3.5 text-ink-soft">{tournamentName(match.tournamentId)}</td>
+                      <td className="tabular-nums px-3 py-3.5 text-ink-soft">{scheduleLabel(match.scheduledAt)}</td>
+                      <td className="hidden px-3 py-3.5 text-ink-soft xl:table-cell">{match.location ?? match.venueName ?? "TBA"}</td>
+                      <td className="px-3 py-3.5">
+                        <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", statusTone(match.status))}>
+                          {titleCase(match.status)}
+                        </span>
+                      </td>
+                      {canManage ? (
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(match)}
+                              aria-label={`Edit ${fixtureTitle(match)}`}
+                              className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(match)}
+                              aria-label={`Delete ${fixtureTitle(match)}`}
+                              className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <AdminModal
+        open={modalOpen}
+        title={editing ? "Edit Match / Schedule Entry" : "New Match / Schedule Entry"}
+        description={editing ? "Update the fixture, timing and notes." : "Add a match, practice or custom schedule entry."}
+        onClose={() => setModalOpen(false)}
+        size="lg"
+      >
+        {formError ? (
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {formError}
+          </div>
+        ) : null}
+
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="mt-title" className={adminLabelClass}>Title / fixture name</label>
+            <input
+              id="mt-title"
+              value={form.title}
+              onChange={(event) => update("title", event.target.value)}
+              placeholder="e.g. League Match / Morning Practice Session…"
+              className={adminFieldClass}
+            />
+            <p className="mt-1.5 text-xs text-ink-soft">If left blank, defaults to “Team A vs Team B” or the entry type.</p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mt-type" className={adminLabelClass}>Type *</label>
+              <select id="mt-type" required value={form.entryType} onChange={(event) => update("entryType", event.target.value)} className={adminFieldClass}>
+                {entryTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="mt-status" className={adminLabelClass}>Status *</label>
+              <select id="mt-status" required value={form.status} onChange={(event) => update("status", event.target.value)} className={adminFieldClass}>
+                {statusOptions.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="mt-tournament" className={adminLabelClass}>Tournament</label>
+            <select id="mt-tournament" value={form.tournamentId} onChange={(event) => handleTournamentChange(event.target.value)} className={adminFieldClass}>
+              <option value="">-- General / All Tournaments --</option>
+              {tournaments.map((tournament) => <option key={tournament.id} value={tournament.id}>{tournament.name}</option>)}
+            </select>
+            {selectedTournament ? (
+              <p className="mt-1.5 text-xs text-ink-soft">
+                {selectedTournament.format} · {selectedTournament.oversPerMatch} overs · {selectedTournament.ballType} ·{" "}
+                {selectedTournament.maxMatchesPerTeam > 0
+                  ? `${selectedTournament.maxMatchesPerTeam} match${selectedTournament.maxMatchesPerTeam === 1 ? "" : "es"} per team`
+                  : "Unlimited matches per team"}
+                {selectedTournament.allowRepeatedOpponents ? " · repeats allowed" : " · no repeated opponents"}
+                {selectedTournament.groundName ? ` · ${selectedTournament.groundName}` : ""}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mt-home" className={adminLabelClass}>Team A (optional)</label>
+              <select id="mt-home" value={form.homeTeamId} onChange={(event) => update("homeTeamId", event.target.value)} className={adminFieldClass}>
+                <option value="">-- Select Team A --</option>
+                {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="mt-away" className={adminLabelClass}>Team B (optional)</label>
+              <select id="mt-away" value={form.awayTeamId} onChange={(event) => update("awayTeamId", event.target.value)} className={adminFieldClass}>
+                <option value="">-- Select Team B --</option>
+                {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="mt-date" className={adminLabelClass}>Date (optional / TBD)</label>
+                <button
+                  type="button"
+                  onClick={() => setForm((current) => ({ ...current, dateTbd: !current.dateTbd, time: current.dateTbd ? current.time : "" }))}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider transition",
+                    form.dateTbd
+                      ? "border-ink bg-accent text-ink"
+                      : "border-line bg-white text-ink-soft hover:border-ink",
+                  )}
+                >
+                  {form.dateTbd ? "TBD set" : "Set as TBD"}
+                </button>
+              </div>
+              <input
+                id="mt-date"
+                type="date"
+                disabled={form.dateTbd}
+                value={form.date}
+                onChange={(event) => update("date", event.target.value)}
+                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed opacity-50")}
+              />
+              <p className="mt-1.5 text-xs text-ink-soft">Optional. Enter a date, leave blank, or set as TBD to schedule later.</p>
+            </div>
+            <div>
+              <label htmlFor="mt-time" className={adminLabelClass}>Time (optional)</label>
+              <input
+                id="mt-time"
+                type="time"
+                disabled={form.dateTbd}
+                value={form.time}
+                onChange={(event) => update("time", event.target.value)}
+                className={cn(adminFieldClass, form.dateTbd && "cursor-not-allowed opacity-50")}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mt-location" className={adminLabelClass}>Venue / location (optional / TBD)</label>
+              <input
+                id="mt-location"
+                value={form.location}
+                onChange={(event) => update("location", event.target.value)}
+                placeholder="e.g. Kandivali Ground, Mumbai (or TBD)"
+                className={adminFieldClass}
+              />
+              <p className="mt-1.5 text-xs text-ink-soft">Optional. Leave blank or type TBD to set location later.</p>
+            </div>
+            <div>
+              <label htmlFor="mt-format" className={adminLabelClass}>Format</label>
+              <select id="mt-format" value={form.format} onChange={(event) => update("format", event.target.value)} className={adminFieldClass}>
+                {formatOptions.map((format) => <option key={format} value={format}>{format}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="mt-youtube" className={adminLabelClass}>YouTube live link (optional)</label>
+            <input
+              id="mt-youtube"
+              type="url"
+              value={form.youtubeLiveUrl}
+              onChange={(event) => update("youtubeLiveUrl", event.target.value)}
+              placeholder="https://www.youtube.com/live/..."
+              className={adminFieldClass}
+            />
+            <p className="mt-1.5 text-xs text-ink-soft">
+              Shown as a “Watch on YouTube” link on the match page. Paste a YouTube live or replay URL.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="mt-description" className={adminLabelClass}>Description / notes for captains</label>
+            <textarea
+              id="mt-description"
+              rows={3}
+              value={form.description}
+              onChange={(event) => update("description", event.target.value)}
+              placeholder="Any extra details, instructions, or rules for captains…"
+              className={adminTextareaClass}
+            />
+          </div>
+
+          {scheduleIssues.length > 0 || serverConflict ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+              <p className="inline-flex items-center gap-2 text-sm font-bold">
+                <CalendarOff className="h-4 w-4" />
+                Scheduling conflict
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs font-medium">
+                {scheduleIssues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+                {scheduleIssues.length === 0 && serverConflict ? (
+                  <li>{serverConflict.replace(/^Schedule conflict:\s*/i, "")}</li>
+                ) : null}
+              </ul>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={form.allowScheduleOverride}
+                  onChange={(event) => {
+                    update("allowScheduleOverride", event.target.checked);
+                    setFormError(null);
+                  }}
+                  className="h-4 w-4 accent-ink"
+                />
+                Schedule anyway (admin override)
+              </label>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={buttonStyles({ variant: "outline", size: "md" })}
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={buttonStyles({ size: "md" })}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {editing ? "Save Changes" : "Add to Schedule"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+    </div>
+  );
+}

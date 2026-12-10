@@ -1,30 +1,22 @@
 {
-  "name": "seven295sports",
+  "name": "seven295-sports",
   "private": true,
   "version": "0.1.0",
-  "description": "SEVEN295 Sports - Cricket tournament management and live scoring platform",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "description": "ACTICOS Sports and Events — client and API development workspace",
   "scripts": {
-    "dev": "concurrently -n web,api -c cyan,orange \"npm:dev:web\" \"npm:dev:api\"",
-    "dev:web": "npm run dev -w @seven295/web",
-    "dev:api": "npm run dev -w @seven295/api",
-    "dev:api:local": "npm run dev:local -w @seven295/api",
-    "build": "npm run build -w @seven295/web",
-    "preview": "npm run preview -w @seven295/web",
-    "typecheck": "npm run typecheck -w @seven295/web && npm run typecheck -w @seven295/api",
-    "lint": "npm run lint -w @seven295/web",
-    "api:migrate": "npm run db:migrate:local -w @seven295/api",
-    "api:seed": "npm run db:seed:local -w @seven295/api",
-    "api:migrate:remote": "npm run db:migrate:remote -w @seven295/api",
-    "api:seed:remote": "npm run db:seed:remote -w @seven295/api",
-    "api:deploy": "npm run deploy -w @seven295/api",
-    "web:deploy": "npm run build -w @seven295/web && npm run deploy -w @seven295/web",
-    "deploy": "npm run api:deploy && npm run web:deploy"
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/start.mjs",
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "build": "npm --prefix client run build",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:seed": "npm --prefix server run db:seed",
+    "neon:sync": "node scripts/sync-neon-env.mjs"
   },
-  "devDependencies": {
-    "concurrently": "^9.1.0"
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@neondatabase/serverless": "^1.2.2",
+    "dotenv": "^18.0.10"
   }
 }
