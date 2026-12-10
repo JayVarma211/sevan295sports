@@ -114,9 +114,16 @@ export function AdminTeamsPage() {
   }, [teams, query, tournamentFilter]);
 
   const squadCount = (teamId: string) => players.filter((player) => player.teamId === teamId).length;
+  const captainCandidates = useMemo(
+    () => (editing ? players.filter((player) => player.teamId === editing.id) : []),
+    [editing, players],
+  );
   const captainPlayer = useMemo(
-    () => players.find((player) => form.captainName && player.name.toLowerCase() === form.captainName.toLowerCase()),
-    [form.captainName, players],
+    () =>
+      captainCandidates.find(
+        (player) => form.captainName && player.name.toLowerCase() === form.captainName.toLowerCase(),
+      ),
+    [captainCandidates, form.captainName],
   );
 
   const openCreate = () => {
@@ -495,13 +502,20 @@ export function AdminTeamsPage() {
                 id="tm-captain-player"
                 value={captainPlayer?.id ?? ""}
                 onChange={(event) => {
-                  const player = players.find((item) => item.id === event.target.value);
+                  const player = captainCandidates.find((item) => item.id === event.target.value);
                   update("captainName", player?.name ?? "");
                 }}
                 className={adminFieldClass}
+                disabled={!editing || captainCandidates.length === 0}
               >
-                <option value="">Select registered player</option>
-                {players.map((player) => (
+                <option value="">
+                  {!editing
+                    ? "Create the team first"
+                    : captainCandidates.length === 0
+                      ? "No players in this team"
+                      : "Select team player"}
+                </option>
+                {captainCandidates.map((player) => (
                   <option key={player.id} value={player.id}>
                     {player.name} ({styleLabel(player.role)})
                   </option>
@@ -510,13 +524,18 @@ export function AdminTeamsPage() {
               <input
                 id="tm-captain-name"
                 value={form.captainName}
-                onChange={(event) => update("captainName", event.target.value)}
+                readOnly
+                aria-label="Selected captain name"
                 placeholder="Captain name"
-                className={adminFieldClass}
+                className={cn(adminFieldClass, "cursor-default text-ink-soft")}
               />
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-              Selecting a registered player sets them as team captain and updates captain access on their dashboard. The previous captain is replaced.
+              {!editing
+                ? "Save the team first, add players to the squad from the Players page, then edit the team to assign a captain."
+                : captainCandidates.length === 0
+                  ? "No players are assigned to this team yet. Add players to the squad from the Players page, then assign a captain."
+                  : "Only players in this team are listed. Selecting one sets them as team captain and updates captain access on their dashboard. The previous captain is replaced."}
             </p>
           </div>
 

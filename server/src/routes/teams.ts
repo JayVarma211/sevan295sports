@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, getTableColumns, inArray, isNull, like, or } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client.js";
@@ -588,6 +588,18 @@ teamRoutes.post(
     const user = c.get("user");
     const id = crypto.randomUUID();
 
+    if (payload.captainName?.trim()) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            message: "Create the team first, add players to its squad, then assign the captain from that team.",
+          },
+        },
+        400,
+      );
+    }
+
     const created = await db.transaction(async (tx) => {
       const t = tx as unknown as typeof db;
       const [team] = await t
@@ -631,6 +643,42 @@ teamRoutes.patch(
     const id = c.req.param("id");
     const payload = c.req.valid("json");
     const db = createDb(c.env.DB);
+
+    const existing = await db
+      .select({ id: teams.id, captainName: teams.captainName })
+      .from(teams)
+      .where(eq(teams.id, id))
+      .limit(1)
+      .then((rows) => rows[0]);
+    if (!existing) {
+      return c.json({ success: false, error: { message: "Team not found" } }, 404);
+    }
+
+    if (payload.captainName !== undefined) {
+      const nextCaptain = payload.captainName?.trim() || null;
+      const currentCaptain = existing.captainName?.trim() || null;
+      if (nextCaptain && nextCaptain.toLowerCase() !== (currentCaptain ?? "").toLowerCase()) {
+        const member = await db
+          .select({ playerId: teamPlayers.playerId })
+          .from(teamPlayers)
+          .innerJoin(players, eq(teamPlayers.playerId, players.id))
+          .where(
+            and(
+              eq(teamPlayers.teamId, id),
+              eq(teamPlayers.isActive, true),
+              sql`lower(trim(${players.name})) = lower(${nextCaptain})`,
+            ),
+          )
+          .limit(1)
+          .then((rows) => rows[0]);
+        if (!member) {
+          return c.json(
+            { success: false, error: { message: "Captain must be an active player in this team." } },
+            400,
+          );
+        }
+      }
+    }
 
     const updated = await db.transaction(async (tx) => {
       const t = tx as unknown as typeof db;
