@@ -20,6 +20,8 @@ coverage
 .vite
 client/public/sitemap.xml
 .neon
+.cfmigrate.json
+cf-export
 .opencode
 .agents
 skills-lock.json
