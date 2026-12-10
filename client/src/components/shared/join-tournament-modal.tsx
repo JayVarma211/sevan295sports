@@ -4,6 +4,7 @@ import { CheckCircle2, Loader2, Upload, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { api, type Team, type Tournament, type TournamentTeam } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { resizeSquareImageFile } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
 interface JoinTournamentModalProps {
@@ -91,21 +92,27 @@ export function JoinTournamentModal({
 
   if (!open) return null;
 
-  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) {
-      setError("Team photo must be under 1.5 MB.");
+    if (!file.type.startsWith("image/")) {
+      setError("Please choose an image file.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setTeamPhotoUrl(reader.result);
-        setError(null);
-      }
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 8 * 1024 * 1024) {
+      setError("Team photo must be under 8 MB.");
+      return;
+    }
+    try {
+      // Store a compact JPEG data URL so the image is persisted in Neon DB
+      // (teams.logo_url) as part of the team record.
+      const resized = await resizeSquareImageFile(file, 400, 0.85);
+      setTeamPhotoUrl(resized);
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not process the team photo.");
+    }
   };
 
   const handleSubmit = async (event: FormEvent) => {

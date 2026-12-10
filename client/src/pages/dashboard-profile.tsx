@@ -699,6 +699,9 @@ export function DashboardProfilePage() {
                             {size}
                           </option>
                         ))}
+                        {form.tshirtSize && !tshirtSizes.includes(form.tshirtSize) ? (
+                          <option value={form.tshirtSize}>{form.tshirtSize}</option>
+                        ) : null}
                       </select>
                     </div>
                     <div>

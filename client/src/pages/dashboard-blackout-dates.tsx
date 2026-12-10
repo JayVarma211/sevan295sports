@@ -27,7 +27,6 @@ export function DashboardBlackoutDatesPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [teamId, setTeamId] = useState("");
   const [date, setDate] = useState("");
-  const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -98,10 +97,9 @@ export function DashboardBlackoutDatesPage() {
     setFormError(null);
     setNotice(null);
     try {
-      await api.addBlackoutDate(token, teamId, { date, reason: reason.trim() || undefined });
+      await api.addBlackoutDate(token, teamId, { date });
       setNotice(`${selectedTeam?.name ?? "Your team"} cannot play on ${formatDate(date)}.`);
       setDate("");
-      setReason("");
       setReloadKey((key) => key + 1);
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : "Unable to add the blackout date.");
@@ -226,13 +224,13 @@ export function DashboardBlackoutDatesPage() {
                             {rows.map((row) => (
                               <li key={row.id} className="flex items-start justify-between gap-3 px-5 py-3.5">
                                 <div className="min-w-0">
-                                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                                     <CalendarOff className="h-4 w-4 text-red-500" />
                                     {formatDate(row.date)}
+                                    <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
+                                      {row.tournamentName ?? "All tournaments"}
+                                    </span>
                                   </p>
-                                  {row.reason ? (
-                                    <p className="mt-0.5 pl-6 text-xs text-ink-soft">{row.reason}</p>
-                                  ) : null}
                                 </div>
                                 <button
                                   type="button"
@@ -317,20 +315,6 @@ export function DashboardBlackoutDatesPage() {
                       />
                     </div>
 
-                    <div>
-                      <label htmlFor="bd-reason" className="mb-1.5 block text-xs font-bold text-ink">
-                        Reason (optional)
-                      </label>
-                      <input
-                        id="bd-reason"
-                        value={reason}
-                        maxLength={200}
-                        onChange={(event) => setReason(event.target.value)}
-                        placeholder="e.g. Corporate event, travel, exam…"
-                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink focus:bg-white"
-                      />
-                    </div>
-
                     <button
                       type="submit"
                       disabled={saving || !teamId}
@@ -342,8 +326,9 @@ export function DashboardBlackoutDatesPage() {
                   </form>
 
                   <p className="mt-4 border-t border-line pt-4 text-xs text-ink-soft">
-                    Tip: you can only block your own team&apos;s dates. All blocked dates are visible to the tournament
-                    admin while building the schedule.
+                    Tip: dates you add here block your team across every tournament. The tournament admin can also add
+                    tournament-specific blackout dates from the admin panel, and all blocked dates are checked while
+                    building the schedule.
                   </p>
                 </div>
               </div>

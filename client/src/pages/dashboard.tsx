@@ -261,7 +261,11 @@ export function DashboardPage() {
                         const matchDate = match.scheduledAt?.slice(0, 10) ?? null;
                         const blackout =
                           myTeam && matchDate
-                            ? myBlackoutDates.find((row) => row.date === matchDate) ?? null
+                            ? myBlackoutDates.find(
+                                (row) =>
+                                  row.date === matchDate &&
+                                  (!row.tournamentId || row.tournamentId === match.tournamentId),
+                              ) ?? null
                             : null;
                         return (
                         <div
@@ -275,7 +279,7 @@ export function DashboardPage() {
                             {blackout ? (
                               <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
                                 <CalendarOff className="h-3.5 w-3.5" />
-                                Blackout date{blackout.reason ? ` · ${blackout.reason}` : ""}
+                                Blackout date
                               </p>
                             ) : null}
                             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">

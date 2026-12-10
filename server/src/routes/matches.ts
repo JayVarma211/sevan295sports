@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, getTableColumns, inArray, like, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNull, like, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 
@@ -70,8 +70,13 @@ async function collectScheduleIssues(
 
   const nameOf = (id: string) => teamList.find((team) => team.id === id)?.name ?? "Team";
 
-  // 1. Captain-declared blackout dates.
+  // 1. Captain/admin declared blackout dates. A null tournament applies to
+  // every tournament; a scoped row only blocks that tournament.
   if (dateKey) {
+    const scope = input.tournamentId
+      ? or(isNull(teamBlackoutDates.tournamentId), eq(teamBlackoutDates.tournamentId, input.tournamentId))
+      : isNull(teamBlackoutDates.tournamentId);
+
     const blackouts = await db
       .select({
         teamId: teamBlackoutDates.teamId,
@@ -81,7 +86,7 @@ async function collectScheduleIssues(
       })
       .from(teamBlackoutDates)
       .innerJoin(teams, eq(teamBlackoutDates.teamId, teams.id))
-      .where(and(inArray(teamBlackoutDates.teamId, ids), eq(teamBlackoutDates.date, dateKey)))
+      .where(and(inArray(teamBlackoutDates.teamId, ids), eq(teamBlackoutDates.date, dateKey), scope))
       .execute();
 
     for (const row of blackouts) {

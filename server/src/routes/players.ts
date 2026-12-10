@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, getTableColumns, like, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client.js";
@@ -23,8 +23,13 @@ playerRoutes.get("/", async (c) => {
   const conditions = [];
   if (q) conditions.push(like(players.name, `%${q}%`));
 
+  const { photoUrl: _photoUrl, ...playerColumns } = getTableColumns(players);
   const rows = await db
-    .select()
+    .select({
+      ...playerColumns,
+      hasPhoto: sql<boolean>`(${players.photoUrl} is not null)`,
+      photoLength: sql<number>`coalesce(length(${players.photoUrl}), 0)`,
+    })
     .from(players)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(players.name)
@@ -45,25 +50,78 @@ playerRoutes.get("/", async (c) => {
     .execute();
 
   const userRows = await db
-    .select({ id: users.id, avatarUrl: users.avatarUrl })
+    .select({ id: users.id, hasAvatar: sql<boolean>`(${users.avatarUrl} is not null)` })
     .from(users)
     .execute();
-  const avatarMap = new Map(userRows.map((row) => [row.id, row.avatarUrl]));
+  const avatarMap = new Map(userRows.map((row) => [row.id, row.hasAvatar]));
 
   const teamMap = new Map(links.map((link) => [link.playerId, link]));
+  const origin = new URL(c.req.url).origin;
   const data = rows.map((player) => {
     const link = teamMap.get(player.id);
+    const hasImage = Boolean(player.hasPhoto || (player.userId ? avatarMap.get(player.userId) : false));
+    // Photos stay in the database, but the list returns a lightweight URL so
+    // 175 base64 images don't inflate a single API response by several MB.
+    const imageUrl = hasImage
+      ? `${origin}/api/players/${encodeURIComponent(player.id)}/photo?v=${player.photoLength}`
+      : null;
+    const { hasPhoto: _hasPhoto, photoLength: _photoLength, ...rest } = player;
     return {
-      ...player,
+      ...rest,
       teamId: link?.teamId ?? null,
       teamName: link?.teamName ?? null,
       tournamentId: link?.tournamentId ?? null,
       tournamentName: link?.tournamentName ?? null,
-      avatarUrl: player.userId ? avatarMap.get(player.userId) ?? null : null,
+      photoUrl: imageUrl,
+      avatarUrl: imageUrl,
     };
   });
 
   return c.json({ success: true, data: teamId ? data.filter((player) => player.teamId === teamId) : data });
+});
+
+playerRoutes.get("/:id/photo", async (c) => {
+  const db = createDb(c.env.DB);
+  const row = await db
+    .select({ photoUrl: players.photoUrl, userId: players.userId })
+    .from(players)
+    .where(eq(players.id, c.req.param("id")))
+    .limit(1)
+    .then((rows) => rows[0]);
+
+  if (!row) {
+    return c.json({ success: false, error: { message: "Player not found" } }, 404);
+  }
+
+  let image = row.photoUrl;
+  if (!image && row.userId) {
+    image = await db
+      .select({ avatarUrl: users.avatarUrl })
+      .from(users)
+      .where(eq(users.id, row.userId))
+      .limit(1)
+      .then((rows) => rows[0]?.avatarUrl ?? null);
+  }
+
+  if (!image) {
+    return c.json({ success: false, error: { message: "Player photo not found" } }, 404);
+  }
+
+  const dataUrl = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);
+  if (!dataUrl) {
+    // Legacy/remote image URL: let the browser fetch it directly.
+    return c.redirect(image);
+  }
+
+  const bytes = Buffer.from(dataUrl[2], "base64");
+  return new Response(new Uint8Array(bytes), {
+    status: 200,
+    headers: {
+      "Content-Type": dataUrl[1],
+      "Content-Length": String(bytes.length),
+      "Cache-Control": "public, max-age=86400, immutable",
+    },
+  });
 });
 
 playerRoutes.get("/:id", async (c) => {
@@ -74,7 +132,16 @@ playerRoutes.get("/:id", async (c) => {
     return c.json({ success: false, error: { message: "Player not found" } }, 404);
   }
 
-  return c.json({ success: true, data: row });
+  const avatarUrl = row.userId
+    ? await db
+        .select({ avatarUrl: users.avatarUrl })
+        .from(users)
+        .where(eq(users.id, row.userId))
+        .limit(1)
+        .then((rows) => rows[0]?.avatarUrl ?? null)
+    : null;
+
+  return c.json({ success: true, data: { ...row, avatarUrl } });
 });
 
 playerRoutes.post(
