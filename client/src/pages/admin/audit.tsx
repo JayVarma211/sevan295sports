@@ -55,7 +55,7 @@ export function AdminAuditPage() {
 
   if (!isSuperAdmin) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+      <div className="mx-auto max-w-xl rounded-xl border border-red-200 bg-red-50 p-8 text-center">
         <p className="font-display text-2xl font-bold text-ink">Access restricted</p>
         <p className="mt-2 text-sm text-red-700">Audit Logs are available to Super Admin only.</p>
       </div>
@@ -69,7 +69,7 @@ export function AdminAuditPage() {
         title="Audit Logs"
         description="Review administrative changes across the platform."
         actions={
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-ink">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
             Read-only
           </span>
@@ -116,10 +116,10 @@ export function AdminAuditPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((log, index) => (
+                {visible.map((log) => (
                   <tr
                     key={log.id}
-                    className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                    className={"transition-colors hover:bg-surface/60"}
                   >
                     <td className="whitespace-nowrap px-5 py-3.5 text-xs text-ink-soft tabular-nums">
                       {formatDateTime(log.createdAt)}

@@ -8,7 +8,7 @@ import {
   adminFieldClass,
   adminLabelClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type MediaImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -142,10 +142,10 @@ export function AdminImagesPage() {
               type="button"
               onClick={() => setFilter(item)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition",
+                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium capitalize transition-colors",
                 filter === item
-                  ? "border-ink bg-ink text-accent"
-                  : "border-line bg-white text-ink-soft hover:border-ink/40 hover:text-ink",
+                  ? "bg-ink text-white"
+                  : "text-ink-soft hover:bg-white hover:text-ink",
               )}
             >
               {item}
@@ -286,11 +286,11 @@ export function AdminImagesPage() {
             </div>
           </div>
           {url ? (
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="overflow-hidden rounded-lg bg-surface">
               <img src={url} alt="Preview" className="max-h-64 w-full object-contain" />
             </div>
           ) : null}
-          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}

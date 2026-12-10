@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CalendarOff, FilterX, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { AlertCircle, CalendarOff, ChevronDown, FilterX, Loader2, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 
 import {
+  AdminDateInput,
   AdminModal,
   AdminPageHeader,
   adminCardClass,
@@ -9,7 +10,7 @@ import {
   adminLabelClass,
   adminSearchClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type BlackoutDate, type Team, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, initials } from "@/lib/format";
@@ -51,6 +52,7 @@ export function AdminBlackoutsPage() {
   const [teamFilter, setTeamFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
   const [query, setQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [formTournamentId, setFormTournamentId] = useState("");
@@ -319,24 +321,50 @@ export function AdminBlackoutsPage() {
       ) : null}
 
       {notice ? (
-        <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">
+        <div className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
           {notice}
         </div>
       ) : null}
 
-      <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className={cn("mt-6 grid grid-cols-2 xl:grid-cols-4", adminCardClass)}>
         {stats.map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-line bg-white p-4">
-            <p className="tabular-nums font-display text-2xl font-extrabold leading-none text-ink">{stat.value}</p>
-            <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">{stat.label}</p>
+          <div key={stat.label} className="p-4">
+            <p className="tabular-nums font-display text-2xl font-semibold leading-none text-ink">{stat.value}</p>
+            <p className="mt-1.5 text-xs text-ink-soft">{stat.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-line bg-white p-3.5">
+      <button
+        type="button"
+        onClick={() => setShowFilters((open) => !open)}
+        aria-expanded={showFilters}
+        aria-controls="blackout-filters"
+        className={cn(
+          buttonStyles({ variant: "outline", size: "sm", className: "mt-4 w-full justify-between" }),
+          "md:hidden",
+        )}
+      >
+        <span className="inline-flex items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4" />
+          Filters
+          {[tournamentFilter, teamFilter, dateFilter, query].filter((value) => value && value !== "all").length > 0
+            ? ` (${[tournamentFilter, teamFilter, dateFilter, query].filter((value) => value && value !== "all").length})`
+            : ""}
+        </span>
+        <ChevronDown className={cn("h-4 w-4 transition-transform", showFilters && "rotate-180")} />
+      </button>
+
+      <div
+        id="blackout-filters"
+        className={cn(
+          "mt-3 rounded-xl bg-white p-3.5 md:mt-4",
+          showFilters ? "block" : "hidden md:block",
+        )}
+      >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Tournament</span>
+            <span className="mb-1 block text-xs text-ink-soft">Tournament</span>
             <select
               value={tournamentFilter}
               onChange={(event) => setTournamentFilter(event.target.value)}
@@ -353,7 +381,7 @@ export function AdminBlackoutsPage() {
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Team</span>
+            <span className="mb-1 block text-xs text-ink-soft">Team</span>
             <select value={teamFilter} onChange={(event) => setTeamFilter(event.target.value)} className={adminFieldClass}>
               <option value="all">All teams</option>
               {teams.map((team) => (
@@ -365,17 +393,17 @@ export function AdminBlackoutsPage() {
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date</span>
-            <input
-              type="date"
+            <span className="mb-1 block text-xs text-ink-soft">Date</span>
+            <AdminDateInput
               value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
-              className={adminFieldClass}
+              onChange={setDateFilter}
+              ariaLabel="Filter by date"
+              placeholder="Any date"
             />
           </label>
 
           <div className="sm:col-span-2 xl:col-span-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">Search</span>
+            <span className="mb-1 block text-xs text-ink-soft">Search</span>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
               <input
@@ -412,7 +440,7 @@ export function AdminBlackoutsPage() {
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-ink text-accent">
               <CalendarOff className="h-5 w-5" />
             </span>
-            <p className="mt-4 font-display text-xl font-bold text-ink">No blackout dates found</p>
+            <p className="mt-4 font-display text-lg font-semibold text-ink">No blackout dates found</p>
             <p className="mt-1.5 text-sm text-ink-soft">
               {blackouts.length === 0
                 ? "No team has marked any unavailable dates yet."
@@ -425,7 +453,7 @@ export function AdminBlackoutsPage() {
               const teamLogo = teams.find((item) => item.id === team.teamId)?.logoUrl;
               return (
               <section key={team.teamId} className={cn("p-5 sm:p-6", adminCardClass)}>
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
                   <div className="flex min-w-0 items-center gap-3">
                     {teamLogo ? (
                       <img
@@ -435,27 +463,24 @@ export function AdminBlackoutsPage() {
                         className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14"
                       />
                     ) : (
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink text-xs font-extrabold tracking-wider text-accent sm:h-14 sm:w-14">
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-ink text-xs font-semibold tracking-wider text-accent sm:h-14 sm:w-14">
                         {team.teamName.includes(" ") ? initials(team.teamName) : team.teamName.slice(0, 2).toUpperCase()}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-display text-xl font-bold text-ink">{team.teamName}</p>
+                      <p className="truncate font-display text-lg font-semibold text-ink">{team.teamName}</p>
                       <p className="text-xs text-ink-soft">
                         {team.total} blackout {team.total === 1 ? "date" : "dates"} · {team.tournaments.length}{" "}
                         {team.tournaments.length === 1 ? "group" : "groups"}
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-surface px-3 py-1 text-[11px] font-bold tabular-nums text-ink">
-                    {team.total} {team.total === 1 ? "date" : "dates"}
-                  </span>
                 </div>
 
                 <div className="mt-4 space-y-4">
                   {team.tournaments.map((group) => (
                     <div key={group.tournamentId ?? "__all__"}>
-                      <p className="mb-2 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                      <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-soft">
                         <CalendarOff className="h-3 w-3" />
                         {group.tournamentId
                           ? group.tournamentName ?? "Tournament"
@@ -465,7 +490,7 @@ export function AdminBlackoutsPage() {
                         {group.rows.map((row) => (
                           <div
                             key={row.id}
-                            className="group inline-flex max-w-full items-center gap-2 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5 transition hover:border-red-200 hover:bg-red-50/40"
+                            className="group inline-flex max-w-full items-center gap-2 rounded-md bg-surface py-1.5 pl-3 pr-1.5 transition-colors hover:bg-red-50"
                           >
                             <p className="whitespace-nowrap text-xs font-bold tabular-nums text-ink">
                               {formatDate(row.date)}
@@ -578,19 +603,19 @@ export function AdminBlackoutsPage() {
             <div className="mt-2 space-y-2">
               {formDates.map((row, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <input
-                    type="date"
+                  <AdminDateInput
                     value={row.date}
-                    onChange={(event) => updateFormDate(index, event.target.value)}
-                    aria-label={`Blackout date ${index + 1}`}
-                    className={cn(adminFieldClass, "flex-1")}
+                    onChange={(value) => updateFormDate(index, value)}
+                    ariaLabel={`Blackout date ${index + 1}`}
+                    placeholder="Select date"
+                    className="min-w-0 flex-1"
                   />
                   <button
                     type="button"
                     onClick={() => removeFormDate(index)}
                     disabled={formDates.length === 1}
                     aria-label={`Remove blackout date ${index + 1}`}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line text-red-500 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -602,7 +627,7 @@ export function AdminBlackoutsPage() {
             </p>
           </div>
 
-          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-col-reverse items-stretch gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={() => setModalOpen(false)}

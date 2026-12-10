@@ -7,7 +7,7 @@ import {
   adminFilterTabClass,
   adminTableHeadClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type TournamentRegistration } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
@@ -125,10 +125,10 @@ export function AdminRegistrationsPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((row, index) => (
+                {visible.map((row) => (
                   <tr
                     key={row.id}
-                    className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                    className={"transition-colors hover:bg-surface/60"}
                   >
                     <td className="px-5 py-4">
                       <p className="font-semibold text-ink">{row.teamName}</p>

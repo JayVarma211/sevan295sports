@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertCircle, Loader2, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 
 import {
+  AdminDateInput,
   AdminModal,
   AdminPageHeader,
   adminCardClass,
@@ -11,7 +12,7 @@ import {
   adminTableHeadClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type FeeInput, type Team, type Tournament, type TournamentFee } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { titleCase } from "@/lib/format";
@@ -174,18 +175,20 @@ export function AdminFeesPage() {
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className={cn("mt-6 grid sm:grid-cols-3", adminCardClass)}>
         {[
           { label: "Total billed", value: totals.total, iconClass: "bg-ink text-accent" },
           { label: "Collected", value: totals.paid, iconClass: "bg-emerald-600 text-white" },
           { label: "Pending", value: totals.pending, iconClass: "bg-amber-500 text-white" },
         ].map((item) => (
-          <div key={item.label} className={cn(adminCardClass, "p-5")}>
-            <span className={cn("grid h-10 w-10 place-items-center rounded-xl", item.iconClass)}>
-              <Wallet className="h-5 w-5" />
-            </span>
-            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">{item.label}</p>
-            <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-ink">{money(item.value)}</p>
+          <div key={item.label} className="p-5">
+            <div className="flex items-center gap-2.5">
+              <span className={cn("grid h-8 w-8 place-items-center rounded-lg", item.iconClass)}>
+                <Wallet className="h-4 w-4" />
+              </span>
+              <p className="text-xs font-medium text-ink-soft">{item.label}</p>
+            </div>
+            <p className="tabular-nums mt-3 font-display text-2xl font-semibold text-ink">{money(item.value)}</p>
           </div>
         ))}
       </div>
@@ -230,7 +233,7 @@ export function AdminFeesPage() {
                   {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {visible.map((fee) => (
                   <tr key={fee.id} className="transition-colors hover:bg-surface/65">
                     <td className="px-5 py-3.5 font-semibold text-ink">{tournamentName(fee.tournamentId)}</td>
@@ -307,7 +310,7 @@ export function AdminFeesPage() {
             </div>
             <div>
               <label htmlFor="fee-due" className={adminLabelClass}>Due date</label>
-              <input id="fee-due" type="date" value={form.dueDate} onChange={(event) => update("dueDate", event.target.value)} className={adminFieldClass} />
+              <AdminDateInput id="fee-due" value={form.dueDate} onChange={(value) => update("dueDate", value)} ariaLabel="Due date" placeholder="Select due date" />
             </div>
           </div>
 
@@ -316,7 +319,7 @@ export function AdminFeesPage() {
             <textarea id="fee-notes" rows={2} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Payment reference / notes" className={adminTextareaClass} />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "outline", size: "md" })}>
               Cancel
             </button>

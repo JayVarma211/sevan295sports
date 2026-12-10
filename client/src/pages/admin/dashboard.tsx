@@ -13,7 +13,7 @@ import {
 import { Link } from "react-router-dom";
 
 import { adminCardClass } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type AdminStats, type MatchSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
@@ -104,13 +104,13 @@ export function AdminDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1480px] space-y-6">
-      <div className="flex flex-col gap-5 rounded-2xl bg-ink p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div className="flex flex-col gap-5 rounded-xl bg-ink p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
+          <p className="text-xs font-medium text-accent">
             Control room · {user?.name ?? "Admin"}
           </p>
-          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-4xl">
-            Platform Overview
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
+            Platform overview
           </h1>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/70">
             Snapshot of tournaments, fixtures, teams, and incoming inquiries across ACTICOS.
@@ -135,9 +135,9 @@ export function AdminDashboardPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={cn("grid grid-cols-2 lg:grid-cols-4", adminCardClass)}>
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-32 animate-pulse rounded-2xl border border-line bg-white" />
+            <div key={index} className="h-32 animate-pulse bg-surface/60" />
           ))}
         </div>
       ) : (
@@ -146,7 +146,7 @@ export function AdminDashboardPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, ease: EASE_EDITORIAL }}
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className={cn("grid grid-cols-2 lg:grid-cols-4", adminCardClass)}
           >
             {stats.map((stat) => {
               const Icon = stat.icon;
@@ -154,25 +154,22 @@ export function AdminDashboardPage() {
                 <Link
                   key={stat.label}
                   to={stat.to}
-                  className={cn(
-                    adminCardClass,
-                    "group flex flex-col justify-between p-5 transition-colors hover:border-ink",
-                  )}
+                  className="group flex flex-col justify-between p-4 transition-colors hover:bg-surface/60 sm:p-5"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-accent transition-transform duration-200 group-hover:scale-105">
-                      <Icon className="h-5 w-5" strokeWidth={1.9} />
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-accent">
+                      <Icon className="h-4 w-4" strokeWidth={1.75} />
                     </span>
-                    <ArrowRight className="h-4 w-4 text-ink-soft/40 transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                    <ArrowRight className="h-4 w-4 text-ink-soft/40 transition-colors group-hover:text-ink" />
                   </div>
-                  <div className="mt-4">
-                    <p className="tabular-nums font-display text-3xl font-extrabold leading-none text-ink">
+                  <div className="mt-5">
+                    <p className="tabular-nums font-display text-2xl font-semibold leading-none text-ink sm:text-3xl">
                       {stat.value}
                     </p>
-                    <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
+                    <p className="mt-2 text-xs font-medium text-ink">
                       {stat.label}
                     </p>
-                    <p className="mt-1 text-xs text-ink-soft">{stat.meta}</p>
+                    <p className="mt-0.5 text-xs text-ink-soft">{stat.meta}</p>
                   </div>
                 </Link>
               );
@@ -181,9 +178,9 @@ export function AdminDashboardPage() {
 
           <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
             <div className={cn(adminCardClass, "overflow-hidden")}>
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-4">
+              <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
                 <div>
-                  <h2 className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">
+                  <h2 className="font-display text-lg font-semibold text-ink">
                     Latest matches
                   </h2>
                   <p className="mt-0.5 text-xs text-ink-soft">Recent and upcoming fixtures</p>
@@ -194,14 +191,14 @@ export function AdminDashboardPage() {
                 </Link>
               </div>
               {latestMatches.length > 0 ? (
-                <div className="divide-y divide-line">
+                <div>
                   {latestMatches.map((match) => (
                     <div
                       key={match.id}
                       className="flex flex-col gap-2 px-6 py-4 transition-colors hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-ink">
+                        <p className="truncate text-sm font-medium text-ink">
                           {match.homeTeamName ?? "TBC"} <span className="font-normal text-ink-soft">vs</span>{" "}
                           {match.awayTeamName ?? "TBC"}
                         </p>
@@ -211,7 +208,7 @@ export function AdminDashboardPage() {
                       </div>
                       <span
                         className={cn(
-                          "w-fit shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold",
+                          "w-fit shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium",
                           statusTone(match.status),
                         )}
                       >
@@ -222,7 +219,7 @@ export function AdminDashboardPage() {
                 </div>
               ) : (
                 <div className="px-6 py-12 text-center">
-                  <p className="font-display text-lg font-bold text-ink">No matches scheduled yet</p>
+                  <p className="font-display text-lg font-semibold text-ink">No matches scheduled yet</p>
                   <p className="mt-1 text-sm text-ink-soft">
                     Schedule fixtures in Matches &amp; Schedule to monitor live action here.
                   </p>
@@ -231,9 +228,9 @@ export function AdminDashboardPage() {
             </div>
 
             <div className={cn(adminCardClass, "overflow-hidden")}>
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-4">
+              <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
                 <div>
-                  <h2 className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">
+                  <h2 className="font-display text-lg font-semibold text-ink">
                     Quick actions
                   </h2>
                   <p className="tabular-nums mt-0.5 text-xs text-ink-soft">
@@ -241,7 +238,7 @@ export function AdminDashboardPage() {
                   </p>
                 </div>
               </div>
-              <div className="divide-y divide-line">
+              <div>
                 {quickActions.map((action) => {
                   const Icon = action.icon;
                   return (
@@ -250,7 +247,7 @@ export function AdminDashboardPage() {
                       to={action.to}
                       className="group flex items-center gap-3.5 px-6 py-3.5 transition-colors hover:bg-surface"
                     >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-accent">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface text-ink transition-colors group-hover:bg-ink group-hover:text-accent">
                         <Icon className="h-4 w-4" strokeWidth={1.75} />
                       </span>
                       <span className="min-w-0 flex-1">

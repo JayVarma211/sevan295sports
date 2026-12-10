@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, ImagePlus, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Loader2, MapPin, MoreVertical, Pencil, Plus, Search, Trash2, Trophy, Users, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import {
+  AdminDateInput,
   AdminModal,
   AdminPageHeader,
   adminCardClass,
@@ -9,10 +11,10 @@ import {
   adminFilterTabClass,
   adminLabelClass,
   adminSearchClass,
-  adminTableHeadClass,
+  adminSelectPillClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
+import { adminButtonStyles as buttonStyles } from "@/components/admin/admin-ui";
 import { api, type Tournament, type TournamentInput, type Venue } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange, titleCase } from "@/lib/format";
@@ -76,6 +78,36 @@ function statusTone(status: string) {
   return "border-ink/15 bg-accent/25 text-ink";
 }
 
+function categoryTone(category: string | null) {
+  if (category === "corporate") return "bg-amber-50 text-amber-800";
+  if (category === "open") return "bg-accent/25 text-ink";
+  return "bg-surface-strong text-ink-soft";
+}
+
+function TournamentMeta({
+  icon: Icon,
+  primary,
+  secondary,
+  className,
+}: {
+  icon: LucideIcon;
+  primary: string;
+  secondary?: string;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <div className="flex min-w-0 items-start gap-1.5">
+        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-soft/70" strokeWidth={1.75} />
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium leading-snug text-ink">{primary}</p>
+          {secondary ? <p className="text-[11px] leading-snug text-ink-soft">{secondary}</p> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminTournamentsPage() {
   const { token, user } = useAuth();
   const canManage = Boolean(user?.roles.some((role) => ["super_admin", "tournament_admin"].includes(role)));
@@ -86,6 +118,9 @@ export function AdminTournamentsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [menuId, setMenuId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Tournament | null>(null);
   const [form, setForm] = useState<TournamentForm>(emptyForm);
@@ -113,14 +148,33 @@ export function AdminTournamentsPage() {
     const term = query.trim().toLowerCase();
     return tournaments.filter((tournament) => {
       const matchesStatus = statusFilter === "all" || tournament.status === statusFilter;
+      const matchesCategory =
+        categoryFilter === "all" || (tournament.category ?? "open") === categoryFilter;
       const matchesQuery =
         !term ||
         tournament.name.toLowerCase().includes(term) ||
         (tournament.leagueName ?? "").toLowerCase().includes(term) ||
         (tournament.venueCity ?? "").toLowerCase().includes(term);
-      return matchesStatus && matchesQuery;
+      return matchesStatus && matchesCategory && matchesQuery;
     });
-  }, [query, statusFilter, tournaments]);
+  }, [categoryFilter, query, statusFilter, tournaments]);
+
+  const categoryFilterOptions = useMemo(
+    () =>
+      Array.from(new Set(tournaments.map((tournament) => tournament.category ?? "open").filter(Boolean))),
+    [tournaments],
+  );
+
+  const PER_PAGE = 6;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = visible.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+  const rangeStart = visible.length === 0 ? 0 : (currentPage - 1) * PER_PAGE + 1;
+  const rangeEnd = Math.min(currentPage * PER_PAGE, visible.length);
+
+  useEffect(() => {
+    setPage(1);
+  }, [categoryFilter, query, statusFilter]);
 
   const openCreate = () => {
     setEditing(null);
@@ -254,11 +308,16 @@ export function AdminTournamentsPage() {
   return (
     <div className="mx-auto w-full max-w-[1480px]">
       <AdminPageHeader
+        icon={<Trophy className="h-5 w-5" />}
         title="Tournament Management"
-        description={`Scheduled competitions: ${tournaments.length}`}
+        description="Manage and schedule competitions, tournaments and seasons."
         actions={
           canManage ? (
-            <button type="button" onClick={openCreate} className={buttonStyles({ size: "md" })}>
+            <button
+              type="button"
+              onClick={openCreate}
+              className={cn(buttonStyles({ size: "md" }), "hidden xl:inline-flex")}
+            >
               <Plus className="h-4 w-4" />
               Schedule Tournament
             </button>
@@ -273,109 +332,269 @@ export function AdminTournamentsPage() {
         </div>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {["all", ...statusOptions].map((status) => (
+      {canManage ? (
+        <div className="mt-5 xl:hidden">
+          <button
+            type="button"
+            onClick={openCreate}
+            className={buttonStyles({ size: "md", className: "w-full justify-center" })}
+          >
+            <Plus className="h-4 w-4" />
+            Schedule Tournament
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(["all", ...statusOptions] as const).map((status) => (
             <button
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={adminFilterTabClass(statusFilter === status)}
+              className={cn(adminFilterTabClass(statusFilter === status), "shrink-0")}
             >
               {status === "all" ? "All" : titleCase(status)}
-              <span className={cn("ml-2 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
+              <span className={cn("ml-1.5 tabular-nums text-[11px]", statusFilter === status ? "text-white/65" : "text-ink-soft")}>
                 {status === "all" ? tournaments.length : tournaments.filter((item) => item.status === status).length}
               </span>
             </button>
           ))}
         </div>
-        <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tournament or city"
-            className={adminSearchClass}
-          />
+
+        <div className="hidden items-center gap-2 xl:flex">
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className={cn(adminSelectPillClass, "w-48")}
+            aria-label="Filter tournaments by category"
+          >
+            <option value="all">All categories</option>
+            {categoryFilterOptions.map((category) => (
+              <option key={category} value={category}>
+                {titleCase(category)}
+              </option>
+            ))}
+          </select>
+          <div className="relative w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search tournaments"
+              className={adminSearchClass}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 xl:hidden">
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className={cn(adminSelectPillClass, "min-w-0 flex-1")}
+            aria-label="Filter tournaments by category"
+          >
+            <option value="all">All categories</option>
+            {categoryFilterOptions.map((category) => (
+              <option key={category} value={category}>
+                {titleCase(category)}
+              </option>
+            ))}
+          </select>
+          <div className="relative min-w-0 flex-[1.25]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search tournaments"
+              className={adminSearchClass}
+            />
+          </div>
         </div>
       </div>
 
-      <div className={cn("mt-6 overflow-hidden", adminCardClass)}>
-        {loading ? (
-          <div className="flex items-center justify-center p-14 text-sm text-ink-soft">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
-            Loading tournaments…
+      {loading ? (
+        <div className={cn("mt-6 flex items-center justify-center p-14 text-sm text-ink-soft", adminCardClass)}>
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-ink" />
+          Loading tournaments…
+        </div>
+      ) : visible.length === 0 ? (
+        <div className={cn("mt-6 p-12 text-center", adminCardClass)}>
+          <p className="font-display text-xl font-semibold text-ink">No tournaments found</p>
+          <p className="mt-1.5 text-sm text-ink-soft">Try a different status, category or search.</p>
+        </div>
+      ) : (
+        <div className="mt-5">
+          <div className="hidden items-center gap-4 px-5 pb-1 text-xs text-ink-soft xl:grid xl:grid-cols-[minmax(0,1.5fr)_100px_minmax(0,1.25fr)_80px_minmax(0,0.9fr)_100px_96px]">
+            <span>Tournament</span>
+            <span>Category</span>
+            <span>Duration</span>
+            <span>Teams</span>
+            <span>Venue</span>
+            <span>Status</span>
+            <span className="text-right">Actions</span>
           </div>
-        ) : visible.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="font-display text-xl font-bold text-ink">No tournaments found</p>
-            <p className="mt-1.5 text-sm text-ink-soft">Try a different filter or create a new tournament.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm md:min-w-[760px]">
-              <thead className={adminTableHeadClass}>
-                <tr>
-                  <th className="px-5 py-3.5">Tournament</th>
-                  <th className="px-3 py-3.5">Category</th>
-                  <th className="px-3 py-3.5">Status</th>
-                  <th className="hidden px-3 py-3.5 md:table-cell">Teams</th>
-                  <th className="hidden px-3 py-3.5 md:table-cell">Venue</th>
-                  <th className="hidden px-3 py-3.5 lg:table-cell">Prize</th>
-                  {canManage ? <th className="px-5 py-3.5 text-right">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {visible.map((tournament) => (
-                  <tr key={tournament.id} className="transition-colors hover:bg-surface/65">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
-                          alt={tournament.name}
-                          className="h-10 w-14 shrink-0 rounded-lg border border-line object-cover"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-ink">{tournament.name}</p>
-                          <p className="text-xs text-ink-soft">
-                            {tournament.tournamentType ? `${tournament.tournamentType} · ` : ""}
-                            {tournament.durationLabel ?? formatDateRange(tournament.startDate, tournament.endDate)} · {tournament.format}
-                          </p>
+
+          <div className="space-y-2.5">
+            {pageRows.map((tournament) => {
+              const typeLabel = tournament.tournamentType?.trim() ?? "";
+              const cleanType = typeLabel.toLowerCase().startsWith(tournament.name.toLowerCase())
+                ? typeLabel.slice(tournament.name.length).replace(/^[\s–-]+/, "")
+                : typeLabel;
+              const subtitle =
+                [cleanType, tournament.venueCity].filter(Boolean).join(" · ") || tournament.format;
+              const duration =
+                tournament.durationLabel?.trim() ||
+                formatDateRange(tournament.startDate, tournament.endDate);
+              const venue = tournament.venueName ?? tournament.groundName ?? "TBA";
+              return (
+                <article key={tournament.id} className={cn(adminCardClass, "p-4 xl:px-5 xl:py-4")}>
+                  {/* Mobile / tablet card */}
+                  <div className="flex items-start gap-3 xl:hidden">
+                    <img
+                      src={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
+                      alt={tournament.name}
+                      loading="lazy"
+                      className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                    />
+                    <span className="h-12 w-px shrink-0 bg-accent/70" />
+                    <div className="min-w-0 flex-1">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">{tournament.name}</p>
+                        <div className="mt-0.5 flex items-center justify-between gap-2">
+                          <p className="min-w-0 truncate text-xs text-ink-soft">{subtitle}</p>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span
+                              className={cn(
+                                "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                                statusTone(tournament.status),
+                              )}
+                            >
+                              {titleCase(tournament.status)}
+                            </span>
+                            {canManage ? (
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={() => setMenuId(menuId === tournament.id ? null : tournament.id)}
+                                aria-label={`Actions for ${tournament.name}`}
+                                aria-haspopup="menu"
+                                aria-expanded={menuId === tournament.id}
+                                className="grid h-8 w-8 place-items-center rounded-full bg-surface text-ink-soft transition-colors hover:bg-surface-strong hover:text-ink"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                              </button>
+                              {menuId === tournament.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label="Close actions menu"
+                                    className="fixed inset-0 z-20 cursor-default"
+                                    onClick={() => setMenuId(null)}
+                                  />
+                                  <div
+                                    role="menu"
+                                    className="absolute right-0 top-9 z-30 w-40 rounded-lg bg-white p-1 shadow-[0_18px_45px_-16px_rgba(10,10,10,0.35)] ring-1 ring-line"
+                                  >
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        openEdit(tournament);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-surface"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                      Edit tournament
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        void handleDelete(tournament);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                      Delete
+                                    </button>
+                                  </div>
+                                </>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          </div>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <span
-                        className={cn(
-                          "rounded-md border px-2.5 py-1 text-[11px] font-semibold",
-                          tournament.category === "corporate"
-                            ? "border-amber-200 bg-amber-50 text-amber-800"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-700",
-                        )}
-                      >
-                        {titleCase(tournament.category ?? "open")}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-semibold", statusTone(tournament.status))}>
-                        {titleCase(tournament.status)}
-                      </span>
-                    </td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft md:table-cell">{tournament.maxTeams ?? "—"}</td>
-                    <td className="hidden px-3 py-3.5 text-ink-soft md:table-cell">
-                      {tournament.venueName ?? "TBA"}
-                      {tournament.venueCity ? <span className="block text-xs text-ink-soft/75">{tournament.venueCity}</span> : null}
-                    </td>
-                    <td className="tabular-nums hidden px-3 py-3.5 text-ink-soft lg:table-cell">{tournament.prizePool ?? "—"}</td>
-                    {canManage ? (
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1">
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-3 xl:hidden">
+                    <TournamentMeta className="pr-2" icon={CalendarDays} primary={duration} />
+                    <TournamentMeta
+                      className="border-l border-line px-2"
+                      icon={Users}
+                      primary={tournament.maxTeams ? `${tournament.maxTeams} Teams` : "—"}
+                    />
+                    <TournamentMeta className="border-l border-line pl-2" icon={MapPin} primary={venue} />
+                  </div>
+
+                  {/* Desktop row */}
+                  <div className="hidden xl:grid xl:grid-cols-[minmax(0,1.5fr)_100px_minmax(0,1.25fr)_80px_minmax(0,0.9fr)_100px_96px] xl:items-center xl:gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <img
+                        src={tournament.imageUrl || tournamentImage(tournament.slug, tournament.name)}
+                        alt={tournament.name}
+                        loading="lazy"
+                        className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                      />
+                      <span className="h-9 w-px shrink-0 bg-accent/70" />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">{tournament.name}</p>
+                        <p className="truncate text-xs text-ink-soft">{subtitle}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        "w-fit rounded-md px-2 py-0.5 text-[11px] font-medium",
+                        categoryTone(tournament.category),
+                      )}
+                    >
+                      {titleCase(tournament.category ?? "open")}
+                    </span>
+                    <div className="flex min-w-0 items-center gap-2 text-sm text-ink-soft">
+                      <CalendarDays className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{duration}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-ink-soft">
+                      <Users className="h-4 w-4 shrink-0" />
+                      <span className="tabular-nums">{tournament.maxTeams ?? "—"}</span>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-2 text-sm text-ink-soft">
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{venue}</span>
+                    </div>
+                    <span
+                      className={cn(
+                        "w-fit rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                        statusTone(tournament.status),
+                      )}
+                    >
+                      {titleCase(tournament.status)}
+                    </span>
+                    <div className="flex justify-end gap-2">
+                      {canManage ? (
+                        <>
                           <button
                             type="button"
                             onClick={() => openEdit(tournament)}
                             aria-label={`Edit ${tournament.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink"
+                            title="Edit tournament"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-surface text-ink-soft transition-colors hover:bg-surface-strong hover:text-ink"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -383,20 +602,63 @@ export function AdminTournamentsPage() {
                             type="button"
                             onClick={() => void handleDelete(tournament)}
                             aria-label={`Delete ${tournament.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600"
+                            title="Delete tournament"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-red-50 text-red-500 transition-colors hover:bg-red-100 hover:text-red-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        </div>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-        )}
-      </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
+            <p className="tabular-nums text-xs text-ink-soft">
+              Showing {rangeStart}–{rangeEnd} of {visible.length}
+            </p>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+                disabled={currentPage === 1}
+                aria-label="Previous page"
+                className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              {Array.from({ length: totalPages }).map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setPage(index + 1)}
+                  aria-current={currentPage === index + 1 ? "page" : undefined}
+                  className={cn(
+                    "grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs font-medium transition-colors",
+                    currentPage === index + 1
+                      ? "bg-ink text-white"
+                      : "text-ink-soft hover:bg-surface",
+                  )}
+                >
+                  {index + 1}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+                disabled={currentPage === totalPages}
+                aria-label="Next page"
+                className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <AdminModal
         open={modalOpen}
@@ -436,7 +698,7 @@ export function AdminTournamentsPage() {
 
           <div>
             <label className={adminLabelClass}>Tournament image</label>
-            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-line bg-surface p-3 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative h-24 w-full overflow-hidden rounded-lg bg-surface-strong sm:w-40">
                 {form.imageUrl ? (
                   <img src={form.imageUrl} alt="Tournament preview" className="h-full w-full object-cover" />
@@ -453,7 +715,7 @@ export function AdminTournamentsPage() {
                   {form.imageUrl ? "Change image" : "Upload image"}
                 </button>
                 {form.imageUrl ? (
-                  <button type="button" onClick={() => update("imageUrl", "")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                  <button type="button" onClick={() => update("imageUrl", "")} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50">
                     <X className="h-3.5 w-3.5" />
                     Remove
                   </button>
@@ -478,11 +740,11 @@ export function AdminTournamentsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tn-start" className={adminLabelClass}>Start date</label>
-              <input id="tn-start" type="date" required value={form.startDate} onChange={(event) => update("startDate", event.target.value)} className={adminFieldClass} />
+              <AdminDateInput id="tn-start" required value={form.startDate} onChange={(value) => update("startDate", value)} ariaLabel="Start date" placeholder="Select start date" />
             </div>
             <div>
               <label htmlFor="tn-end" className={adminLabelClass}>End date</label>
-              <input id="tn-end" type="date" required value={form.endDate} onChange={(event) => update("endDate", event.target.value)} className={adminFieldClass} />
+              <AdminDateInput id="tn-end" required value={form.endDate} onChange={(value) => update("endDate", value)} ariaLabel="End date" placeholder="Select end date" />
             </div>
           </div>
 
@@ -544,7 +806,7 @@ export function AdminTournamentsPage() {
             </select>
           </div>
 
-          <label className="flex items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 text-sm text-ink">
+          <label className="flex items-start gap-2.5 text-sm text-ink">
             <input
               type="checkbox"
               checked={form.allowRepeatedOpponents}
@@ -552,7 +814,7 @@ export function AdminTournamentsPage() {
               className="mt-0.5 h-4 w-4 rounded border-line accent-ink"
             />
             <span>
-              <span className="block font-semibold text-ink">Allow repeated opponents</span>
+              <span className="block font-medium text-ink">Allow repeated opponents</span>
               <span className="mt-0.5 block text-[11px] text-ink-soft">Same two teams can be scheduled to play each other more than once.</span>
             </span>
           </label>
@@ -562,7 +824,7 @@ export function AdminTournamentsPage() {
             <textarea id="tn-description" rows={3} value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="Short description for the tournament page…" className={adminTextareaClass} />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className={buttonStyles({ variant: "outline", size: "md" })}>
               Cancel
             </button>

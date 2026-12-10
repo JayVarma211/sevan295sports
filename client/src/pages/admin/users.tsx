@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, Search, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, KeyRound, Loader2, Pencil, Search, ShieldCheck } from "lucide-react";
 
 import {
   AdminModal,
   AdminPageHeader,
+  adminButtonStyles as buttonStyles,
   adminCardClass,
   adminFieldClass,
   adminLabelClass,
@@ -11,7 +12,6 @@ import {
   adminSelectPillClass,
   adminTableHeadClass,
 } from "@/components/admin/admin-ui";
-import { buttonStyles } from "@/components/ui/button";
 import { api, type AdminUser, type GatewayRole, type ProfileEditRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, roleLabel } from "@/lib/format";
@@ -95,7 +95,7 @@ export function AdminUsersPage() {
 
   if (!isSuperAdmin) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+      <div className="mx-auto max-w-xl rounded-xl border border-red-200 bg-red-50 p-8 text-center">
         <p className="font-display text-2xl font-bold text-ink">Access restricted</p>
         <p className="mt-2 text-sm text-red-700">Users & Roles is available to Super Admin only.</p>
       </div>
@@ -226,7 +226,7 @@ export function AdminUsersPage() {
                 Change my password
               </button>
             ) : null}
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-ink">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               Super Admin access
             </span>
@@ -276,7 +276,7 @@ export function AdminUsersPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="h-10 rounded-full px-3 text-xs font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+              className="h-10 rounded-lg px-3 text-xs font-medium text-ink-soft transition-colors hover:bg-white hover:text-ink"
             >
               Clear filters
             </button>
@@ -299,29 +299,29 @@ export function AdminUsersPage() {
       ) : null}
 
       {editRequests.length > 0 ? (
-        <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+        <section className="mt-5 rounded-xl bg-amber-50/70 p-4 sm:p-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold text-ink">Profile edit requests</h2>
+              <h2 className="font-display text-lg font-semibold text-ink">Profile edit requests</h2>
               <p className="mt-1 text-xs text-amber-800">
                 Approving gives the player one more profile edit. Rejecting keeps the profile locked.
               </p>
             </div>
-            <span className="w-fit rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-900 tabular-nums">
+            <span className="w-fit rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-800">
               {editRequests.length} pending
             </span>
           </div>
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-4">
             {editRequests.map((request) => (
               <div
                 key={request.id}
-                className="flex flex-col gap-3 rounded-xl border border-amber-200/70 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-ink">{request.name ?? "Player"}</p>
+                  <p className="font-medium text-ink">{request.name ?? "Player"}</p>
                   <p className="text-xs text-ink-soft">{request.email ?? ""}</p>
                   <p className="mt-1 text-xs text-ink-soft">{request.message || "No reason provided."}</p>
-                  <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-ink-soft tabular-nums">
+                  <p className="mt-1 text-[11px] text-ink-soft tabular-nums">
                     Requested {formatDateTime(request.requestedAt)}
                   </p>
                 </div>
@@ -330,7 +330,7 @@ export function AdminUsersPage() {
                     type="button"
                     disabled={requestActionId === request.id}
                     onClick={() => void resolveRequest(request, "approved")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {requestActionId === request.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                     Approve
@@ -339,7 +339,7 @@ export function AdminUsersPage() {
                     type="button"
                     disabled={requestActionId === request.id}
                     onClick={() => void resolveRequest(request, "rejected")}
-                    className="h-9 rounded-full border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                    className="h-9 rounded-lg border border-red-200 bg-white px-4 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
                   >
                     Reject
                   </button>
@@ -383,10 +383,10 @@ export function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((account, index) => (
+                {visible.map((account) => (
                   <tr
                     key={account.id}
-                    className={cn(index > 0 && "border-t border-line", "transition-colors hover:bg-surface/60")}
+                    className={"transition-colors hover:bg-surface/60"}
                   >
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-ink">{account.name}</p>
@@ -420,21 +420,24 @@ export function AdminUsersPage() {
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end gap-0.5">
                         <button
                           type="button"
                           onClick={() => openPassword(account)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface"
+                          aria-label={`Reset password for ${account.name}`}
+                          title="Reset password"
+                          className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink"
                         >
                           <KeyRound className="h-3.5 w-3.5" />
-                          Password
                         </button>
                         <button
                           type="button"
                           onClick={() => openEdit(account)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+                          aria-label={`Edit roles for ${account.name}`}
+                          title="Edit roles"
+                          className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink"
                         >
-                          Edit roles
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
                         {account.id !== user?.id ? (
                           <button
@@ -442,7 +445,7 @@ export function AdminUsersPage() {
                             onClick={() => void toggleStatus(account)}
                             disabled={updatingId === account.id}
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60",
+                              "ml-1 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-60",
                               account.isActive
                                 ? "text-red-500 hover:bg-red-50 hover:text-red-600"
                                 : "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700",
@@ -487,10 +490,10 @@ export function AdminUsersPage() {
                   <label
                     key={role.key}
                     className={cn(
-                      "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors",
+                      "flex cursor-pointer items-start gap-2.5 rounded-lg p-3 transition-colors",
                       selectedRoles.includes(role.key)
-                        ? "border-ink bg-accent/20"
-                        : "border-line bg-white hover:border-ink/40",
+                        ? "bg-accent/25"
+                        : "bg-surface hover:bg-surface-strong",
                     )}
                   >
                     <input
@@ -507,7 +510,7 @@ export function AdminUsersPage() {
                 ))}
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditing(null)}
@@ -595,10 +598,10 @@ export function AdminUsersPage() {
                 placeholder="Repeat the new password"
               />
             </div>
-            <p className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink-soft">
+            <p className="text-xs leading-relaxed text-ink-soft">
               The user can sign in with this password immediately. Existing signed-in sessions are not automatically revoked.
             </p>
-            <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setPasswordTarget(null)}
