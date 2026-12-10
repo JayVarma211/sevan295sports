@@ -11,7 +11,12 @@
     "build": "npm --prefix client run build",
     "db:migrate": "npm --prefix server run db:migrate",
     "db:seed": "npm --prefix server run db:seed",
-    "neon:sync": "node scripts/sync-neon-env.mjs"
+    "neon:sync": "node scripts/sync-neon-env.mjs",
+    "cf:export": "node scripts/cf-zone-migrate.mjs export",
+    "cf:plan": "node scripts/cf-zone-migrate.mjs plan",
+    "cf:import": "node scripts/cf-zone-migrate.mjs import",
+    "cf:verify": "node scripts/cf-zone-migrate.mjs verify",
+    "cf:delete-old": "node scripts/cf-zone-migrate.mjs delete-old"
   },
   "dependencies": {
     "@neon/config": "^1.14.17",

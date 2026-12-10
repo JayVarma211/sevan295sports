@@ -1,0 +1,6 @@
+{
+  "domain": "example.com",
+  "oldToken": "PASTE_OLD_ACCOUNT_TOKEN_HERE",
+  "newToken": "PASTE_NEW_ACCOUNT_TOKEN_HERE",
+  "newAccountId": "PASTE_ACCOUNT_ID_HERE"
+}
