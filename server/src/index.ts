@@ -35,9 +35,13 @@ app.use("*", async (c, next) => {
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
   c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   // Admin-managed data must never be served from a browser/CDN cache: a
-  // deleted tournament has to disappear on the very next request.
-  c.header("Cache-Control", "no-store, max-age=0");
-  c.header("Pragma", "no-cache");
+  // deleted tournament has to disappear on the very next request. Player
+  // photos are immutable binary responses and may be cached separately.
+  const isPlayerPhoto = /^\/api\/players\/[^/]+\/photo$/.test(c.req.path);
+  if (!isPlayerPhoto) {
+    c.header("Cache-Control", "no-store, max-age=0");
+    c.header("Pragma", "no-cache");
+  }
 });
 app.use(
   "*",

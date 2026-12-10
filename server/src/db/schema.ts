@@ -207,13 +207,21 @@ export const teamBlackoutDates = pgTable(
     teamId: text("team_id")
       .notNull()
       .references(() => teams.id, { onDelete: "cascade" }),
+    // null = applies to every tournament the team plays in
+    tournamentId: text("tournament_id").references(() => tournaments.id, { onDelete: "cascade" }),
     date: text("date").notNull(),
     reason: text("reason"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP::text)`),
   },
   (table) => [
-    uniqueIndex("idx_team_blackout_dates_team_date_unique").on(table.teamId, table.date),
+    uniqueIndex("idx_team_blackout_dates_team_date_global_unique")
+      .on(table.teamId, table.date)
+      .where(sql`${table.tournamentId} is null`),
+    uniqueIndex("idx_team_blackout_dates_team_tournament_date_unique")
+      .on(table.teamId, table.tournamentId, table.date)
+      .where(sql`${table.tournamentId} is not null`),
+    index("idx_team_blackout_dates_tournament").on(table.tournamentId),
     index("idx_team_blackout_dates_date").on(table.date),
   ],
 );

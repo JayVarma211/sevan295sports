@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Logo } from "@/components/brand/logo";
@@ -45,11 +46,27 @@ const footerColumns = [
   },
 ];
 
-const socials = [
-  { label: "YouTube", href: "https://youtube.com" },
-  { label: "Instagram", href: "https://instagram.com" },
-  { label: "Facebook", href: "https://facebook.com" },
-  { label: "X", href: "https://x.com" },
+const socials: { label: string; href: string; icon: LucideIcon }[] = [
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/acticossportsandevents",
+    icon: Instagram,
+  },
+  {
+    label: "Facebook",
+    href: "https://www.facebook.com/share/1ESUDYi12Q/",
+    icon: Facebook,
+  },
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/@ActicosSportsAndEvents",
+    icon: Youtube,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/company/145526347/",
+    icon: Linkedin,
+  },
 ];
 
 export function Footer() {
@@ -104,18 +121,23 @@ export function Footer() {
               </p>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-5 text-xs font-semibold text-white/60">
-              {socials.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="transition hover:text-accent"
-                >
-                  {social.label}
-                </a>
-              ))}
+            <div className="mt-6 flex items-center gap-3">
+              {socials.map((social) => {
+                const Icon = social.icon;
+                return (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    aria-label={social.label}
+                    title={social.label}
+                    className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white/70 transition hover:border-accent/60 hover:bg-accent hover:text-ink"
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.9} />
+                  </a>
+                );
+              })}
             </div>
           </div>
 

@@ -344,9 +344,14 @@ export function AdminTeamsPage() {
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         {team.logoUrl ? (
-                          <img src={team.logoUrl} alt={`${team.name} logo`} className="h-10 w-10 shrink-0 rounded-xl border border-line object-cover" />
+                          <img
+                            src={team.logoUrl}
+                            alt={`${team.name} logo`}
+                            loading="lazy"
+                            className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14"
+                          />
                         ) : (
-                          <TeamCrest name={team.name} short={team.shortName} tone={index % 2 === 0 ? "gold" : "navy"} className="h-10 w-9 shrink-0" />
+                          <TeamCrest name={team.name} short={team.shortName} tone={index % 2 === 0 ? "gold" : "navy"} className="h-12 w-11 shrink-0 sm:h-14 sm:w-12" />
                         )}
                         <div>
                           <p className="font-semibold text-ink">{team.name}</p>

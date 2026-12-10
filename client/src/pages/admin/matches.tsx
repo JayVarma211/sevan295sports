@@ -290,11 +290,14 @@ export function AdminMatchesPage() {
 
     // Captain-declared blackout dates.
     if (dateKey) {
-      for (const row of blackoutDates.filter((item) => item.date === dateKey && ids.includes(item.teamId))) {
+      for (const row of blackoutDates.filter(
+        (item) =>
+          item.date === dateKey &&
+          ids.includes(item.teamId) &&
+          (!item.tournamentId || item.tournamentId === form.tournamentId),
+      )) {
         issues.push(
-          `${row.teamName ?? nameOf(row.teamId)} has a blackout date on ${formatDate(dateKey)}${
-            row.reason ? ` (${row.reason})` : ""
-          }.`,
+          `${row.teamName ?? nameOf(row.teamId)} has a blackout date on ${formatDate(dateKey)}.`,
         );
       }
     }
@@ -373,6 +376,7 @@ export function AdminMatchesPage() {
     form.entryType,
     form.homeTeamId,
     form.location,
+    form.tournamentId,
     matches,
     selectedTournament,
     teams,
@@ -647,7 +651,8 @@ export function AdminMatchesPage() {
                     ? blackoutDates.filter(
                         (row) =>
                           row.date === rowDate &&
-                          (row.teamId === match.homeTeamId || row.teamId === match.awayTeamId),
+                          (row.teamId === match.homeTeamId || row.teamId === match.awayTeamId) &&
+                          (!row.tournamentId || row.tournamentId === match.tournamentId),
                       )
                     : [];
                   return (

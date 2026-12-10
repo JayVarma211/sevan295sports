@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq, getTableColumns, like, or } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNull, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { createDb } from "../db/client.js";
@@ -18,6 +18,7 @@ import {
 import { logAudit } from "../lib/audit.js";
 import { todayKey } from "../lib/blackout.js";
 import {
+  blackoutDateBulkCreateSchema,
   blackoutDateCreateSchema,
   teamCreateSchema,
   teamJoinRequestSchema,
@@ -118,13 +119,16 @@ teamRoutes.get("/blackout-dates", requireAuth, requireRoles(...ADMIN_ROLES), asy
       id: teamBlackoutDates.id,
       teamId: teamBlackoutDates.teamId,
       teamName: teams.name,
+      tournamentId: teamBlackoutDates.tournamentId,
+      tournamentName: tournaments.name,
       date: teamBlackoutDates.date,
       reason: teamBlackoutDates.reason,
       createdAt: teamBlackoutDates.createdAt,
     })
     .from(teamBlackoutDates)
     .innerJoin(teams, eq(teamBlackoutDates.teamId, teams.id))
-    .orderBy(teamBlackoutDates.date)
+    .leftJoin(tournaments, eq(teamBlackoutDates.tournamentId, tournaments.id))
+    .orderBy(teamBlackoutDates.date, teams.name)
     .execute();
   return c.json({ success: true, data: rows });
 });
@@ -147,12 +151,15 @@ teamRoutes.get("/:id/blackout-dates", requireAuth, async (c) => {
       id: teamBlackoutDates.id,
       teamId: teamBlackoutDates.teamId,
       teamName: teams.name,
+      tournamentId: teamBlackoutDates.tournamentId,
+      tournamentName: tournaments.name,
       date: teamBlackoutDates.date,
       reason: teamBlackoutDates.reason,
       createdAt: teamBlackoutDates.createdAt,
     })
     .from(teamBlackoutDates)
     .innerJoin(teams, eq(teamBlackoutDates.teamId, teams.id))
+    .leftJoin(tournaments, eq(teamBlackoutDates.tournamentId, tournaments.id))
     .where(eq(teamBlackoutDates.teamId, teamId))
     .orderBy(teamBlackoutDates.date)
     .execute();
@@ -180,10 +187,35 @@ teamRoutes.post(
       return c.json({ success: false, error: { message: "Blackout dates must be today or later" } }, 400);
     }
 
+    // Captains always create team-wide blackouts. Admins may scope a blackout
+    // to a specific tournament.
+    const tournamentId = isAdmin(user) ? payload.tournamentId ?? null : null;
+    let tournamentName: string | null = null;
+    if (tournamentId) {
+      const tournament = await db
+        .select({ id: tournaments.id, name: tournaments.name })
+        .from(tournaments)
+        .where(eq(tournaments.id, tournamentId))
+        .limit(1)
+        .then((rows) => rows[0]);
+      if (!tournament) {
+        return c.json({ success: false, error: { message: "Tournament not found" } }, 404);
+      }
+      tournamentName = tournament.name;
+    }
+
     const existing = await db
       .select({ id: teamBlackoutDates.id })
       .from(teamBlackoutDates)
-      .where(and(eq(teamBlackoutDates.teamId, teamId), eq(teamBlackoutDates.date, payload.date)))
+      .where(
+        and(
+          eq(teamBlackoutDates.teamId, teamId),
+          eq(teamBlackoutDates.date, payload.date),
+          tournamentId
+            ? eq(teamBlackoutDates.tournamentId, tournamentId)
+            : isNull(teamBlackoutDates.tournamentId),
+        ),
+      )
       .limit(1)
       .then((rows) => rows[0]);
     if (existing) {
@@ -198,6 +230,7 @@ teamRoutes.post(
         .values({
           id,
           teamId,
+          tournamentId,
           date: payload.date,
           reason: payload.reason?.trim() || null,
           createdBy: user.id,
@@ -206,12 +239,126 @@ teamRoutes.post(
 
       await logAudit(t, user.id, "create", "team_blackout_date", id, {
         teamId,
+        tournamentId,
         date: payload.date,
       });
       return row;
     });
 
-    return c.json({ success: true, data: { ...created, teamName: team.name } }, 201);
+    return c.json({ success: true, data: { ...created, teamName: team.name, tournamentName } }, 201);
+  },
+);
+
+teamRoutes.post(
+  "/:id/blackout-dates/bulk",
+  requireAuth,
+  zValidator("json", blackoutDateBulkCreateSchema),
+  async (c) => {
+    const teamId = c.req.param("id");
+    const user = c.get("user");
+    const payload = c.req.valid("json");
+    const db = createDb(c.env.DB);
+
+    const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1).then((rows) => rows[0]);
+    if (!team) {
+      return c.json({ success: false, error: { message: "Team not found" } }, 404);
+    }
+    if (!isAdmin(user) && !isTeamCaptain(team, user)) {
+      return c.json({ success: false, error: { message: "Only the team captain can add blackout dates" } }, 403);
+    }
+
+    const tournamentId = isAdmin(user) ? payload.tournamentId ?? null : null;
+    let tournamentName: string | null = null;
+    if (tournamentId) {
+      const tournament = await db
+        .select({ id: tournaments.id, name: tournaments.name })
+        .from(tournaments)
+        .where(eq(tournaments.id, tournamentId))
+        .limit(1)
+        .then((rows) => rows[0]);
+      if (!tournament) {
+        return c.json({ success: false, error: { message: "Tournament not found" } }, 404);
+      }
+      tournamentName = tournament.name;
+    }
+
+    if (!isAdmin(user) && payload.dates.some((item) => item.date < todayKey())) {
+      return c.json({ success: false, error: { message: "Blackout dates must be today or later" } }, 400);
+    }
+
+    // De-duplicate the request and skip dates already stored for this scope.
+    const seen = new Set<string>();
+    const requested: { date: string; reason: string | null }[] = [];
+    const skipped: { date: string; message: string }[] = [];
+    for (const item of payload.dates) {
+      if (seen.has(item.date)) {
+        skipped.push({ date: item.date, message: "Duplicate date in the request" });
+        continue;
+      }
+      seen.add(item.date);
+      requested.push({ date: item.date, reason: item.reason?.trim() || null });
+    }
+
+    const existing = requested.length
+      ? await db
+          .select({ date: teamBlackoutDates.date })
+          .from(teamBlackoutDates)
+          .where(
+            and(
+              eq(teamBlackoutDates.teamId, teamId),
+              inArray(
+                teamBlackoutDates.date,
+                requested.map((item) => item.date),
+              ),
+              tournamentId
+                ? eq(teamBlackoutDates.tournamentId, tournamentId)
+                : isNull(teamBlackoutDates.tournamentId),
+            ),
+          )
+          .execute()
+      : [];
+    const existingDates = new Set(existing.map((row) => row.date));
+
+    const toCreate = requested.filter((item) => {
+      if (existingDates.has(item.date)) {
+        skipped.push({ date: item.date, message: "Already marked as a blackout date" });
+        return false;
+      }
+      return true;
+    });
+
+    const created = toCreate.length
+      ? await db.transaction(async (tx) => {
+          const t = tx as unknown as typeof db;
+          const rows = [];
+          for (const item of toCreate) {
+            const id = crypto.randomUUID();
+            const [row] = await t
+              .insert(teamBlackoutDates)
+              .values({
+                id,
+                teamId,
+                tournamentId,
+                date: item.date,
+                reason: item.reason,
+                createdBy: user.id,
+              })
+              .returning();
+            rows.push(row);
+            await logAudit(t, user.id, "create", "team_blackout_date", id, {
+              teamId,
+              tournamentId,
+              date: item.date,
+            });
+          }
+          return rows;
+        })
+      : [];
+
+    return c.json(
+      { success: true, data: { created, skipped, teamName: team.name, tournamentName } },
+      created.length > 0 ? 201 : 200,
+    );
   },
 );
 

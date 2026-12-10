@@ -42,13 +42,22 @@ export const teamJoinRequestStatusSchema = z.object({
   adminNote: z.string().max(1000).optional(),
 });
 
-export const blackoutDateCreateSchema = z.object({
+const blackoutDateValueSchema = z.object({
   date: z
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date")
     .refine((value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()), "Choose a valid date"),
   reason: z.string().trim().max(200).optional(),
+});
+
+export const blackoutDateCreateSchema = blackoutDateValueSchema.extend({
+  tournamentId: z.string().trim().min(1).nullish(),
+});
+
+export const blackoutDateBulkCreateSchema = z.object({
+  tournamentId: z.string().trim().min(1).nullish(),
+  dates: z.array(blackoutDateValueSchema).min(1, "Add at least one date").max(60),
 });
 
 export const tournamentRegisterSchema = z.object({

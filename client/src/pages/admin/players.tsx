@@ -146,7 +146,18 @@ export function AdminPlayersPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (player: Player) => {
+  const openEdit = async (player: Player) => {
+    setActionError(null);
+    // The list endpoint returns a lightweight photo URL; fetch the single
+    // player so the form edits the stored base64 image instead of that URL.
+    let photoUrl = "";
+    try {
+      const full = await api.player(player.id);
+      photoUrl = full.photoUrl || full.avatarUrl || "";
+    } catch {
+      setActionError("Could not load this player's current photo. Please try again.");
+      return;
+    }
     setEditing(player);
     setForm({
       name: player.name,
@@ -165,7 +176,7 @@ export function AdminPlayersPage() {
       emergencyContactName: player.emergencyContactName ?? "",
       emergencyContactNumber: player.emergencyContactNumber ?? "",
       mcaRegistered: player.mcaRegistered ?? false,
-      photoUrl: player.photoUrl ?? "",
+      photoUrl,
     });
     setFormError(null);
     setModalOpen(true);
@@ -383,7 +394,13 @@ export function AdminPlayersPage() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           {avatar ? (
-                            <img src={avatar} alt={player.name} className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
+                            <img
+                              src={avatar}
+                              alt={player.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-9 w-9 shrink-0 rounded-full border border-line object-cover"
+                            />
                           ) : (
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-accent">
                               {initials(player.name)}
@@ -415,7 +432,7 @@ export function AdminPlayersPage() {
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
-                            <button type="button" onClick={() => openEdit(player)} aria-label={`Edit ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink">
+                            <button type="button" onClick={() => void openEdit(player)} aria-label={`Edit ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-surface-strong hover:text-ink">
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button type="button" onClick={() => void handleDelete(player)} aria-label={`Delete ${player.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600">
@@ -442,19 +459,20 @@ export function AdminPlayersPage() {
       >
         {inspecting ? (
           <div className="space-y-5">
-            <div className="flex items-center gap-4 rounded-2xl bg-ink p-4 text-white sm:p-5">
+            <div className="flex overflow-hidden rounded-2xl bg-ink text-white">
               {inspecting.photoUrl || inspecting.avatarUrl ? (
                 <img
                   src={inspecting.photoUrl || inspecting.avatarUrl || ""}
                   alt={inspecting.name}
-                  className="h-16 w-16 shrink-0 rounded-2xl border border-white/15 object-cover"
+                  loading="lazy"
+                  className="w-24 shrink-0 self-stretch object-cover sm:w-28"
                 />
               ) : (
-                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-ink">
+                <span className="grid w-24 shrink-0 place-items-center self-stretch bg-accent font-display text-2xl font-extrabold text-ink sm:w-28">
                   {initials(inspecting.name)}
                 </span>
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 p-4 sm:p-5">
                 <p className="truncate font-display text-2xl font-bold">{inspecting.name}</p>
                 <p className="truncate text-sm text-white/65">{inspecting.email ?? "No email"}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -593,6 +611,9 @@ export function AdminPlayersPage() {
               <select id="pl-tshirt" value={form.tshirtSize} onChange={(event) => update("tshirtSize", event.target.value)} className={adminFieldClass}>
                 <option value="">Select t-shirt size</option>
                 {tshirtSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                {form.tshirtSize && !tshirtSizes.includes(form.tshirtSize) ? (
+                  <option value={form.tshirtSize}>{form.tshirtSize}</option>
+                ) : null}
               </select>
             </div>
             <div>

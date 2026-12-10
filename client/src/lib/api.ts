@@ -244,6 +244,8 @@ export type BlackoutDate = {
   id: string;
   teamId: string;
   teamName?: string | null;
+  tournamentId?: string | null;
+  tournamentName?: string | null;
   date: string;
   reason: string | null;
   createdAt: string;
@@ -733,13 +735,31 @@ export const api = {
   teamBlackoutDates: (token: string, teamId: string) =>
     request<BlackoutDate[]>(`/api/teams/${teamId}/blackout-dates`, { token }),
 
-  addBlackoutDate: (token: string, teamId: string, input: { date: string; reason?: string }) =>
-    request<BlackoutDate>(`/api/teams/${teamId}/blackout-dates`, { method: "POST", body: input, token }),
+  addBlackoutDate: (
+    token: string,
+    teamId: string,
+    input: { date: string; reason?: string; tournamentId?: string | null },
+  ) => request<BlackoutDate>(`/api/teams/${teamId}/blackout-dates`, { method: "POST", body: input, token }),
+
+  addBlackoutDates: (
+    token: string,
+    teamId: string,
+    input: {
+      tournamentId?: string | null;
+      dates: { date: string; reason?: string }[];
+    },
+  ) =>
+    request<{ created: BlackoutDate[]; skipped: { date: string; message: string }[] }>(
+      `/api/teams/${teamId}/blackout-dates/bulk`,
+      { method: "POST", body: input, token },
+    ),
 
   deleteBlackoutDate: (token: string, teamId: string, id: string) =>
     request<{ id: string }>(`/api/teams/${teamId}/blackout-dates/${id}`, { method: "DELETE", token }),
 
   players: () => request<Player[]>("/api/players"),
+
+  player: (id: string) => request<Player>(`/api/players/${id}`),
 
   createPlayer: (token: string, input: PlayerInput) =>
     request<Player>("/api/players", { method: "POST", body: input, token }),
