@@ -49,7 +49,7 @@ app.use(
     // Reflect any origin so every frontend domain can call the API.
     // Replace this with an allowlist if the API should be origin-restricted.
     origin: (origin) => origin ?? "*",
-    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     maxAge: 86400,
   }),

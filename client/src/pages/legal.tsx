@@ -102,8 +102,8 @@ function LegalLayout({
             <div className="mt-10 rounded-xl border border-line bg-surface p-5 text-sm leading-relaxed text-ink-soft">
               <p className="font-semibold text-ink">Contact</p>
               <p className="mt-1.5">
-                Acticos Sports &amp; Events, B-202, Raj Heights, MG Road, Vora Colony, Kandivali West, Mumbai 400067,
-                Maharashtra, India.
+                Acticos Sports &amp; Events, Gokuldas Khimji Bunglow, 1st Floor, Opp Lata Hotel, Jethava Nagar,
+                Kandivali West, Mumbai - 400067, Maharashtra, India.
               </p>
               <p className="mt-1.5">
                 <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-ink hover:underline">

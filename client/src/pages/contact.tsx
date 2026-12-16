@@ -212,9 +212,9 @@ export function ContactPage() {
                 Kandivali West, Mumbai
               </p>
               <p className="mt-2 text-sm leading-relaxed text-white/60">
-                B-202, Raj Heights, MG Road, Vora Colony
+                Gokuldas Khimji Bunglow, 1st Floor, Opp Lata Hotel
                 <br />
-                Maharashtra 400067 · India
+                Jethava Nagar, Kandivali West, Mumbai - 400067, Maharashtra, India
               </p>
               <div className="mt-6 flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-white/80">
                 <MapPin className="h-4 w-4 text-accent" />

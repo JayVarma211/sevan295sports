@@ -8,7 +8,6 @@ import { CtaStrip } from "@/components/ui/cta-strip";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { clients } from "@/lib/site-data";
 import { editorialCricketImage } from "@/lib/tournament-images";
-import { StaggerGroup, StaggerItem } from "@/motion";
 
 export function ClientsPage() {
   return (
@@ -38,30 +37,58 @@ export function ClientsPage() {
             description="We have successfully conducted numerous sporting events and employee engagement activities for leading corporates and organisations, creating memorable experiences and fostering teamwork through sports and events."
           />
 
-          <StaggerGroup className="mt-12 space-y-10 sm:space-y-14">
-            {[clients.slice(0, 4), clients.slice(4, 8), clients.slice(8)].map((row, rowIndex) => (
-              <div
-                key={rowIndex}
-                className="grid grid-cols-2 place-items-center gap-x-6 gap-y-8 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-14 sm:gap-y-10 lg:gap-x-20"
-              >
-                {row.map((client) => (
-                  <StaggerItem
-                    key={client.name}
-                    className="flex w-full items-center justify-center sm:w-auto"
-                  >
-                    <img
-                      src={client.logo}
-                      alt={`${client.name} logo`}
-                      loading="lazy"
-                      style={{ maxWidth: `min(100%, ${client.maxWidth}px)`, maxHeight: `${client.maxHeight}px` }}
-                      className="h-auto w-auto object-contain transition-transform duration-300 hover:scale-[1.04]"
-                    />
-                  </StaggerItem>
-                ))}
-              </div>
-            ))}
-          </StaggerGroup>
         </Container>
+
+        <div className="mt-12 sm:mt-14">
+          <div className="logo-marquee relative overflow-hidden motion-reduce:hidden">
+            <div className="logo-marquee-track flex w-max">
+              {[0, 1].map((setIndex) => (
+                <div
+                  key={setIndex}
+                  aria-hidden={setIndex === 1 ? true : undefined}
+                  className="flex shrink-0 items-center"
+                >
+                  {clients.map((client) => (
+                    <div
+                      key={`${setIndex}-${client.name}`}
+                      className="flex h-24 w-[180px] shrink-0 items-center justify-center px-4 sm:h-28 sm:w-[240px] sm:px-6 lg:w-[270px]"
+                    >
+                      <img
+                        src={client.logo}
+                        alt={setIndex === 0 ? `${client.name} logo` : ""}
+                        loading="lazy"
+                        draggable={false}
+                        style={{
+                          maxWidth: `min(100%, ${Math.min(300, Math.round(client.maxWidth * 1.35))}px)`,
+                          maxHeight: `${Math.min(112, Math.round(client.maxHeight * 1.5))}px`,
+                        }}
+                        className="h-auto w-auto select-none object-contain"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Container className="hidden motion-reduce:block">
+            <div className="grid grid-cols-2 place-items-center gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+              {clients.map((client) => (
+                <img
+                  key={client.name}
+                  src={client.logo}
+                  alt={`${client.name} logo`}
+                  loading="lazy"
+                  style={{
+                    maxWidth: `min(100%, ${Math.min(300, Math.round(client.maxWidth * 1.35))}px)`,
+                    maxHeight: `${Math.min(112, Math.round(client.maxHeight * 1.5))}px`,
+                  }}
+                  className="h-auto w-auto object-contain"
+                />
+              ))}
+            </div>
+          </Container>
+        </div>
       </section>
 
       <section className="border-t border-line bg-white py-16 lg:py-24">

@@ -123,6 +123,20 @@
   animation-play-state: paused;
 }
 
+.logo-marquee {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.logo-marquee-track {
+  animation: ticker 52s linear infinite;
+  will-change: transform;
+}
+
+.logo-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 .carousel-track {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -164,7 +178,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track {
+  .marquee-track,
+  .logo-marquee-track {
     animation: none;
   }
   *,

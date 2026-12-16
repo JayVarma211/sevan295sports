@@ -16,8 +16,8 @@ const FOOTER_KEY = "footer";
 const defaultFooter = {
   email: "acticossportsandevents@gmail.com",
   phone: "+91 99303 44130",
-  addressLine1: "B-202, Raj Heights, MG Road, Vora Colony,",
-  addressLine2: "Kandivali West, Mumbai 400067",
+  addressLine1: "Gokuldas Khimji Bunglow, 1st Floor, Opp Lata Hotel,",
+  addressLine2: "Jethava Nagar, Kandivali West, Mumbai - 400067, Maharashtra, India",
 };
 
 function parseFooter(value: string | null | undefined) {

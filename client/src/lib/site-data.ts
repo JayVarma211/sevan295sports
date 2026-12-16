@@ -571,7 +571,7 @@ export const contactChannels = [
   { title: "Phone", value: "+91 99303 44130" },
   {
     title: "Registered Office",
-    value: "B-202, Raj Heights, MG Road, Vora Colony, Kandivali West, Mumbai 400067",
+    value: "Gokuldas Khimji Bunglow, 1st Floor, Opp Lata Hotel, Jethava Nagar, Kandivali West, Mumbai - 400067, Maharashtra, India",
   },
   { title: "Hours", value: "Mon – Sat · 10:00 – 19:00 IST" },
 ];

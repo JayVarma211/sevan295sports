@@ -229,6 +229,28 @@ const matchBase = z.object({
 });
 
 export const matchCreateSchema = matchBase;
+
+export const matchImportRowSchema = z.object({
+  rowNumber: z.number().int().min(1),
+  tournamentId: z.string().max(60).nullish(),
+  homeTeamId: z.string().max(60).nullish(),
+  awayTeamId: z.string().max(60).nullish(),
+  venueId: z.string().max(60).nullish(),
+  matchNumber: z.string().max(40).nullish(),
+  title: z.string().max(180).nullish(),
+  entryType: z.enum(["match", "practice", "other"]).default("match"),
+  description: z.string().max(4000).nullish(),
+  location: z.string().max(200).nullish(),
+  format: z.string().max(40).default("T20"),
+  status: z.enum(["upcoming", "live", "completed", "postponed", "cancelled"]).default("upcoming"),
+  scheduledAt: z.string().max(40).nullish(),
+  youtubeLiveUrl: youtubeLiveUrlSchema,
+});
+
+export const matchImportSchema = z.object({
+  rows: z.array(matchImportRowSchema).min(1).max(500),
+});
+
 export const matchUpdateSchema = z.object({
   tournamentId: z.string().nullish(),
   homeTeamId: z.string().nullish(),

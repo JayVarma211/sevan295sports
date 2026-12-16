@@ -221,12 +221,21 @@ export function TournamentDetailPage() {
                 <div className="divide-y divide-line border-b border-line">
                   {tournament.teams.map((team, index) => (
                     <div key={team.id} className="flex items-center gap-4 py-4">
-                      <TeamCrest
-                        name={team.name}
-                        short={team.shortName}
-                        tone={index % 2 === 0 ? "gold" : "navy"}
-                        className="h-10 w-9 shrink-0"
-                      />
+                      {team.logoUrl ? (
+                        <img
+                          src={team.logoUrl}
+                          alt={`${team.name} logo`}
+                          loading="lazy"
+                          className="h-10 w-9 shrink-0 object-contain"
+                        />
+                      ) : (
+                        <TeamCrest
+                          name={team.name}
+                          short={team.shortName}
+                          tone={index % 2 === 0 ? "gold" : "navy"}
+                          className="h-10 w-9 shrink-0"
+                        />
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-display text-base font-bold text-ink">{team.name}</p>
                         <p className="truncate text-xs text-ink-soft">{team.city}</p>
