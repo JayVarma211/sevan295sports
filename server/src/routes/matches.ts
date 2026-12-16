@@ -8,7 +8,7 @@ import type { Db } from "../db/client.js";
 import { matches, teamBlackoutDates, teams, tournaments, venues } from "../db/schema.js";
 import { logAudit } from "../lib/audit.js";
 import { scheduleDateKey } from "../lib/blackout.js";
-import { matchCreateSchema, matchUpdateSchema } from "../lib/schemas.js";
+import { matchCreateSchema, matchImportSchema, matchUpdateSchema } from "../lib/schemas.js";
 import { ADMIN_ROLES, requireAuth, requireRoles } from "../middleware/auth.js";
 import type { AppEnv } from "../types.js";
 
@@ -357,6 +357,168 @@ matchRoutes.post(
       return match;
     });
     return c.json({ success: true, data: created }, 201);
+  },
+);
+
+matchRoutes.post(
+  "/import",
+  requireAuth,
+  requireRoles(...ADMIN_ROLES),
+  zValidator("json", matchImportSchema),
+  async (c) => {
+    const { rows } = c.req.valid("json");
+    const db = createDb(c.env.DB);
+    const user = c.get("user");
+
+    const result = await db.transaction(async (tx) => {
+      const t = tx as unknown as typeof db;
+      const teamIds = [
+        ...new Set(rows.flatMap((row) => [row.homeTeamId, row.awayTeamId]).filter((id): id is string => Boolean(id))),
+      ];
+      const tournamentIds = [...new Set(rows.map((row) => row.tournamentId).filter((id): id is string => Boolean(id)))];
+      const teamList = teamIds.length
+        ? await t.select({ id: teams.id, name: teams.name }).from(teams).where(inArray(teams.id, teamIds)).execute()
+        : [];
+      const existingTournamentIds = tournamentIds.length
+        ? await t
+            .select({ id: tournaments.id })
+            .from(tournaments)
+            .where(inArray(tournaments.id, tournamentIds))
+            .execute()
+            .then((list) => new Set(list.map((item) => item.id)))
+        : new Set<string>();
+      const teamMap = new Map(teamList.map((team) => [team.id, team.name]));
+
+      const results: {
+        rowNumber: number;
+        status: "created" | "skipped";
+        id?: string;
+        message?: string;
+      }[] = [];
+      const createdMatches: (typeof matches.$inferSelect)[] = [];
+
+      for (const row of rows) {
+        const skip = (message: string) => {
+          results.push({ rowNumber: row.rowNumber, status: "skipped", message });
+        };
+
+        const homeId = row.homeTeamId || null;
+        const awayId = row.awayTeamId || null;
+        if (homeId && homeId === awayId) {
+          skip("Team A and Team B must be different.");
+          continue;
+        }
+        if ((homeId && !teamMap.has(homeId)) || (awayId && !teamMap.has(awayId))) {
+          skip("One of the selected teams no longer exists.");
+          continue;
+        }
+        if (row.tournamentId && !existingTournamentIds.has(row.tournamentId)) {
+          skip("The selected tournament no longer exists.");
+          continue;
+        }
+        if (row.entryType === "match" && (!homeId || !awayId)) {
+          skip("A match needs both Team A and Team B.");
+          continue;
+        }
+        if (!homeId && !awayId && !row.title?.trim()) {
+          skip("Add both teams or a title for this entry.");
+          continue;
+        }
+
+        const duplicateConditions = [
+          row.tournamentId ? eq(matches.tournamentId, row.tournamentId) : isNull(matches.tournamentId),
+          row.scheduledAt ? eq(matches.scheduledAt, row.scheduledAt) : isNull(matches.scheduledAt),
+          ne(matches.status, "cancelled"),
+        ];
+        if (homeId && awayId) {
+          duplicateConditions.push(
+            or(
+              and(eq(matches.homeTeamId, homeId), eq(matches.awayTeamId, awayId)),
+              and(eq(matches.homeTeamId, awayId), eq(matches.awayTeamId, homeId)),
+            )!,
+          );
+        } else {
+          const singleId = homeId || awayId;
+          if (singleId) {
+            duplicateConditions.push(or(eq(matches.homeTeamId, singleId), eq(matches.awayTeamId, singleId))!);
+          }
+        }
+        if (homeId || awayId) {
+          const duplicate = await t
+            .select({ id: matches.id })
+            .from(matches)
+            .where(and(...duplicateConditions))
+            .limit(1)
+            .then((list) => list[0]);
+          if (duplicate) {
+            skip("A matching fixture already exists.");
+            continue;
+          }
+        }
+
+        const { issues } = await collectScheduleIssues(
+          t,
+          {
+            tournamentId: row.tournamentId,
+            entryType: row.entryType,
+            homeTeamId: homeId,
+            awayTeamId: awayId,
+            scheduledAt: row.scheduledAt,
+            location: row.location,
+            venueId: row.venueId,
+          },
+          teamList,
+        );
+        if (issues.length > 0) {
+          skip(`Schedule conflict: ${issues.map((issue) => issue.message).join(" ")}`);
+          continue;
+        }
+
+        const id = crypto.randomUUID();
+        const [created] = await t
+          .insert(matches)
+          .values({
+            id,
+            tournamentId: row.tournamentId ?? null,
+            homeTeamId: homeId,
+            awayTeamId: awayId,
+            venueId: row.venueId ?? null,
+            matchNumber: row.matchNumber?.trim() || null,
+            title: row.title?.trim() || null,
+            entryType: row.entryType,
+            description: row.description ?? null,
+            location: row.location?.trim() || null,
+            format: row.format,
+            status: row.status,
+            scheduledAt: row.scheduledAt ?? null,
+            youtubeLiveUrl: row.youtubeLiveUrl ?? null,
+          })
+          .returning();
+
+        await logAudit(t, user.id, "create", "match", id, {
+          title: row.title,
+          homeTeamId: homeId,
+          awayTeamId: awayId,
+          source: "excel-import",
+          rowNumber: row.rowNumber,
+        });
+        createdMatches.push(created);
+        results.push({ rowNumber: row.rowNumber, status: "created", id });
+      }
+
+      return { results, createdMatches };
+    });
+
+    const skipped = result.results.filter((item) => item.status === "skipped");
+    return c.json({
+      success: true,
+      data: {
+        created: result.createdMatches.length,
+        skipped,
+        results: result.results,
+        matches: result.createdMatches,
+      },
+    });
   },
 );
 

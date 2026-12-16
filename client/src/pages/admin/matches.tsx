@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Trophy,
+  Upload,
   Youtube,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -31,6 +32,7 @@ import {
   adminSelectPillClass,
   adminTextareaClass,
 } from "@/components/admin/admin-ui";
+import { MatchImportModal } from "@/components/admin/match-import-modal";
 import { api, type BlackoutDate, type MatchInput, type MatchSummary, type Team, type Tournament } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateTime, titleCase } from "@/lib/format";
@@ -182,6 +184,7 @@ export function AdminMatchesPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<MatchSummary | null>(null);
   const [form, setForm] = useState<MatchForm>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
@@ -753,15 +756,28 @@ export function AdminMatchesPage() {
         title="Matches & Schedule"
         description="Schedule matches, practices and custom entries with teams, venues and timing."
         actions={
-          <button
-            type="button"
-            onClick={() => void handleDownloadPdf()}
-            disabled={visible.length === 0}
-            className={buttonStyles({ variant: "outline", size: "md" })}
-          >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </button>
+          <>
+            {canManage ? (
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                disabled={loading}
+                className={buttonStyles({ variant: "outline", size: "md" })}
+              >
+                <Upload className="h-4 w-4" />
+                Import Excel
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void handleDownloadPdf()}
+              disabled={visible.length === 0}
+              className={buttonStyles({ variant: "outline", size: "md" })}
+            >
+              <Download className="h-4 w-4" />
+              Download PDF
+            </button>
+          </>
         }
       />
 
@@ -1154,6 +1170,22 @@ export function AdminMatchesPage() {
           </button>
         </div>
       ) : null}
+
+      <MatchImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        token={token}
+        teams={teams}
+        tournaments={tournaments}
+        existingMatches={matches}
+        initialTournamentId={
+          tournamentFilter !== "all" && tournamentFilter !== "general" ? tournamentFilter : ""
+        }
+        onImported={() => {
+          setReloadKey((key) => key + 1);
+          window.dispatchEvent(new Event("acticos:data-updated"));
+        }}
+      />
 
       <AdminModal
         open={modalOpen}

@@ -345,6 +345,15 @@ export type MatchInput = {
   allowScheduleOverride?: boolean;
 };
 
+export type MatchImportRow = MatchInput & { rowNumber: number };
+
+export type MatchImportResult = {
+  created: number;
+  skipped: { rowNumber: number; message: string }[];
+  results: { rowNumber: number; status: "created" | "skipped"; id?: string; message?: string }[];
+  matches: MatchSummary[];
+};
+
 export type HelpChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -806,6 +815,9 @@ export const api = {
 
   deleteMatch: (token: string, id: string) =>
     request<{ id: string }>(`/api/matches/${id}`, { method: "DELETE", token }),
+
+  importMatches: (token: string, rows: MatchImportRow[]) =>
+    request<MatchImportResult>("/api/matches/import", { method: "POST", body: { rows }, token }),
 
   venues: () => request<Venue[]>("/api/venues"),
 
