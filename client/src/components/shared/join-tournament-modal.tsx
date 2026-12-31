@@ -105,8 +105,8 @@ export function JoinTournamentModal({
       return;
     }
     try {
-      // Store a compact JPEG data URL so the image is persisted in Neon DB
-      // (teams.logo_url) as part of the team record.
+      // Store a compact JPEG data URL; the API uploads it to Cloudinary and
+      // persists only the resulting HTTPS URL in Firebase (teams.logoUrl).
       const resized = await resizeSquareImageFile(file, 400, 0.85);
       setTeamPhotoUrl(resized);
       setError(null);
