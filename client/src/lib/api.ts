@@ -123,6 +123,13 @@ export type RegisterInput = {
   role?: "player" | "team_manager" | "fan";
 };
 
+/** Tournament states that are still open for registration. */
+export const OPEN_TOURNAMENT_STATUSES = ["active", "live", "upcoming", "scheduled"] as const;
+
+export function isOpenTournamentStatus(status?: string | null): boolean {
+  return Boolean(status && (OPEN_TOURNAMENT_STATUSES as readonly string[]).includes(status.toLowerCase()));
+}
+
 export type Tournament = {
   id: string;
   organizationId: string | null;
@@ -181,6 +188,7 @@ export type TournamentTeam = {
   shortName: string;
   city: string;
   logoUrl: string | null;
+  captainName?: string | null;
 };
 
 export type TournamentDetail = Tournament & {
